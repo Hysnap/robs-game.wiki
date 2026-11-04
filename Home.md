@@ -1,1 +1,34 @@
-Welcome to the robs-game wiki!
+# RobsGame Wiki
+
+RobsGame is a Godot 4.7, data-driven, turn-based economic and society
+simulation. This wiki is the single source of truth for project guidance.
+
+## Start here
+
+* [[Development-Workflow]] - setup, ownership rules, change workflow, and review
+* [[Architecture]] - runtime boundaries and major data flows
+* [[Data-Authoring]] - choose the right module and add authored content
+* [[Actions-and-Impacts]] - verbs, impact definitions, and metric sinks
+* [[Society-and-Scenarios]] - manifests, city data, and optional overlays
+* [[UI-Contracts]] - generated UI and the Filofax inbox contract
+* [[Fog-of-War]] - district intelligence and the raw-to-perceived boundary
+* [[Testing-and-Verification]] - focused headless tests and completion checks
+
+## Documentation rule
+
+Update the relevant page in this wiki when behavior or a workflow changes.
+The repository root `README.md` is only a landing page; runtime directories
+must not contain replacement README or HOWTO guides.
+
+## Repository map
+
+| Area | Purpose |
+|---|---|
+| `data_modules/` | Authored scenario data and configuration |
+| `systems/` | Runtime domain services and state transitions |
+| `scenes/` | Presentation, scene composition, and user intent |
+| `generated/ui/` | Compiler output; never edit directly |
+| `scripts/world/` | City/world construction |
+| `tests/` | Headless SceneTree verification |
+| `tools/` | Build, generation, and validation utilities |
+| `reports/`, `refactored/` | Investigation and migration work, not production dependencies |

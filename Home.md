@@ -14,6 +14,9 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Fog-of-War]] - district intelligence and the raw-to-perceived boundary
 * [[Testing-and-Verification]] - focused headless tests and completion checks
 
+The [[Architecture]] page includes the current component relationship,
+generation sequence, and directive/feedback sequence diagrams.
+
 ## Documentation rule
 
 Update the relevant page in this wiki when behavior or a workflow changes.

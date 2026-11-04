@@ -2,7 +2,10 @@
 
 The active scenario is selected by
 `data_modules/core/business_rules.cfg`. Its `[society] manifest_path` points
-to a manifest under `data_modules/core/spatial/society/`.
+to `data_modules/core/spatial/society/society_manifest_1980s_midlands.json`.
+That manifest currently selects the 1980s West Midlands scenario and registers
+the `startpoint` from `data_modules/crime/`, plus core spatial, demographic,
+label, job, and city-configuration modules.
 
 ## Manifest workflow
 
@@ -17,10 +20,10 @@ the society builders persist generated records through `DBManager`.
 
 ## Optional variants
 
-`data_modules/crime/` is an optional overlay. Its `business_rules.cfg` is used
-only when the variant is explicitly selected. Keep paths rooted at `res://` and
-mount the variant in the test that exercises it; core tests do not mount
-optional data automatically.
+`data_modules/crime/` contains the currently registered startpoint, so it is
+not entirely optional in the active scenario. Other crime content should still
+be treated as an overlay and mounted explicitly. Keep paths rooted at `res://`
+and mount variants in the test that exercises them.
 
 ## World generation boundary
 

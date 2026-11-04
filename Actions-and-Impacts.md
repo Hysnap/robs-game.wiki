@@ -16,10 +16,10 @@ to `data_modules/core/verb_mappings.json` only when it should resolve to the
 canonical token. Keep action scripts headless and return the repository's
 normalized failure codes.
 
-## Data-driven impacts
+## Profile-driven impacts
 
-Place an impact JSON file in the relevant commodity or recipe `buy/`, `sell/`,
-or `make/` directory:
+Place an impact activation JSON file in the relevant commodity or recipe
+`buy/`, `sell/`, or `make/` directory when an item or recipe emits a delta:
 
 ```json
 {
@@ -30,17 +30,22 @@ or `make/` directory:
 }
 ```
 
-The metric must match a registered sink. Supported calculation models are
-`LINEAR_PER_UNIT`, `WEIGHTED_PER_UNIT`, `EXP_PER_UNIT`, `LOG_PER_UNIT`, and
-`STEPPED_PER_UNIT`.
+The metric must match a registered metric profile. The profile's `metric_id`,
+`target_scope`, `state_container`, `state_field`, `routing_mode`, and
+`tuning` determine how `UniversalMetricSink` applies and bounds the value.
+Perception rules can also live in the same profile.
 
-## Adding a sink
+## Adding a metric profile
 
-Create `sink_<name>.gd` under the mounted impacts directory. Implement
-`get_metric_key()`, `apply_delta()`, and any required `process_ambient()`
-behavior. Mount the directory with `ImpactRouter.autoload_sinks()` before
-testing. A sibling `rules.cfg` is read by its owning sink; adding a CFG
-section does not register a sink.
+Create `data_modules/<variant>/impacts/<metric>/profile.json`. The production
+core path is recursively mounted with
+`ImpactRouter.autoload_sinks("res://data_modules/core/impacts/")`, which creates
+`UniversalMetricSink` instances from each `profile.json`. A profile may define
+ambient tuning such as passive cooling, recovery, drift, or conditional creep.
+Call `ImpactRouter.reset()` before mounting a different registry in a test.
+
+There is no production requirement to add a `sink_<name>.gd` for each metric;
+the universal sink is the current core implementation.
 
 ## Narrative feedback
 

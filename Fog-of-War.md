@@ -20,11 +20,11 @@ Views must consume this projection. They must not query SQLite, call
 
 ## Configuration ownership
 
-`systems/multilayer_info_loop/fog_of_war_rules.cfg` owns unknown masks, stale
-thresholds, demographic rounding, telemetry fuzziness, establishment
-headcount tiers, unemployment buckets, metric descriptors, and indicator
-presentation values. Every new key requires a loader, validation, runtime
-consumer, and focused test.
+`data_modules/core/spatial/districts/fog_of_war_rules.json` owns unknown masks,
+stale thresholds, demographic rounding, and spatial indicator presentation.
+Metric-specific perception rules are discovered from `profile.json` files under
+`data_modules/` and are applied by the same filter. Every new key requires a
+loader, validation, runtime consumer, and focused test.
 
 Do not silently fall back when bucket or limit configuration is malformed:
 log or fail explicitly so an information boundary cannot be weakened.
@@ -32,7 +32,8 @@ log or fail explicitly so an information boundary cannot be weakened.
 ## Required checks
 
 * Unknown districts contain no census, income, unemployment, or establishment detail.
-* Known values use the configured rounding and fuzzing policy.
+* Known values use the configured rounding and any applicable profile
+  perception policy.
 * Stale boundaries are tested at exactly `N` and `N+1` days.
 * Map indicators and dossiers render the same projection.
 * Legacy views do not bypass the perception service.

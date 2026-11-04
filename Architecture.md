@@ -1,5 +1,57 @@
 # Architecture
 
+## Runtime relationship diagram
+
+This is the current production path, based on the controller, system, scene,
+and data-module entry points. `OperationsController` is the bridge from the
+city UI's staged queue to the simulation and feedback inbox.
+
+```mermaid
+flowchart TD
+    Map[MapMenu] --> Loader[CityGeneratorLoader]
+    Loader --> Gen[CityGenerationController]
+    Gen --> Crafter[CustomCityCrafter]
+    Gen --> GS[GameState]
+    Gen --> Society[SocialNetworkGenerator]
+    Gen --> Save[SaveManager]
+    Society --> DB[DBManager / SQLite]
+    Save --> DB
+    Save --> Slot[user://saves/<slot>]
+
+    City[CityView] --> ViewHost[ViewHost]
+    City --> GS
+    City --> Ops[OperationsController]
+    ViewHost --> Generated[Generated UI views]
+    ViewHost --> Inbox[DesktopSlipStack]
+    Ops --> Sim[SimController]
+    Ops --> Inbox
+    Ops --> ViewHost
+
+    Sim --> Verbs[VerbRouter]
+    Verbs --> Actions[action_*.gd]
+    Verbs --> Alias[data_modules/*/verb_mappings.json]
+    Actions --> Catalog[CommodityManager registries]
+    Actions --> Result[EngineResult / Dictionary]
+    Sim --> Impact[ImpactRouter]
+    Impact --> Universal[UniversalMetricSink]
+    Universal --> Profiles[data_modules/*/impacts/*/profile.json]
+    Universal --> GS
+    Impact --> Ambient[Ambient heartbeat]
+    Ambient --> GS
+
+    GS --> Queries[SocietyQueries]
+    Queries --> DB
+    GS --> Filter[DistrictPerceptionFilter]
+    Filter --> Fow[data_modules/core/spatial/districts/fog_of_war_rules.json]
+    Filter --> MetricProfiles[Impact profiles with perception rules]
+    Filter --> ViewHost
+
+    Manifest[ScenarioManifestManager] --> Rules[data_modules/core/business_rules.cfg]
+    Manifest --> Scenario[data_modules/core/spatial/society/society_manifest_1980s_midlands.json]
+    Manifest --> GS
+    Manifest --> Gen
+```
+
 ## Runtime layers
 
 ```text
@@ -10,35 +62,86 @@ scene/view
   -> prepared view payload
 ```
 
-`GameState` owns live state. `DBManager` owns SQLite persistence.
-`SocietyQueries` reads authoritative society records. `systems/impacts/`
-applies metric changes through sinks. `systems/multilayer_info_loop/` produces
-player-permitted projections.
+`GameState` owns live state and assembles district projections. `DBManager`
+owns SQLite persistence. `SocietyQueries` reads authoritative society
+records; `DistrictPerceptionFilter` applies the player-knowledge policy before
+the projection reaches a view. `systems/impacts/` applies metric changes
+through universal profile-driven sinks.
 
-## City creation
+## City generation and save flow
 
-`MapMenu` sends settings to `CityGeneratorLoader`, which generates the spatial
-layout, initializes `GameState`, ingests the layout, generates society passes,
-initializes SQLite, and saves the new slot. The loader then opens the city view.
-Continue/load restores the saved state, database, and optional visual layout.
+```mermaid
+sequenceDiagram
+    participant Map as MapMenu
+    participant Loader as CityGeneratorLoader
+    participant Gen as CityGenerationController
+    participant State as GameState
+    participant Society as SocialNetworkGenerator
+    participant DB as DBManager / SQLite
+    participant Save as SaveManager
 
-## Directive execution
+    Map->>Loader: pending_city_settings
+    Loader->>Gen: run_pipeline(seed, slot, settings)
+    Gen->>Save: prepare_new_slot(slot)
+    Gen->>Gen: generate_city_async(seed)
+    Gen->>State: initialize_fresh_state()
+    Gen->>State: ingest spatial generation
+    Gen->>Society: generate_city_society()
+    Society->>DB: create and populate society.db
+    Gen->>State: set_home_district()
+    Gen->>Save: save_game(slot, city_crafter)
+    Save-->>Loader: success/failure
+    Loader->>Loader: change_scene(node_3d.tscn)
+```
 
-1. A view or `DocketManager` sends a directive to `SimController`.
-2. `SimController` asks `VerbRouter` to resolve aliases and dispatch an action.
-3. The `action_*.gd` script validates the request and calculates configured
-   deltas, returning an `EngineResult`.
-4. `ImpactRouter` dispatches each delta to the matching `sink_*.gd`.
-5. Sinks mutate canonical state; the normalized result returns to the view.
-6. Ambient heartbeats use the same impact router and sink path.
+`SaveManager` stores `game_state.json`, `meta.json`, `city_layout.json`, and
+the slot's `society.db` under `user://saves/<slot>`. Loading restores the
+state/layout and mounts the slot database. `MapMenu` also persists reusable
+city settings under `user://cities/`.
 
-Actions do not own global metric state. Sinks do not decide which UI initiated
-an action.
+## Directive and feedback flow
+
+```mermaid
+sequenceDiagram
+    participant User as Planner / composer
+    participant Host as ViewHost
+    participant City as CityView
+    participant Ops as OperationsController
+    participant Sim as SimController
+    participant Router as VerbRouter
+    participant Action as action_*.gd
+    participant Impact as ImpactRouter
+    participant Sink as UniversalMetricSink
+    participant Inbox as DesktopSlipStack
+
+    User->>Host: directive_committed
+    Host->>City: staged directive queue
+    City->>Ops: execute_staged_cycle(queue, host)
+    Ops->>Sim: process_turn_cycle()
+    Sim->>Router: dispatch(world_state, directive)
+    Router->>Action: execute(world_state, directive)
+    Action-->>Router: EngineResult / Dictionary
+    Sim->>Impact: dispatch_delta(metric, target, delta)
+    Impact->>Sink: apply_delta()
+    Sink-->>Sim: mutate canonical state
+    Sim-->>Ops: cycle report
+    Ops->>Inbox: push_cards(feedback)
+    Ops->>Host: update_active_view_data()
+```
+
+`OperationsController` also handles idle cycles, diary memos, card filing, and
+active-docket refresh. A failed directive can halt later staged directives
+when `turn_execution.strict_fifo_halt_on_failure` is enabled.
+
+Actions do not own global metric state. The router resolves `action_*.gd`
+scripts and aliases; profile-driven sinks own metric mutation and ambient
+behavior.
 
 ## Catalog and scenario loading
 
-`CommodityManager` recursively loads commodities, containers, and recipes.
-`ScenarioManifestManager` reads the CFG-selected society manifest, validates
-registered paths, parses JSON modules, and caches them. `TaxonomyHarvester`
-normalizes labels and `DBManager` stores generated society data in
-`user://game_society.db`.
+`GameState.initialize_fresh_state()` loads the core commodity and recipe
+registries through `CommodityManager`. `ScenarioManifestManager` reads the
+manifest selected by `business_rules.cfg`, validates registered paths, parses
+JSON (and the city configuration resource), and caches modules.
+`TaxonomyHarvester` and the society builders consume those modules before
+`DBManager` stores generated society data in the active save slot database.

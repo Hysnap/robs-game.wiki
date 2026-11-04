@@ -8,7 +8,7 @@ Choose the narrowest module directory:
 | Container | `data_modules/core/containers/` | Add a `CONTAINER` profile with capacity and tare data |
 | Recipe | `data_modules/core/recipes/` | Add `recipe_profile.json` with valid inputs and output |
 | Action | `data_modules/core/verbs/` | Add `action_<name>.gd` with `execute()` |
-| Metric sink | `data_modules/core/impacts/` | Add `sink_<name>.gd` with the sink contract |
+| Metric profile | `data_modules/core/impacts/` | Add `profile.json` for a metric handled by the universal sink |
 | Dialect | `data_modules/core/dialects/` | Add a replacement profile and select it in actor/scenario code |
 | Society module | `data_modules/core/spatial/society/` | Add JSON and register its `res://` path in the active manifest |
 | Optional overlay | `data_modules/<variant>/` | Mount explicitly; core tests do not mount variants automatically |

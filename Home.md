@@ -8,6 +8,7 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Development-Workflow]] - setup, ownership rules, change workflow, and review
 * [[Architecture]] - runtime boundaries and major data flows
 * [[Systems-Reference]] - system files, function contracts, mechanic groups, and game-progress involvement
+* [[Process-Flows]] - core runtime process-flow diagrams and system hand-offs
 * [[Tools-and-Tests-Reference]] - tool pipelines, test dependencies, inputs, outputs, and expected failures
 * [[Data-Authoring]] - choose the right module and add authored content
 * [[Actions-and-Impacts]] - verbs, impact definitions, and metric sinks

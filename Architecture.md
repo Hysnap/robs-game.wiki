@@ -6,6 +6,9 @@ This is the current production path, based on the controller, system, scene,
 and data-module entry points. `OperationsController` is the bridge from the
 city UI's staged queue to the simulation and feedback inbox.
 
+For the expanded generation, society, directive, ambient, perception, and
+persistence diagrams, see [[Process-Flows]].
+
 ```mermaid
 flowchart TD
     Map[MapMenu] --> Loader[CityGeneratorLoader]

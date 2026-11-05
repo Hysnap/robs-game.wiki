@@ -1,0 +1,198 @@
+# Core Process Flows
+
+This page documents the runtime paths that connect the system services listed in
+[[Systems-Reference]]. The diagrams describe ownership and hand-off points;
+they do not replace the per-file contracts in that reference.
+
+## Boot, scenario, and state initialization
+
+```mermaid
+flowchart TD
+    Project[Godot project startup] --> Rules[business_rules.cfg]
+    Rules --> Manifest[ScenarioManifestManager]
+    Manifest --> Scenario[society manifest and modules]
+    Scenario --> Taxonomy[TaxonomyHarvester]
+    Scenario --> Catalog[CommodityManager]
+    Scenario --> Calendar[CalendarHelper]
+    Scenario --> Config[Game configuration]
+    Taxonomy --> DB[DBManager]
+    Calendar --> DB
+    Config --> State[GameState]
+    Catalog --> State
+    DB --> State
+```
+
+`ScenarioManifestManager` is the authoritative module resolver. Consumers
+should load registered modules through it instead of reading scenario files
+directly. `TaxonomyHarvester` and `DBManager` turn authored labels and
+metadata into runtime services; `GameState` owns the in-memory canonical state.
+
+## Complete city-generation pipeline
+
+```mermaid
+sequenceDiagram
+    participant UI as Map / generation UI
+    participant Gen as CityGenerationController
+    participant Save as SaveManager
+    participant Crafter as CustomCityCrafter
+    participant State as GameState
+    participant Adapter as CitySpatialAdapter
+    participant Society as SocialNetworkGenerator
+    participant DB as DBManager / SQLite
+    participant Crew as CrewScoutBootstrapper
+
+    UI->>Gen: run_pipeline(seed, slot, overrides)
+    Gen->>Save: prepare_new_slot(slot)
+    Gen->>Crafter: generate_city_async(seed)
+    Crafter-->>Gen: generated streets and wards
+    Gen->>State: initialize_fresh_state()
+    Gen->>Adapter: ingest_citycrafter_generation()
+    Adapter-->>State: canonical districts and spatial metadata
+    Gen->>Society: generate_city_society()
+    Society->>DB: schema, labels, premises, people, contracts, ties
+    Society-->>Gen: society generation complete
+    Gen->>Adapter: resolve_verified_home_district()
+    Adapter-->>State: home district
+    Gen->>Crew: scout_and_bind_starting_crew()
+    Crew->>DB: bind operative contracts
+    Gen->>Save: save_game(slot, city layout)
+    Save-->>UI: completed or failed
+```
+
+Progress callbacks are emitted by `CityGenerationController`; society
+generation supplies nested progress for its population stages. The temporary
+city-crafter node is attached to the scene tree only while asynchronous
+generation requires it and is removed before completion.
+
+## Society-generation passes
+
+```mermaid
+flowchart LR
+    Input[World state + scenario modules + seed] --> Borough[BoroughClusterer]
+    Borough --> Planner[ParcelCivicPlanner]
+    Planner --> Premises[PremisesWorkplaceBuilder]
+    Premises --> DB1[(SQLite society.db)]
+    Premises --> Hydrator[CitizenDemographicsHydrator]
+    Hydrator --> DB2[(Residents, households, contracts)]
+    Hydrator --> Dunbar[DunbarGraphWeaver]
+    Dunbar --> DB3[(Relationships)]
+    DB3 --> Crew[ CrewScoutBootstrapper ]
+    Crew --> Queries[SocietyQueries]
+```
+
+The generated records are authoritative in SQLite. In-memory slot, household,
+and district dictionaries are intermediate generation inputs and are not a
+replacement for the persisted tables.
+
+### District and workplace detail
+
+```mermaid
+flowchart TD
+    Archetypes[District archetypes] --> Metrics[precalculate_district_metrics]
+    Metrics --> Percent[res_com_ind_perc and unit ranges]
+    Percent --> Alloc[per-building allocation]
+    Alloc --> Civic[run_civic_cadence_pass]
+    Civic --> Workplace[PremisesWorkplaceBuilder]
+    Classes[Building classes] --> Workplace
+    Jobs[job_definitions] --> Workplace
+    Workplace --> Slots[workplace_job_slots]
+    Slots --> Hydrate[CitizenDemographicsHydrator]
+    Hydrate --> Contracts[livelihood_contracts]
+```
+
+`ParcelCivicPlanner` applies authored residential/commercial/industrial values
+as independent per-building probabilities when creating unit allocations.
+`PremisesWorkplaceBuilder` then expands authored staffing rosters into job
+slots; `CitizenDemographicsHydrator` assigns residents and contracts.
+
+## Directive execution and impacts
+
+```mermaid
+sequenceDiagram
+    participant View as ViewHost / CityView
+    participant Ops as OperationsController
+    participant Sim as SimController
+    participant Registry as TargetDomainRegistry
+    participant Router as VerbRouter
+    participant Action as ActionBase / verb action
+    participant Result as EngineResult
+    participant Impact as ImpactRouter
+    participant Sink as UniversalMetricSink
+    participant State as GameState
+
+    View->>Ops: execute_staged_cycle(queue)
+    Ops->>Sim: process_turn_cycle()
+    Sim->>Registry: resolve targets and scopes
+    Sim->>Router: dispatch directive
+    Router->>Action: execute action
+    Action-->>Result: success/failure and deltas
+    Sim->>Impact: dispatch_delta()
+    Impact->>Sink: apply_delta()
+    Sink->>State: mutate canonical metric
+    Sim-->>Ops: cycle report and feedback payload
+    Ops-->>View: refreshed views and filed slips
+```
+
+`ConditionEvaluator` is used during target/directive validation and gate
+evaluation. `DocketManager` handles scheduled staff work separately from the
+staged directive queue. `EngineResult` is the normalized action result passed
+through the feedback pipeline.
+
+## Ambient simulation and perception
+
+```mermaid
+flowchart LR
+    Tick[SimController turn/tick] --> Ambient[ImpactRouter.dispatch_ambient_tick]
+    Ambient --> Sink[UniversalMetricSink.process_ambient]
+    Ambient --> Decay[AmbientDecayProcessor]
+    Sink --> State[GameState canonical truth]
+    Decay --> State
+    State --> Queries[SocietyQueries / state queries]
+    State --> Filter[DistrictPerceptionFilter]
+    Rules[fog_of_war_rules.json] --> Filter
+    Profiles[metric profile perception rules] --> Filter
+    Filter --> Projection[player-facing district projection]
+```
+
+The perception layer must be applied before raw district truth reaches a player
+view. It can delay, fuzz, redact, or channel metrics according to authored
+rules.
+
+## Persistence and audit flow
+
+```mermaid
+flowchart TD
+    State[GameState] --> Save[SaveManager]
+    DB[DBManager / SQLite] --> Save
+    Layout[CityCrafter visual layout] --> Save
+    Save --> Slot[user://saves/<slot>]
+    Slot --> Load[SaveManager.load_game]
+    Load --> State
+    Load --> DB
+
+    Modules[Scenario and catalog modules] --> Validator[CatalogValidator]
+    State --> SystemAudit[SystemAuditor]
+    DB --> SystemAudit
+    DB --> CityAudit[CityAuditor]
+    Queries[city_auditor_queries.sql] --> CityAudit
+    Validator --> Reports[audit logs / reports]
+    SystemAudit --> Reports
+    CityAudit --> Reports
+```
+
+`CatalogValidator` checks authored catalog and cross-manifest integrity.
+`SystemAuditor` checks generated runtime health, while `CityAuditor` combines
+world-state and read-only SQL checks. The SQL catalog is consumed by
+`CityAuditor`; it is not an independent mutation layer.
+
+## Script-folder boundaries
+
+| Folder | Boundary |
+|---|---|
+| `systems/` | Runtime domain services, state transitions, routing, persistence, and validation |
+| `systems/society/` | City, district, premise, population, relationship, and crew generation |
+| `systems/impacts/` | Direct and ambient metric mutation |
+| `systems/multilayer_info_loop/` | Raw-to-player information filtering and fog-of-war perception |
+
+For the complete 46-file inventory and function contracts, see
+[[Systems-Reference]].

@@ -7,6 +7,7 @@ simulation. This wiki is the single source of truth for project guidance.
 
 * [[Development-Workflow]] - setup, ownership rules, change workflow, and review
 * [[Architecture]] - runtime boundaries and major data flows
+* [[Systems-Reference]] - system files, function contracts, mechanic groups, and game-progress involvement
 * [[Data-Authoring]] - choose the right module and add authored content
 * [[Actions-and-Impacts]] - verbs, impact definitions, and metric sinks
 * [[Society-and-Scenarios]] - manifests, city data, and optional overlays

@@ -58,6 +58,11 @@ Every change has one clear owner:
 5. `scenes/` and generated views render prepared data and emit intent.
 6. `tests/` verify contracts without becoming runtime dependencies.
 
+The detailed dependency and contract map for these two directories is in
+[[Tools-and-Tests-Reference]]. It records the source schema or runtime service
+each tool/test consumes, the generated or observed output, and which failures
+are expected versus regressions.
+
 Do not solve a data problem with a view workaround, or a presentation problem
 by changing simulation state. Views must not query SQLite, calculate impacts,
 mutate `GameState`, or decide whether information is visible.

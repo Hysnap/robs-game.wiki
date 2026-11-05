@@ -762,3 +762,18 @@ SQL query catalog consumed by `CityAuditor._load_queries()`. It supplies read-on
 - **Progress:** generation emits staged progress through `ProgressMonitor`/`CityGenerationController`; turn execution returns reports through `SimController` and `OperationsController`.
 - **Verification:** auditors inspect state and persistence without becoming gameplay dependencies.
 
+## Current integration contracts
+
+`SimController.process_turn_cycle(world_state, staged_directives)` is the
+turn-boundary owner for temporal and persistence synchronization. It returns a
+cycle report containing `current_sim_day`, `calendar_date`, `week`,
+`day_of_week`, `week_rollover`, `executed_events`, and `diary_memos`; it also
+updates `world_state.metadata`, SQLite `world_metadata`, and the active slot's
+turn snapshot.
+
+`ViewHost` is the presentation boundary for the generated roster and staged
+planner queue. It consumes `GameState.world_state.staff` and
+`player_knowledge.home_district_id`, prepares roster display dictionaries, and
+passes selected staged directives to the operations layer. `StickyOrderPad`
+uses `DirectiveComposerController` for target/estimate data and emits intent;
+it does not mutate canonical state.

@@ -22,6 +22,8 @@ flowchart TD
     City --> GS
     City --> Ops[OperationsController]
     ViewHost --> Generated[Generated UI views]
+    ViewHost --> Roster[GenRosterDocket]
+    ViewHost --> Pad[StickyOrderPad]
     ViewHost --> Inbox[DesktopSlipStack]
     Ops --> Sim[SimController]
     Ops --> Inbox
@@ -51,6 +53,12 @@ flowchart TD
     Manifest --> GS
     Manifest --> Gen
 ```
+
+The roster path is schema-driven: `roster_docket.json` is compiled into
+`GenRosterDocket`, `ViewHost` instantiates it for the `ROSTER` domain, and
+`_refresh_domain_data("ROSTER")` transforms staff records from
+`GameState.world_state` into the `crew_members` payload. Operative selection
+returns to `ViewHost` as the `OPERATIVE_DETAIL` route.
 
 ## Runtime layers
 
@@ -99,6 +107,13 @@ the slot's `society.db` under `user://saves/<slot>`. Loading restores the
 state/layout and mounts the slot database. `MapMenu` also persists reusable
 city settings under `user://cities/`.
 
+Each completed `SimController.process_turn_cycle()` advances the canonical
+simulation day, updates the in-memory metadata, synchronizes
+`world_metadata.current_sim_day` in SQLite, and writes a turn snapshot for the
+active slot. The lifecycle contract therefore covers state JSON, mounted
+SQLite contracts, and temporal metadata together rather than treating a save
+as a JSON-only operation.
+
 ## Directive and feedback flow
 
 ```mermaid
@@ -132,6 +147,14 @@ sequenceDiagram
 `OperationsController` also handles idle cycles, diary memos, card filing, and
 active-docket refresh. A failed directive can halt later staged directives
 when `turn_execution.strict_fifo_halt_on_failure` is enabled.
+
+The staged queue is per `ViewHost`: selected directives are consumed for the
+cycle and unselected directives remain queued. `SimController` executes the
+consumed array in order, routes actor-scoped deltas to the directive author,
+routes environmental deltas to the target node, and returns event/memo data
+for the feedback pipeline. If strict FIFO halting is enabled, later
+directives assigned to the failed agent become explicit `ACTION_ABORTED`
+events; other agents continue.
 
 Actions do not own global metric state. The router resolves `action_*.gd`
 scripts and aliases; profile-driven sinks own metric mutation and ambient

@@ -10,6 +10,9 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Systems-Reference]] - system files, function contracts, mechanic groups, and game-progress involvement
 * [[Process-Flows]] - core runtime process-flow diagrams and system hand-offs
 * [[Tools-and-Tests-Reference]] - tool pipelines, test dependencies, inputs, outputs, and expected failures
+* [[UI-Compiler-Process]] - schema-to-generated-view compilation lifecycle
+* [[UI-Widget-and-Binder-Reference]] - widget types, row properties, and payload binding
+* [[Creating-New-UI-Elements]] - step-by-step UI authoring and verification
 * [[Data-Authoring]] - choose the right module and add authored content
 * [[Actions-and-Impacts]] - verbs, impact definitions, and metric sinks
 * [[Society-and-Scenarios]] - manifests, city data, and optional overlays

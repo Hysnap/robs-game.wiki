@@ -6,6 +6,9 @@ The only production tool directory is `tools/ui_compiler/`. It consumes view
 schemas from `data_modules/core/ui_schemas/views/` and emits generated scripts
 under `generated/ui/`.
 
+Detailed guidance is split across [[UI-Compiler-Process]],
+[[UI-Widget-and-Binder-Reference]], and [[Creating-New-UI-Elements]].
+
 | Path | Responsibility |
 |---|---|
 | `tools/ui_compiler/compile_all.gd` | Headless entry point that compiles every configured view schema |

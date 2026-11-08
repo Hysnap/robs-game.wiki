@@ -96,8 +96,10 @@ generated class name and give every row a unique `id`.
 
 The compiler also auto-declares `item_selected(target_route, filter_key)` for
 linked lists, but declaring it explicitly makes the contract easy to review.
-Use a `SIGNALS` section for other actions such as
-`route_requested(domain_token: String, target_page_name: String)`.
+Use a `SIGNALS` section for page actions such as
+`action_clicked(action_code: String, payload: Dictionary)`. The canonical
+navigation action is `NAV_ROUTE` with a `domain` payload; `ViewHost` converts
+it into a `ROUTE_REQUEST` command.
 
 ## 3. Add localization tokens
 
@@ -124,9 +126,10 @@ Register the generated class in the same host/registry path used by the
 existing domain pages. Mount it in the appropriate domain, connect its
 declared signals, and pass the prepared payload to `bind_data()`.
 
-For a linked list, the receiving code should use the emitted route and key to
-request the next prepared view. For a button, connect the declared action
-signal rather than putting controller logic in generated code.
+For a linked list, the receiving controller should use the emitted route and
+key to request the next prepared view. For a navigation button, emit the
+declared action signal and let `ViewHost` create the command; do not put
+controller logic in generated code.
 
 ## 6. Add focused verification
 

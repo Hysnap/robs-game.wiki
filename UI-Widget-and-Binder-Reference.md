@@ -68,10 +68,15 @@ use JSON/GDScript literals deliberately.
   "id": "btn_back",
   "type": "BUTTON",
   "token": "UI_BTN_BACK_DOSSIER",
-  "action_signal": "route_requested",
-  "emit_args": "\"DOSSIER\", \"\""
+  "action_signal": "action_clicked",
+  "emit_args": "\"NAV_ROUTE\", {\"domain\": \"DOSSIER\"}"
 }
 ```
+
+The navigation bar uses `action_clicked(action_code, payload)` and emits
+`NAV_ROUTE` with a `domain` payload. `ViewHost` translates that event into a
+`ROUTE_REQUEST` `UIActionCommand`; it does not switch pages from the raw
+button signal.
 
 The special expression `"SELECT_ALL"` toggles every entry in an action queue.
 

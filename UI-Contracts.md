@@ -6,10 +6,70 @@ Generated views under `generated/ui/` expose stable contracts such as:
 
 * `bind_data(data: Dictionary)` for current domain state
 * `inscribe_entry(entry: Dictionary)` for diary, ledger, or docket entries
-* `action_clicked(action_code: String)` for planner commands
+* `item_selected(target_route, filter_key)` for linked-list navigation
+* `action_clicked(action_code)` for planner commands
+* `action_clicked(action_code, payload)` for the navigation bar
 
 Change the source schema under `data_modules/core/ui_schemas/` and regenerate.
 Never edit generated output directly.
+
+## Unified UI command flow
+
+Interactive generated controls do not call domain systems directly. Their
+signals are translated by `ViewHost` into a `UIActionCommand` and emitted
+through `ui_command_dispatched`:
+
+```text
+generated control signal
+  -> ViewHost adapter
+  -> UIActionCommand
+  -> CityView
+  -> OperationsController.dispatch_ui_command()
+  -> ViewHost presentation update
+```
+
+`UIActionCommand` has four command types:
+
+| Type | Meaning | Typical source |
+| --- | --- | --- |
+| `ROUTE_REQUEST` | Switch to a registered domain | Navigation bar |
+| `ITEM_SELECTED` | Open a selected linked item | Docket linked list |
+| `ACTION_CLICKED` | Perform a planner or inbox action | Action planner/inbox |
+| `SLIP_FILED` | File a feedback card into a ledger | Feedback inbox |
+
+`CityView` supplies presentation context such as the directive modal and
+action component, then delegates the command to
+`OperationsController.dispatch_ui_command()`. `ViewHost` must remain generic:
+it adapts signals, mounts controls, binds prepared data, and emits commands;
+it must not contain domain-specific routing or simulation behavior.
+
+## ViewHost component registration
+
+The active city bootstrap registers components as follows:
+
+```gdscript
+view_host.set_navigation_component(nav_bar)
+view_host.register_view("DOSSIER", dossier_view)
+view_host.register_view("FINANCE", finance_view)
+view_host.register_view("DIARY", diary_view)
+view_host.register_view("ROSTER", roster_view)
+view_host.register_view("ESTABLISHMENT_DOCKET", establishment_view)
+view_host.register_view("RESIDENTIAL_DOCKET", residential_view)
+view_host.set_action_component(action_planner)
+view_host.set_desk_inbox(feedback_inbox)
+```
+
+`set_navigation_component()` mounts the navigation bar and translates its
+`action_clicked("NAV_ROUTE", {"domain": "..."})` signal into a
+`ROUTE_REQUEST`. `set_action_component()` connects planner
+`action_clicked(action_code)` signals. `register_view()` connects
+`item_selected` and view-level `action_clicked` signals.
+
+Registered content views are persistent. Switching domains detaches the
+previous view from the `CONTENT` slot without freeing it. `ViewHost.cleanup()`
+owns final destruction when the city view exits. The action component is
+retrieved through `get_action_component()`; controllers must not look up shell
+slots such as `"ACTION"` directly.
 
 ## Roster docket contract
 
@@ -23,24 +83,24 @@ when the domain is selected.
 The roster view accepts:
 
 ```gdscript
-{
-	"enterprise_title": String,
-	"home_district_name": String,
-	"crew_members": [
-		{
-			"resident_id": int,
-			"name": String,
-			"summary_line": String
-		}
-	]
+{"enterprise_title": String,
+ "home_district_name": String,
+ "crew_members": [{
+            "resident_id": int,
+            "name": String,
+            "summary_line": String
+        }
+    ]
 }
 ```
 
 `crew_members` is a linked list. Selecting an operative emits
-`operative_selected(operative_id)`, which `ViewHost` translates to
-`item_selected("OPERATIVE_DETAIL", operative_id)`. Missing or malformed list
-items are contract failures; an empty list renders the localized masked-empty
-state. The docket also exposes an inscriptions container for field notes.
+`item_selected("OPERATIVE_DETAIL", operative_id)` through the generated linked
+list binder. `ViewHost` translates that signal into an
+`ITEM_SELECTED` command, and `OperationsController` resolves the operative's
+next docket. Missing or malformed list items are contract failures; an empty
+list renders the localized masked-empty state. The docket also exposes an
+inscriptions container for field notes.
 
 The visible dossier headers are authored as localization tokens
 `UI_HDR_CREW_DOSSIER` and `UI_HDR_ACTIVE_OPERATIVES` in
@@ -57,12 +117,12 @@ verbs, staff, targets, locations, contacts, and estimates from
 ...})` require a non-empty district, and pinning emits a validated directive
 through `directive_committed`.
 
-`ViewHost` owns the staged queue after that signal. It can add, reorder,
-remove, select/unselect, select-all, clear, and consume directives. Queue rows
-are display data; `consume_selected_staged_directives()` returns selected
-directive dictionaries for `OperationsController`, while unselected rows
-remain staged. The host also forwards planner actions, feedback-card triage,
-and filing events without putting presentation text into `SimController`.
+The generated action planner owns its `ActionQueuePresenter`. The planner can
+add, reorder, remove, select/unselect, select-all, clear, and consume
+directives. `consume_selected_directives()` returns selected directive
+dictionaries for `OperationsController`, while unselected rows remain staged.
+`ViewHost.set_action_component()` connects planner actions to the unified
+command signal without knowing planner-specific behavior.
 
 ## ViewHost and inbox
 
@@ -93,11 +153,30 @@ state.
 
 ## Adding the inbox
 
-1. Instance `res://scenes/ui/shells/filofax/desktop_slip_stack.tscn`.
-2. Pass it to `ViewHost.attach_action_system()`.
+1. Instance `res://scenes/ui/feedback/desktop_slip_stack.tscn`.
+2. Pass it to `ViewHost.set_desk_inbox()`.
 3. Ensure it is reachable from the active `ViewHost`.
 4. Push normalized simulation cards only.
 
 The active city bootstrap already follows this path. Stationery and stack
 rules come from
 `res://data_modules/core/ui_schemas/stationary/manifests/filofax_1984_inbox.json`.
+
+## Navigation and page connections
+
+The compiled navigation schema declares:
+
+```gdscript
+signal action_clicked(action_code: String, payload: Dictionary)
+```
+
+Each tab emits `NAV_ROUTE` with a `domain` payload. `ViewHost` converts that
+to `UIActionCommand.CommandType.ROUTE_REQUEST`; the controller calls
+`switch_to_domain()` and prepares any domain-specific payload, such as the
+roster projection or selected district dossier.
+
+Back buttons in sub-docket schemas currently declare
+`route_requested(domain_token, target_page_name)`. If those controls are
+used, they must be migrated to the same `action_clicked`/command contract or
+given an explicit generic adapter in `ViewHost`; do not add page-specific
+handlers to `ViewHost`.

@@ -57,6 +57,8 @@ world configuration under `spatial/`; and UI contracts under
 6. Run the UI compiler when a UI schema or localization token source changes.
 7. Review the diff for unrelated files and generated artifacts.
 8. Update the relevant wiki page when a contract or workflow changes.
+   Update [[In-Memory-State-Reference]] whenever a runtime state container,
+   nested key, fallback token, or persistence boundary changes.
 
 ## Generated UI workflow
 

@@ -8,6 +8,7 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Development-Workflow]] - setup, ownership rules, change workflow, and review
 * [[Architecture]] - runtime boundaries and major data flows
 * [[Systems-Reference]] - system files, function contracts, mechanic groups, and game-progress involvement
+* [[In-Memory-State-Reference]] - canonical world state, runtime caches, schemas, and persistence boundaries
 * [[Process-Flows]] - core runtime process-flow diagrams and system hand-offs
 * [[Tools-and-Tests-Reference]] - tool pipelines, test dependencies, inputs, outputs, and expected failures
 * [[UI-Compiler-Process]] - schema-to-generated-view compilation lifecycle

@@ -1,0 +1,283 @@
+# In-Memory State & Data Dictionary Reference
+
+This page is the runtime data dictionary for the canonical state owned by
+`GameState`, the service caches used by `systems/`, and the normalized result
+objects exchanged during a turn. It is derived from the current GDScript
+implementations and the active scenario manifest.
+
+The authoritative runtime object is `GameState.world_state`. SQLite is
+authoritative for generated society records; `world_state` contains the
+simulation state, projections, registries, and references needed by systems.
+Save files persist `world_state` as `game_state.json`, while
+`SaveManager` separately persists the city layout, metadata header, snapshots,
+and the mounted slot database.
+
+## Maintenance rules
+
+Update this page in the same change when a key is added, removed, renamed, or
+changes shape. The primary implementation sources are
+`systems/game_state.gd`, `systems/sim_controller.gd`,
+`systems/condition_evaluator.gd`, `systems/db_manager.gd`, and
+`systems/scenario_manifest_manager.gd`.
+
+Use the following notation:
+
+* `Dictionary<String, T>` means a dictionary whose keys are string IDs.
+* `Array<T>` means an array of values with the stated shape.
+* `Variant` means the implementation accepts more than one runtime type.
+* A default shown with `??` is the fallback used by the reader, not
+  necessarily a key initialized in every save.
+* IDs are strings unless explicitly marked `int`.
+
+## Ownership and persistence summary
+
+| Container | Initialized by | Mutated by | Persisted by |
+|---|---|---|---|
+| `GameState.world_state` | `GameState.initialize_fresh_state()` from the active `startpoint` and `business_rules.cfg` | Generation adapters, actions, `UniversalMetricSink`, docket/order systems, controllers, and UI selection helpers | `SaveManager.save_game()` and turn snapshots |
+| Society records | `DBManager` schema plus society-generation systems | Society builders and SQL writers | Slot `society.db`; queried through `SocietyQueries` |
+| Scenario module cache | `ScenarioManifestManager` | `load_module()` and `reset_cache()` | Not persisted; rebuilt from `res://` |
+| SQLite connection and label cache | `DBManager.initialize_database()` | DB queries, label harvesting, `close_database()` | Database file is persisted; connection/cache are not |
+| Impact sink registry | `ImpactRouter.autoload_sinks()` | `register_sink()` and `reset()` | Not persisted; rebuilt from impact profiles |
+| District archetype cache | `CitySpatialAdapter.load_archetypes()` | `load_archetypes()` and process reset | Not persisted; rebuilt from the manifest |
+
+## Canonical `world_state` specification
+
+The following is the baseline shape created by
+`GameState.initialize_fresh_state()`. Scenario modules and runtime systems may
+add keys, so readers must preserve unknown keys when saving and loading.
+
+```gdscript
+world_state: Dictionary = {
+    "metadata": Dictionary,
+    "finances": Dictionary,
+    "operations": Dictionary,
+    "debug_rules": Dictionary,
+    "player_knowledge": Dictionary,
+    "staff": Dictionary,
+    "inventory_registry": Dictionary,
+    "commodity_registry": Dictionary,
+    "recipe_registry": Dictionary,
+    "pending_orders": Dictionary,
+    "districts": Dictionary,
+    "counterparties": Dictionary,
+    "selected_district_id": String,
+    # Runtime systems may also create:
+    "todo_backlog": Array,
+    "active_docket": Dictionary,
+    "completed_task_ids": Array[String],
+    "memo_backlog": Array[Dictionary],
+}
+```
+
+### Top-level containers
+
+| Path | Type and schema | Lifecycle, access, and persistence |
+|---|---|---|
+| `world_state["metadata"]` | `Dictionary`: `calendar_year: int`, `calendar_month: int` (scenario baseline), `current_sim_day: int` (canonical monotonic day), `current_week_tick: int`, `current_day_tick: int`, `current_day_of_week: int`, `active_seed: String`, `active_slot_id: String`, `time_horizon: String` (`"day"`, `"shift"`, or `"week"`). Unknown metadata keys are allowed. | Initialized from `startpoint.json` and `[starting_metadata]`; `GameState` overlays `business_rules.cfg`. `SimController` advances the day/week fields and `CityGenerationController` sets `active_seed`. `SaveManager` writes it to JSON and mirrors `current_sim_day` to SQLite `world_metadata`. |
+| `world_state["finances"]` | `Dictionary`: `liquid_cash: float`, `clean_bank_balance: float`, `debt_balance: float`; systems may add other balances such as `reported_cash`. | Initialized from `starting_finances`. Cash actions and metric sinks mutate balances; `ConditionEvaluator` reads `liquid_cash` for `PLAYER`, `""`, and `"HQ"`. `SaveManager` persists it with `world_state`. |
+| `world_state["operations"]` | `Dictionary`: `fatigue: float`, `active_device: String`, `home_district_id: String`, `police_evidence_weight: float`, plus operational time/loyalty/intoxication fields when configured. | Initialized from `starting_operations`; `GameState.set_home_district()` writes the home ID, actions/sinks and filing flows mutate operational metrics, and `ConditionEvaluator` reads actor-level values for `PLAYER`/`HQ`. |
+| `world_state["debug_rules"]` | `Dictionary<String, Variant>`; active keys include `all_items_in_all_stores: bool`, `infinite_stock: bool`, `infinite_funds: bool`, and `crew_cognition: bool`. | Initialized from the scenario startpoint. `CommodityManager` reads stocking/debug flags. Debug behavior is explicit and should not be used as a production fallback. |
+| `world_state["selected_district_id"]` | `String`; empty until a district is selected. | `GameState.set_selected_district()` updates this and the node-level `selected_district_id` pointer. `CityView`, `OperationsController`, and dossier routing read it. Persisted in JSON. |
+| `world_state["inventory_registry"]` | `Dictionary<String, InventoryEntry>`, normally `InventoryEntry = {"STOCK": float, ...}`. Some legacy fixtures use a primitive `float`; those fixtures are not compatible with `ConditionEvaluator.get_state_metric()`, which reads `.get("STOCK", 0.0)`. | Starts empty and is populated by catalog/world setup. Actions and `UniversalMetricSink` mutate stock. `ConditionEvaluator` reads it for `PLAYER`, `""`, and `"HQ"`; save/load persists it. |
+| `world_state["commodity_registry"]` | `Dictionary<String, CommodityProfile>`; each profile is authored catalog data containing at least `display_name: String`, `base_cost: float`, `category: String`, and optional storage, decay, stocking, impact, and taxonomy dictionaries. | Loaded by `CommodityManager` during fresh-state initialization; `CatalogValidator` validates and may replace it with a filtered valid registry. Read by target resolution, pricing, venue availability, actions, and UI preparation. Persisted in save JSON and repaired on load when absent/empty. |
+| `world_state["recipe_registry"]` | `Dictionary<String, RecipeProfile>`; recipe profile dictionaries contain authored IDs, inputs, outputs, costs, and optional impact metadata. | Loaded and validated like commodities. `CommodityManager`, `CatalogValidator`, actions, and composer systems read it. `SaveManager` persists and rehydrates it. |
+| `world_state["staff"]` | `Dictionary<String, StaffRecord>`; see the nested schema below. | Initialized from `starting_staff`; `CrewScoutBootstrapper` binds selected residents and `GameState.set_home_district()` assigns `current_district_id`. Actions, `DocketManager`, `ConditionEvaluator`, roster preparation, and metric sinks read/write it. Persisted with the state JSON; society identity and contracts remain authoritative in SQLite. |
+| `world_state["counterparties"]` | `Dictionary<String, CounterpartyRecord>`; commonly `cash: float`, `inventory: Dictionary`, relational metrics, and entity/location IDs. | Usually populated by scenario/runtime systems. `ConditionEvaluator`, actions, price/target resolution, and legacy readers access it. Readers also accept the legacy alias `world_state["npcs"]`. Persisted if present. |
+| `world_state["districts"]` | `Dictionary<String, DistrictRecord>`; see the nested schema below. | Created by `CitySpatialAdapter.ingest_citycrafter_generation()` and updated by impact sinks, civic/society builders, auditors, and `GameState.set_district()`. `GameState.get_district_view()` copies/enriches it before applying perception filtering. Persisted in JSON; SQLite contains the authoritative generated society census. |
+| `world_state["pending_orders"]` | `Dictionary<String, OrderRecord>`; order IDs map to buyer/seller, item, quantity, price, location, and status fields. | Initialized empty; `OrderManager` creates and maintains orders. Composer, action systems, and market readers consume it. Persisted with state JSON. |
+| `world_state["player_knowledge"]` | `PlayerKnowledge` below. | Initialized by `GameState`, enriched by spatial surveying and home-district resolution, and read by composer/perception systems. It represents player knowledge, not raw society truth; persisted with state JSON. |
+
+### Nested record schemas
+
+#### `StaffRecord`
+
+```gdscript
+StaffRecord = {
+    "slot_id": String,
+    "resident_id": int,                 # added by crew bootstrap
+    "name": String,                     # may be absent before binding
+    "role": String,
+    "tier": String,
+    "stress": float,
+    "fatigue": float,
+    "loyalty": float,
+    "pocket_cash": float,
+    "cash": float,                       # accepted by ConditionEvaluator
+    "inventory": Dictionary<String, InventoryEntry>,
+    "current_district_id": String,
+    "daily_operational_limit_hours": float,
+    "shift_time_spent": float,
+    "intoxication": float,
+    "assigned_tasks": Array<Dictionary>,
+}
+```
+
+`pocket_cash` is the scenario/startpoint field used by the roster and give
+action, while `cash` is the generic metric field read by
+`ConditionEvaluator`. New systems should not silently assume these are
+interchangeable; normalize the chosen field at the owning boundary.
+
+#### `DistrictRecord`
+
+```gdscript
+DistrictRecord = {
+    "district_id": String,
+    "display_name": String,
+    "district_type": String,
+    "spatial_anchor": Vector2,
+    "grid_coords": Vector2i,
+    "grid_size": Vector2i,
+    "spatial_radius": float,
+    "population": int,
+    "building_capacity": int,
+    "unemployment_rate": float,
+    "avg_disposable_income": float,
+    "zone_health_index": float,
+    "actual_police_heat": float,
+    "consumer_desperation_index": float,
+    "corruption_tolerance": float,
+    "local_reputation": float,
+    "local_influence": float,
+    "assigned_manager_id": String,
+    "last_audited_tick": int,
+    "building_ids": Array[String],
+    "venues": Dictionary<String, VenueRecord>,
+    # society/civic builders may add:
+    "total_habitable_units": int,
+    "initial_sector": String,
+    "res_com_ind_perc": Dictionary,
+    "establishments_summary": Array[Dictionary],
+}
+```
+
+`VenueRecord` is authored/generated data and is intentionally open-ended. In
+current readers it may contain `display_name`, `category`, `category_title`,
+`establishment_id`, `venue_id`, `prices: Dictionary<String, float>`,
+`stock: Dictionary<String, InventoryEntry>`, and staffing/location metadata.
+
+#### `PlayerKnowledge`
+
+```gdscript
+PlayerKnowledge = {
+    "home_district_id": String,
+    "known_districts": Array[String],
+    "known_outlets": Array[String],
+    "district_survey_ticks": Dictionary<String, int>,
+    "transacted_prices": Dictionary<String, Dictionary<String, float>>,
+    "current_sim_day": int,  # added to the view copy, not canonical knowledge
+}
+```
+
+`current_sim_day` is injected into the copied projection inside
+`GameState.get_district_view()` and should not be treated as durable player
+knowledge.
+
+#### Docket, memo, and order containers
+
+| Path | Exact runtime shape |
+|---|---|
+| `world_state["todo_backlog"]` | `Array<Dictionary>` of queued directives/tasks. `DocketManager.enqueue_task()` appends entries. |
+| `world_state["active_docket"]` | `Dictionary<String, Dictionary>` mapping staff/slot IDs to currently assigned tasks. |
+| `world_state["completed_task_ids"]` | `Array<String>`; task IDs are appended once and used to reject duplicate execution. |
+| `world_state["memo_backlog"]` | `Array<Dictionary>`; memo dictionaries include message/author/time and are consumed by feedback/UI code. |
+| `world_state["pending_orders"]` | `Dictionary<String, Dictionary>`; `OrderManager` owns the order fields and lifecycle. |
+
+These containers are lazily created by `DocketManager`, so a reader must use
+an empty array/dictionary fallback when loading older saves.
+
+## Access patterns by system
+
+| System | Reads | Writes |
+|---|---|---|
+| `GameState` | All canonical containers; district and knowledge data | Initializes baseline; selection, home district, and district records |
+| `CityGenerationController` / `CitySpatialAdapter` | metadata, districts, player knowledge | seed, layout, districts, home/known districts |
+| `ConditionEvaluator` | finances, operations, staff, counterparties/npcs, inventory, districts | None |
+| `SimController` | metadata, directives, staff, roster alias | directive side effects through router, metadata clock, DB day, snapshots |
+| `UniversalMetricSink` / `ImpactRouter` | target container selected by metric profile | finances, operations, staff, districts, inventory, and other metric targets |
+| `VerbRouter` / action scripts | registries, finances, staff, districts, counterparties, inventory | action-specific transfers and state changes; returns `EngineResult` |
+| `DocketManager` | staff, completed IDs, task backlog, operations | backlog, active docket, completed IDs, memo backlog, staff task state |
+| `DirectiveComposerController` | verbs, districts, player knowledge, society queries, registries | No canonical mutation; returns prepared directives |
+| `SocietyQueries` | SQLite society tables | None |
+| `CatalogValidator` | commodity/recipe registries and manifest modules | May replace invalid registries with validated dictionaries |
+| `SaveManager` | complete world state and metadata | JSON files, SQLite metadata, snapshots; load replaces `GameState.world_state` |
+| `ViewHost` / UI controllers | prepared projections and selected IDs | UI-only state; should not mutate canonical domain state directly |
+
+## Special tokens, aliases, and fallback behavior
+
+| Token or mode | Meaning |
+|---|---|
+| `"PLAYER"`, `""`, `"HQ"` | Resolve cash and inventory to the global player `finances`/`inventory_registry`; operations metrics resolve to `world_state["operations"]`. |
+| `"WHOLESALER"`, `"MARKET_CONSUMERS"` | `ConditionEvaluator.get_actor_inventory()` returns an empty dictionary; supplier/market availability is handled by market rules. |
+| `"INFINITE_FUNDS"` | A condition gate passes with `INF` when the actor's `third_party_funds_mode` enables it. |
+| `"INFINITE_SUPPLY"` | A condition gate passes with `INF` when supplier stock mode enables it. |
+| `world_state["counterparties"]` / `"npcs"` | `counterparties` is canonical; `npcs` is a compatibility fallback. |
+| Missing numeric metric | `ConditionEvaluator` generally returns `0.0`; an unknown actor/relational target returns `-INF` so the gate fails safely. |
+| Missing district | `GameState.get_district_view()` creates a minimal display projection, then applies the perception pipeline. |
+| Unknown comparison operator | `ConditionEvaluator.evaluate()` logs an error and returns `false`. |
+| Missing manifest/module/config | Scenario and database loaders assert or return explicit failure; they do not silently invent scenario content. |
+
+## Non-`world_state` runtime caches
+
+| Owner | Container | Schema and lifecycle |
+|---|---|---|
+| `ScenarioManifestManager` | `_cached_manifest: Dictionary`, `_cached_modules: Dictionary<String, Dictionary>`, `_active_manifest_path: String` | Lazy-loaded from `business_rules.cfg` and the manifest; `reset_cache()` clears all three. |
+| `DBManager` | `_db: SQLite`, `active_db_path: String`, `_label_cache: Dictionary<String, int>` | Opened by `initialize_database()`, rebuilt when labels are harvested, closed by `close_database()`. |
+| `CitySpatialAdapter` | `_archetypes: Dictionary` | Lazy-loaded from the manifest's archetypes module; reused for city ingestion and home selection. |
+| `ImpactRouter` | `_sinks: Dictionary<String, UniversalMetricSink>`, `_metric_scopes: Dictionary<String, String>` | Mounted from `profile.json` files; `reset()` is required between registries/tests. |
+| `CalendarHelper` | Static temporal configuration values | Initialized from the demographics temporal anchor; used by `SimController` and DB metadata synchronization. |
+| `CommodityManager` / `CatalogValidator` | Local registry and validation dictionaries | Per-call working state; not canonical until assigned to `world_state["commodity_registry"]` or `["recipe_registry"]`. |
+
+## Turn result and action result dictionaries
+
+`SimController.process_turn_cycle()` returns:
+
+```gdscript
+{
+    "current_sim_day": int,
+    "calendar_date": String,
+    "week": int,
+    "day_of_week": int,
+    "week_rollover": bool,
+    "executed_events": Array[Dictionary],
+    "diary_memos": Array[String],
+}
+```
+
+Each event contains `trigger_type: String` (`"ACTION_RESOLUTION"`,
+`"ACTION_ABORTED"`, or `"IDLE"`), `day_offset: int`, `calendar_date: String`,
+`week: int`, `day_of_week: int`, `verb: String`, `target_item: String`,
+`success: bool`, `message: String`, `author: String`, `target_node_id: String`,
+and `directive_snapshot: Dictionary` when sourced from a directive.
+
+`EngineResult` normalizes action output:
+
+```gdscript
+{
+    "success": bool,
+    "code": String,
+    "message": String,
+    "impact_deltas": Dictionary<String, float>,
+    "context": Dictionary,
+    # optional action-specific fields:
+    "target_node_id": String,
+}
+```
+
+Actions should return this shape (or use `EngineResult`) so that
+`SimController`, `ImpactRouter`, feedback translation, and persistence do not
+need action-specific knowledge.
+
+## Persistence boundary
+
+| Data | Durable location | Notes |
+|---|---|---|
+| Canonical simulation state | `user://saves/<slot>/game_state.json` | Includes registries, operational state, districts, staff, knowledge, and runtime queues. |
+| Save menu metadata | `user://saves/<slot>/meta.json` | Header only; not a replacement for `game_state.json`. |
+| Visual city layout | `user://saves/<slot>/city_layout.json` | Exported by the CityCrafter node when available. |
+| Society truth and relationships | `user://saves/<slot>/society.db` | SQLite tables/views owned by `DBManager`; query through `SocietyQueries`. |
+| Turn snapshots | `user://saves/<slot>/snapshots/` | Written by `SimController` through `SaveManager.save_turn_snapshot()`. |
+| Scenario/module definitions | `res://data_modules/` and `res://resources/` | Authored source, not runtime save state. |
+
+Never use a UI projection, `player_knowledge`, or a generated view payload as
+the source of raw society truth. Query SQLite for society records and pass
+them through `DistrictPerceptionFilter` before exposing them to a player view.

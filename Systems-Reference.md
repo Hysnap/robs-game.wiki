@@ -3,6 +3,8 @@
 This page documents every runtime file under `systems/` and its subfolders. It is organized by mechanic and by the point in game progress where each service participates. Function signatures and declared return types below are taken from the current GDScript sources; `Variant` means the function does not declare a more specific return type.
 
 > **Maintenance rule:** When a system function is added, removed, or its contract changes, update this page in the same change. Keep presentation logic in scenes and authored rules in `data_modules/`.
+>
+> **State dictionary:** For the canonical `GameState.world_state` schema, ownership, access patterns, runtime caches, and persistence boundary, see [[In-Memory-State-Reference]]. Update both pages when a state contract changes.
 
 ## Game-progress map
 

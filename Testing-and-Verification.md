@@ -20,6 +20,7 @@ godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 
 | Change | Validation |
 |---|---|
+| Unified UI command, ViewHost, or OperationsController flow | `test_bridge_orchestration.gd`, then the affected UI pipeline test |
 | Commodity, recipe, hierarchy, or debug access | `test_catalog_validator.gd`, `test_hierarchy_audit.gd`, `test_commodity_debug_toggle.gd`, then `test_engine_harness.gd` |
 | Container capacity or decay | `test_container_decay_pipeline.gd` |
 | Manifest or society module | `test_manifest_loader.gd`, then `test_full_system_audit.gd` |

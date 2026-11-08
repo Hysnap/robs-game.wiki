@@ -36,6 +36,7 @@ them.
 
 | Test | Primary contract |
 |---|---|
+| `test_bridge_orchestration.gd` | Unified `UIActionCommand` routing between `ViewHost` and `OperationsController` |
 | `test_calendar_sync.gd` | Calendar conversion, week boundaries, and long-run date stability |
 | `test_catalog_validator.gd` | Catalog, recipe, impact, and manifest integrity |
 | `test_commodity_debug_toggle.gd` | Venue commodity availability and debug rules |

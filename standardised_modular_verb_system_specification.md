@@ -43,7 +43,7 @@ Under this architecture:
   * *Durable:* Reusable physical asset (tools, vehicles, weapons, containers). Usage alters wear and tear (`condition`), not count.
   * *Service:* Intangible economic contracts (taxi rides, courier tasks, cleaning). Consumes actor time/fatigue/cash; zero physical inventory weight.
 * **Storage vs. Inventory (Custody Boundary):**
-  * *Storage:* Commodities held at a physical **Location** (e.g. `world_state["inventory_registry"]` for HQ, or `districts[d]["venues"][v]["stock"]` for establishments).
+  * *Storage:* Commodities held at a physical **Location** (e.g. `world_state["inventory"]` for HQ, or `districts[d]["venues"][v]["stock"]` for establishments).
   * *Inventory:* Commodities held on the person of an **Actor** (`staff[s]["inventory"]` bounded by carry limits).
 * **Location:** Any borough, district (`world_state["districts"][id]`), or establishment node (`establishments.estab_id`).
 * **Impact:** Intangible instantaneous delta emitted by an action or item (`{"POLICE_HEAT": 0.05, "REPUTATION": -1.0}`).
@@ -59,7 +59,6 @@ Micro-verbs are atomic, reusable state-transition primitives executed by `Action
 data_modules/core/verbs/primitives/
   ├── require.json             # Conditional evaluation & gating
   ├── move_actor.json          # Spatial migration, travel time, and transit fatigue
-  ├── transfer_funds.json      # Cash movement across accounts/actors
   ├── transfer_item.json       # Physical stock exchange between Storage and Inventory
   ├── mutate_actor.json        # Personal metric mutation (fatigue, intoxication)
   └── dispatch_impact.json     # ImpactRouter delta triggers (macro & commodity)
@@ -71,7 +70,6 @@ data_modules/core/verbs/primitives/
 | :--- | :--- | :--- |
 | `REQUIRE` | Gate | Evaluates conditions via `ConditionEvaluator`. Zero time spent ($\Delta t = 0$). No sinks. Returns halt on failure. |
 | `MOVE_ACTOR` | Transit | Moves actor to target location. Calculates transit time ($\Delta t = \text{dist} / \text{speed}$). Sinks: `FATIGUE`, `SHIFT_TIME`. |
-| `TRANSFER_FUNDS` | Economic | Moves cash between source and destination accounts. Sinks: `SHIFT_TIME`. |
 | `TRANSFER_ITEM` | Custody | Moves units between Storage and Inventory or Actor-to-Actor. Verifies capacity. Sinks: `SHIFT_TIME`. |
 | `MUTATE_ACTOR` | Personal | Directly alters operative metrics (fatigue, intoxication, stress). Sinks: Actor state. |
 | `DISPATCH_IMPACT`| Metric | Emits impulse deltas to `ImpactRouter` (scanned from verb's `impacts/` folder or commodity activations). |
@@ -148,7 +146,8 @@ data_modules/core/verbs/<verb_name>/
       "params": {
         "from": "ORDER_ACTOR",
         "to": "PARAM.supplier_id",
-        "amount": "CALCULATED_TOTAL_COST"
+        "item_id": "PARAM.item_id",
+        "quantity": "PARAM.quantity"
       },
       "next_step": "receive_stock"
     },
@@ -182,8 +181,7 @@ data_modules/core/verbs/<verb_name>/
 
 Every operative concludes their scheduled shift through a standardized composite action:
 1. **Travel to Nominated Base (`MOVE_ACTOR`):** Operative relocates from their last active coordinate to designated HQ or safehouse.
-2. **Deposit Corporate Cash (`TRANSFER_FUNDS`):** All enterprise cash collected during the shift is swept from `staff.pocket_cash` into `finances.vault_cash`.
-3. **Deposit Commodities (`TRANSFER_ITEM`):** Collected commodities are transferred from `staff.inventory` into `inventory_registry`.
+3. **Deposit Commodities (`TRANSFER_ITEM`):** Collected commodities are transferred from `staff.inventory` into `inventory`.
 4. **Log Shift Feedback (`MUTATE_ACTOR` / Feedback):** Operational time spent is evaluated, fatigue curves are settled, and shift report cards are queued for `OperationsController` and `DesktopSlipStack`.
 5. **Clock Off:** Operative status switches to `OFF_DUTY`.
 

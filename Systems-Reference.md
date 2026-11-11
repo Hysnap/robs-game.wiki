@@ -9,7 +9,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 ## Game-progress map
 
 | Phase | What happens | Primary system groups |
-|---|---|---|
+| --- | --- | --- |
 | 1 | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. | Scenario, time, and persistence |
 | 2 | Generation: build spatial data, society records, relationships, and starting crew. | City generation and society construction |
 | 3 | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. | Planning, targeting, and action contracts |
@@ -23,7 +23,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 ### 1. Scenario, time, and persistence
 
 | File | Responsibility | Progress involvement |
-|---|---|---|
+| --- | --- | --- |
 | `systems/scenario_manifest_manager.gd` | Resolves and caches scenario JSON/resource modules selected by configuration. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
 | `systems/calendar_helper.gd` | Central calendar and simulation-time conversion service. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
 | `systems/db_manager.gd` | Owns SQLite lifecycle, society schema, labels, metadata, and query execution. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
@@ -34,7 +34,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 ### 2. City generation and society construction
 
 | File | Responsibility | Progress involvement |
-|---|---|---|
+| --- | --- | --- |
 | `systems/city_generation_controller.gd` | Coordinates the complete city-generation lifecycle and reports progress. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/progress_monitor.gd` | Reports weighted staged progress and yields during long generation work. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/city_spatial_adapter.gd` | Converts CityCrafter output into canonical world-state spatial data. | Generation: build spatial data, society records, relationships, and starting crew. |
@@ -53,12 +53,11 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 ### 3. Planning, targeting, and action contracts
 
 | File | Responsibility | Progress involvement |
-|---|---|---|
+| --- | --- | --- |
 | `systems/directive_composer_controller.gd` | Builds, filters, estimates, and validates player directives for the composer UI. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/target_domain_registry.gd` | Resolves verb scopes, target categories, and concrete directive targets. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/condition_evaluator.gd` | Evaluates action gates, inventory requirements, relational metrics, fuzzing, and statistics. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/verb_router.gd` | Loads verb implementations/mappings and dispatches directives to them. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
-| `systems/verb_impact_base.gd` | Defines the minimal contract for verb impact implementations. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/action_base.gd` | Shared action helper that discovers verb-specific impact scripts and compiles their deltas. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/docket_manager.gd` | Manages staff task queues, scheduling, runnable checks, and shift execution. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/order_manager.gd` | Creates and maintains buyer/seller orders in world state. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
@@ -66,7 +65,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 ### 4. Turn execution and economic impacts
 
 | File | Responsibility | Progress involvement |
-|---|---|---|
+| --- | --- | --- |
 | `systems/sim_controller.gd` | Executes directives and processes an ordered turn cycle. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
 | `systems/impacts/impact_router.gd` | Routes direct and ambient metric changes to registered sinks. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
 | `systems/impacts/impact_calculator.gd` | Calculates reusable numeric impact operations. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
@@ -77,7 +76,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 ### 5. Feedback, perception, and player progress
 
 | File | Responsibility | Progress involvement |
-|---|---|---|
+| --- | --- | --- |
 | `systems/operations_controller.gd` | Bridges staged UI orders to turn execution and feedback filing. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 | `systems/dialogue_resolver.gd` | Renders action results into dialect-aware feedback text. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 | `systems/feedback_manager.gd` | Loads shared and verb-specific feedback configuration. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
@@ -88,14 +87,14 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 ### 6. Spatial demand and runtime society queries
 
 | File | Responsibility | Progress involvement |
-|---|---|---|
+| --- | --- | --- |
 | `systems/spatial_demand_resolver.gd` | Matches residents, services, education, jobs, and anchors using spatial demand rules. | Query/support: answer spatial and society questions used by planning and views. |
 | `systems/society_queries.gd` | Provides runtime reads and crew-contract writes against generated society data. | Query/support: answer spatial and society questions used by planning and views. |
 
 ### 7. Auditing and diagnostics
 
 | File | Responsibility | Progress involvement |
-|---|---|---|
+| --- | --- | --- |
 | `systems/catalog_validator.gd` | Integrity, hierarchy, property-usage, and manifest validation for authored catalogs. | Verification: inspect catalogs, generated worlds, database health, and runtime diagnostics. |
 | `systems/city_auditor.gd` | Read-only post-generation audit that turns world/database checks into Markdown. | Verification: inspect catalogs, generated worlds, database health, and runtime diagnostics. |
 | `systems/system_auditor.gd` | Runs generation-health checks across world state and the society database. | Verification: inspect catalogs, generated worlds, database health, and runtime diagnostics. |
@@ -105,14 +104,14 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 
 The tables use the following contract vocabulary: **Inputs** lists the declared parameters (including defaults); **Output** is the declared return type; private helpers are included because they are part of the file's implementation responsibility. A `void` function changes state or emits effects without returning a value.
 
-### 1. Scenario, time, and persistence
+### 1. Scenario, time, and persistence file details
 
 #### `systems/scenario_manifest_manager.gd`
 
 Resolves and caches scenario JSON/resource modules selected by configuration.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `get_manifest_path` (L13) | `none` | `String` | Resolves the scenario manifest path from business_rules.cfg |
 | `get_manifest` (L32) | `none` | `Dictionary` | Parses and caches the root scenario manifest JSON |
 | `has_module` (L47) | `module_key: String` | `bool` | Checks whether a named module key is registered in the active manifest |
@@ -130,7 +129,7 @@ Resolves and caches scenario JSON/resource modules selected by configuration.
 Central calendar and simulation-time conversion service.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `initialize` (L13) | `temporal_config: Dictionary` | `void` | Initializes temporal constants dynamically from the loaded demographic config |
 | `get_epoch_date` (L32) | `none` | `String` | Implements `get_epoch_date` within this file's responsibility. |
 | `get_simulation_start_day` (L36) | `none` | `int` | Implements `get_simulation_start_day` within this file's responsibility. |
@@ -147,7 +146,7 @@ Central calendar and simulation-time conversion service.
 Owns SQLite lifecycle, society schema, labels, metadata, and query execution.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `initialize_database` (L15) | `reset_existing: bool = false, custom_path: String = ""` | `bool` | Initializes connection and builds the relational society schema |
 | `_drop_society_schema` (L71) | `none` | `void` | Drops existing tables if resetting a seed |
 | `_create_society_schema` (L95) | `none` | `void` | Builds the Living Society & Dunbar Graph Relational Schema |
@@ -171,7 +170,7 @@ Owns SQLite lifecycle, society schema, labels, metadata, and query execution.
 Creates, saves, loads, snapshots, and enumerates game slots.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `get_slot_dir` (L11) | `slot_id: String` | `String` | Returns the full directory path for a given slot |
 | `get_snapshots_dir` (L15) | `slot_id: String` | `String` | Returns the snapshots directory for a specific slot |
 | `ensure_slot_dir` (L19) | `slot_id: String` | `bool` | Ensures the base saves directory and slot directory exist |
@@ -191,7 +190,7 @@ Creates, saves, loads, snapshots, and enumerates game slots.
 Harvests canonical taxonomy labels from scenario modules.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `harvest_all_taxonomies` (L10) | `none` | `Array[Dictionary]` | Harvests all domain taxonomies from active scenario files into a normalized array of dictionaries: Returns: Array[Dictionary] where each element is: { "domain": String, "code": String, "title": String } |
 | `_harvest_archetypes` (L22) | `out_list: Array[Dictionary], seen: Dictionary` | `void` | Implements `_harvest_archetypes` within this file's responsibility. |
 | `_harvest_cultural_demographics` (L72) | `out_list: Array[Dictionary], seen: Dictionary` | `void` | Implements `_harvest_cultural_demographics` within this file's responsibility. |
@@ -205,7 +204,7 @@ Harvests canonical taxonomy labels from scenario modules.
 Loads hierarchical commodity catalogs and resolves venue availability and verb activations.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `load_hierarchical_commodities` (L5) | `root_dir_path: String` | `Dictionary` | Recursively scans folders and builds the inheritance registry |
 | `_scan_directory_recursive` (L10) | `root_path: String, current_path: String, inherited_traits: Dictionary, inherited_activations: Dictionary, out_registry: Dictionary` | `void` | Implements `_scan_directory_recursive` within this file's responsibility. |
 | `_apply_path_taxonomy` (L100) | `item: Dictionary, raw_segments: Array[String], source_file_path: String` | `void` | Derives category and taxonomy path from directory segments if not explicitly authored in JSON |
@@ -218,14 +217,14 @@ Loads hierarchical commodity catalogs and resolves venue availability and verb a
 | `_deep_merge_dict` (L284) | `target: Dictionary, source: Dictionary` | `void` | Implements `_deep_merge_dict` within this file's responsibility. |
 | `_read_json` (L293) | `path: String` | `Dictionary` | Implements `_read_json` within this file's responsibility. |
 
-### 2. City generation and society construction
+### 2. City generation and society construction file details
 
 #### `systems/city_generation_controller.gd`
 
 Coordinates the complete city-generation lifecycle and reports progress.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `run_pipeline` (L12) | `gen_seed: String, target_slot_id: String, settings_override: Dictionary = {}, on_progress: Callable = Callable()` | `bool` | Executes the complete city generation lifecycle |
 
 #### `systems/progress_monitor.gd`
@@ -233,7 +232,7 @@ Coordinates the complete city-generation lifecycle and reports progress.
 Reports weighted staged progress and yields during long generation work.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `configure_stages` (L18) | `stage_definitions: Array[Dictionary]` | `void` | Configure stages with weights: [{ "id": "mesh", "title": "Building 3D Mesh", "weight": 40.0 }, ...] |
 | `begin_stage` (L38) | `stage_id: String, initial_detail: String = ""` | `void` | Advance to a specific stage by ID or index |
 | `update_sub_progress` (L52) | `current: float, total: float, detail_text: String = "", force: bool = false` | `void` | Update sub-progress within the active stage (0.0 to 1.0 or current/total) |
@@ -246,7 +245,7 @@ Reports weighted staged progress and yields during long generation work.
 Converts CityCrafter output into canonical world-state spatial data.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `load_archetypes` (L7) | `none` | `void` | Implements `load_archetypes` within this file's responsibility. |
 | `ingest_citycrafter_generation` (L18) | `citycrafter_node: Node3D, out_world_state: Dictionary, seed_id: String` | `void` | Implements `ingest_citycrafter_generation` within this file's responsibility. |
 | `resolve_verified_home_district` (L127) | `world_state: Dictionary, seed_id: String` | `String` | Evaluates finalized districts to find a valid, populated residential neighborhood. Also auto-seeds all 'is_public_landmark' districts into known_districts. |
@@ -257,7 +256,7 @@ Converts CityCrafter output into canonical world-state spatial data.
 Coordinates database-backed society generation from authored configuration.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `_load_configs` (L23) | `none` | `void` | Implements `_load_configs` within this file's responsibility. |
 | `generate_city_society` (L36) | `world_state: Dictionary, seed_id: String, force_regenerate: bool = false, on_progress: Callable = Callable()` | `void` | Main Generation Pipeline Facade |
 
@@ -266,7 +265,7 @@ Coordinates database-backed society generation from authored configuration.
 Plans civic parcel allocation and district-level population cadence.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `precalculate_district_metrics` (L8) | `world_state: Dictionary, archetypes: Dictionary, rng: RandomNumberGenerator` | `void` | Pass 0.5: Precalculates surface area, typical building sizes, initial vacancy, and population bounds |
 | `calculate_city_expected_population` (L119) | `world_state: Dictionary, archetypes: Dictionary` | `float` | Calculates the initial macro expected population of the city before civics are allocated |
 | `run_civic_cadence_pass` (L176) | `world_state: Dictionary, archetypes: Dictionary, rng: RandomNumberGenerator` | `void` | Pass 1: Dynamically places all population-ratio civic facilities and absorbs vacant plots |
@@ -282,7 +281,7 @@ Plans civic parcel allocation and district-level population cadence.
 Builds premises, housing, workplace slots, tenancies, and establishment indexes.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `run` (L10) | `world_state: Dictionary, archetypes: Dictionary, building_classes: Dictionary, job_definitions: Dictionary, cultural: Dictionary, lexicon: Dictionary, rng: RandomNumberGenerator, on_progress: Callable` | `Dictionary` | Pass 2: Populates physical establishments, households, and job slots with authentic UK addresses |
 | `_extract_housing_profiles` (L455) | `arch: Dictionary` | `Array[Dictionary]` | Implements `_extract_housing_profiles` within this file's responsibility. |
 | `expand_staffing_slots` (L468) | `slots_array: Array[Dictionary], sql_inserts: Array[String], starting_slot_id: int, estab_id: int, dist_id: String, category_code: String, host_def: Dictionary, job_definitions: Dictionary, sim_start_day: int, reason_id: int, rng: RandomNumberGenerator` | `int` | Implements `expand_staffing_slots` within this file's responsibility. |
@@ -295,7 +294,7 @@ Builds premises, housing, workplace slots, tenancies, and establishment indexes.
 Generates household, demographic, education, employment, and culture assignments.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `run` (L10) | `physical_state: Dictionary, demographics: Dictionary, lexicon: Dictionary, job_definitions: Dictionary, cultural: Dictionary, rng: RandomNumberGenerator, on_progress: Callable` | `void` | Pass 3: Generates realistic family structures, allocates labor, and populates tied accommodation |
 | `_log_tied_housing_audit` (L473) | `available_tied: Dictionary, local_count: int, external_count: int` | `void` | Logs an audit breakdown of tied accommodation occupancy |
 | `_generate_household_composition` (L490) | `demographics: Dictionary, rng: RandomNumberGenerator` | `Array[Dictionary]` | ----------------------------------------------------------------------------- GENERATIVE HOUSEHOLD COMPOSITION ENGINE ----------------------------------------------------------------------------- |
@@ -315,7 +314,7 @@ Generates household, demographic, education, employment, and culture assignments
 Clusters districts into borough-level spatial groupings.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `cluster_districts_into_boroughs` (L10) | `world_state: Dictionary, civic_hierarchy: Dictionary, lexicon_data: Dictionary, _rng: RandomNumberGenerator` | `void` | Pass 2.5: Clusters districts into realistic British municipal boroughs/wards |
 
 #### `systems/society/dunbar_graph_weaver.gd`
@@ -323,7 +322,7 @@ Clusters districts into borough-level spatial groupings.
 Builds social, kinship, workplace, faith, and cultural graph ties.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `run` (L9) | `physical_state: Dictionary, rng: RandomNumberGenerator` | `void` | Pass 4: Weaves multi-tier Dunbar social relationships across SQLite |
 | `_generate_extended_kinship` (L44) | `rng: RandomNumberGenerator, sim_start_day: int, reason_id: int` | `int` | Implements `_generate_extended_kinship` within this file's responsibility. |
 | `_generate_establishment_peer_ties` (L97) | `rng: RandomNumberGenerator, sim_start_day: int, reason_id: int` | `int` | Implements `_generate_establishment_peer_ties` within this file's responsibility. |
@@ -334,7 +333,7 @@ Builds social, kinship, workplace, faith, and cultural graph ties.
 Finds and binds starting crew through configured selection strategies.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `scout_and_bind_starting_crew` (L11) | `world_state: Dictionary, home_district_id: String` | `bool` | Scouts related young adults in the home district using the configured strategy pipeline, binds secondary grey-economy contracts in SQLite, and stamps operative profiles into world_state["staff"]. |
 | `_execute_pipeline` (L133) | `pipeline: Array, base_context: Dictionary` | `Array[int]` | Iterates through the strategy pipeline, instantiating each strategy file dynamically |
 
@@ -343,7 +342,7 @@ Finds and binds starting crew through configured selection strategies.
 Base strategy contract for selecting crew candidates.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `resolve_candidates` (L8) | `_context: Dictionary` | `Array[int]` | Pure virtual base strategy for scouting starting crew candidates. Concrete strategies implement this method to evaluate candidate clusters. Returns an Array[int] of resident_ids matching target_count, or empty if unsatisfiable. |
 
 #### `systems/society/crew_selection/strategy_affinity_triad.gd`
@@ -351,7 +350,7 @@ Base strategy contract for selecting crew candidates.
 Selects crew using affinity-triad relationships.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `resolve_candidates` (L6) | `context: Dictionary` | `Array[int]` | Priority 3 Fallback: Selects candidates in the district based on highest mutual affinity/connectivity. |
 
 #### `systems/society/crew_selection/strategy_household_pair_district.gd`
@@ -359,7 +358,7 @@ Selects crew using affinity-triad relationships.
 Selects a household pair within a district.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `resolve_candidates` (L6) | `context: Dictionary` | `Array[int]` | Priority 2: Finds a household pair of kin and links them to an external kin candidate in the district. |
 
 #### `systems/society/crew_selection/strategy_same_household_kin.gd`
@@ -367,17 +366,17 @@ Selects a household pair within a district.
 Selects kin from the same household.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `resolve_candidates` (L6) | `context: Dictionary` | `Array[int]` | Priority 1: Finds target_count eligible young adults living under the same household roof. |
 
-### 3. Planning, targeting, and action contracts
+### 3. Planning, targeting, and action contracts file details
 
 #### `systems/directive_composer_controller.gd`
 
 Builds, filters, estimates, and validates player directives for the composer UI.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `get_registered_verbs` (L11) | `none` | `Array[String]` | Returns all registered verbs from VerbRouter |
 | `resolve_targets_for_verb` (L15) | `verb_token: String, world_state: Dictionary` | `Array[Dictionary]` | Resolves raw targets for an active verb |
 | `extract_target_categories` (L21) | `targets: Array[Dictionary]` | `Array[String]` | Extracts unique category tokens from a list of targets |
@@ -394,7 +393,7 @@ Builds, filters, estimates, and validates player directives for the composer UI.
 Resolves verb scopes, target categories, and concrete directive targets.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `clear_cache` (L10) | `none` | `void` | Clears in-memory cached scopes (useful during testing or live-reloading) |
 | `get_verb_scope_definition` (L14) | `verb_code: String` | `Dictionary` | Loads and validates the colocated target_scope.json for a given verb |
 | `get_allowed_scopes` (L40) | `verb_code: String` | `Array[String]` | Returns the array of allowed spatial/entity scopes (e.g. ["DISTRICT", "ESTABLISHMENT"]) |
@@ -406,7 +405,7 @@ Resolves verb scopes, target categories, and concrete directive targets.
 Evaluates action gates, inventory requirements, relational metrics, fuzzing, and statistics.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `evaluate` (L11) | `current_val: float, threshold_val: float, operator: String = ">="` | `bool` | Evaluates whether a value breaches a threshold using a string operator |
 | `has_sufficient` (L28) | `world_state: Dictionary, actor_id: String, metric: String, target_val: float, operator: String = ">=", context: Dictionary = {}` | `bool` | Universal Requirement Check: Gating cash, commodities, fatigue, time, or social standing |
 | `has_all` (L56) | `world_state: Dictionary, actor_id: String, gate_list: Array, context: Dictionary = {}` | `bool` | Evaluates a compound list of condition rules where ALL must pass ("AND" gate / Tolerance Band) |
@@ -434,7 +433,7 @@ Evaluates action gates, inventory requirements, relational metrics, fuzzing, and
 Loads verb implementations/mappings and dispatches directives to them.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `initialize` (L9) | `active_variant: String = ""` | `void` | Initializes and mounts verbs from core and optional active variant overlays |
 | `dispatch` (L31) | `world_state: Dictionary, action_directive: Dictionary` | `Dictionary` | Executes an action directive safely through the registered verb |
 | `_scan_and_mount_verbs` (L78) | `verbs_root_dir: String` | `void` | Scans directories recursively for action_*.gd files |
@@ -442,21 +441,12 @@ Loads verb implementations/mappings and dispatches directives to them.
 | `get_registered_verbs` (L111) | `none` | `Array[String]` | Returns a sorted list of all active mounted verb tokens |
 | `get_verb_mappings` (L121) | `none` | `Dictionary` | Returns active alias verb mappings |
 
-#### `systems/verb_impact_base.gd`
-
-Defines the minimal contract for verb impact implementations.
-
-| Function | Inputs | Output | Function role |
-|---|---|---|---|
-| `get_target_metric` (L5) | `none` | `String` | Target metric key (e.g. "POLICE_HEAT", "WORKER_FATIGUE", "ZONE_HEALTH") |
-| `calculate_action_delta` (L10) | `_action_params: Dictionary, _summary: Dictionary, _commodity_profile: Dictionary` | `float` | TRIGGER: Action Impulse (Evaluated during verb execution) |
-
 #### `systems/action_base.gd`
 
 Shared action helper that discovers verb-specific impact scripts and compiles their deltas.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `load_subfolder_impacts` (L5) | `subfolder_path: String` | `Array` | Scans the calling verb's relative impacts/ subfolder |
 | `compile_impact_deltas` (L24) | `impact_scripts: Array, action_params: Dictionary, summary: Dictionary, commodity_profile: Dictionary` | `Dictionary` | Compiles deltas from all active subfolder impact scripts |
 
@@ -465,7 +455,7 @@ Shared action helper that discovers verb-specific impact scripts and compiles th
 Manages staff task queues, scheduling, runnable checks, and shift execution.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `duplicate_task` (L9) | `source_task: Dictionary` | `Dictionary` | Clones any task (from history or active docket) into a fresh, mutable directive |
 | `add_to_backlog` (L19) | `world_state: Dictionary, directive: Dictionary` | `void` | Adds an intention to the general To-Do Backlog |
 | `schedule_to_slot` (L25) | `world_state: Dictionary, task: Dictionary, slot_id: String` | `bool` | Assigns a task from backlog (or directly) into an operational time slot |
@@ -482,20 +472,20 @@ Manages staff task queues, scheduling, runnable checks, and shift execution.
 Creates and maintains buyer/seller orders in world state.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `create_order` (L5) | `world_state: Dictionary, buyer_id: String, seller_id: String, item_key: String, amount: float, unit_cost: float` | `String` | Registers an active order slip into pending_orders |
 | `get_order` (L24) | `world_state: Dictionary, order_id: String` | `Dictionary` | Fetches an active order ticket |
 | `update_order_status` (L28) | `world_state: Dictionary, order_id: String, new_status: String` | `void` | Transitions order status (e.g. to 'PAID' or 'DELIVERED') |
 | `archive_order` (L34) | `world_state: Dictionary, order_id: String` | `void` | Moves an order from active pending_orders to permanent completed_orders ledger |
 
-### 4. Turn execution and economic impacts
+### 4. Turn execution and economic impacts file details
 
 #### `systems/sim_controller.gd`
 
 Executes directives and processes an ordered turn cycle.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `execute_directive` (L11) | `world_state: Dictionary, action_directive: Dictionary` | `Dictionary` | Dispatches an action command through VerbRouter and routes resulting impacts |
 | `process_turn_cycle` (L37) | `world_state: Dictionary, staged_directives: Array` | `Dictionary` | Processes complete operational cycle: resolves directives, advances time via CalendarHelper, triggers ambient drift, and returns structured cycle report. |
 | `_resolve_directive_author` (L158) | `world_state: Dictionary, directive: Dictionary` | `String` | Implements `_resolve_directive_author` within this file's responsibility. |
@@ -505,7 +495,7 @@ Executes directives and processes an ordered turn cycle.
 Routes direct and ambient metric changes to registered sinks.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `reset` (L12) | `none` | `void` | Clears all mounted sinks |
 | `register_sink` (L17) | `metric_key: String, sink: Variant` | `void` | Registers a sink instance manually under a metric key |
 | `has_sink` (L25) | `metric_key: String` | `bool` | Returns whether a metric has a registered sink |
@@ -521,7 +511,7 @@ Routes direct and ambient metric changes to registered sinks.
 Calculates reusable numeric impact operations.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `calculate` (L5) | `calc_type: String, quantity: float, factor: float, params: Dictionary = {}` | `float` | Evaluates quantitative impact deltas based on standardized calculation archetypes |
 
 #### `systems/impacts/universal_metric_sink.gd`
@@ -529,7 +519,7 @@ Calculates reusable numeric impact operations.
 Applies profile-driven metric deltas to canonical state and ambient behavior.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `_init` (L27) | `profile: Dictionary` | `void` | Implements `_init` within this file's responsibility. |
 | `get_metric_key` (L70) | `none` | `String` | 1. IDENTITY CONTRACT |
 | `get_target_scope` (L73) | `none` | `String` | Implements `get_target_scope` within this file's responsibility. |
@@ -551,7 +541,7 @@ Applies profile-driven metric deltas to canonical state and ambient behavior.
 Applies inventory decay during ambient simulation ticks.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `process_inventory_decay` (L8) | `world_state: Dictionary` | `void` | Evaluates natural commodity decay across all inventory lanes on ambient tick |
 
 #### `systems/engine_result.gd`
@@ -559,21 +549,21 @@ Applies inventory decay during ambient simulation ticks.
 Standardizes success/failure results returned by runtime actions.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `_init` (L30) | `p_success: bool = true, p_error_code: int = ErrorCode.OK, p_verb: String = "", p_message: String = "", p_deltas: Dictionary = {}, p_amount: float = 0.0, p_target_node: String = "", p_context: Dictionary = {}` | `void` | Implements `_init` within this file's responsibility. |
 | `get_code_string` (L54) | `none` | `String` | Returns the uppercase string name of the error code for JSON feedback lookup |
 | `to_dict` (L62) | `none` | `Dictionary` | Preserves backward-compatibility with Dictionary-expecting callers |
 | `ok` (L77) | `p_verb: String, p_message: String = "", p_deltas: Dictionary = {}, p_amount: float = 0.0, p_target_node: String = "", p_extra_context: Dictionary = {}` | `EngineResult` | Implements `ok` within this file's responsibility. |
 | `fail` (L87) | `p_error_code: int, p_verb: String, p_message: String = "", p_target_node: String = "", p_extra_context: Dictionary = {}` | `EngineResult` | Implements `fail` within this file's responsibility. |
 
-### 5. Feedback, perception, and player progress
+### 5. Feedback, perception, and player progress file details
 
 #### `systems/operations_controller.gd`
 
 Bridges staged UI orders to turn execution and feedback filing.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `execute_staged_cycle` (L10) | `staged_orders: Array, view_host: ViewHost = null` | `Dictionary` | Executes staged directives through SimController, updates world state, and returns UI payloads |
 | `file_card_slip` (L60) | `card_payload: Dictionary, view_host: ViewHost = null` | `void` | Files a card slip into the appropriate ledger domain |
 
@@ -582,7 +572,7 @@ Bridges staged UI orders to turn execution and feedback filing.
 Renders action results into dialect-aware feedback text.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `format_feedback` (L4) | `raw_result: Variant, staff: Dictionary, dialect: Dictionary, feedback_data: Dictionary` | `String` | Implements `format_feedback` within this file's responsibility. |
 
 #### `systems/feedback_manager.gd`
@@ -590,7 +580,7 @@ Renders action results into dialect-aware feedback text.
 Loads shared and verb-specific feedback configuration.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `load_all_feedback` (L3) | `shared_dir: String = "res://data_modules/shared/feedback/", verbs_dir: String = "res://data_modules/core/verbs/"` | `Dictionary` | Implements `load_all_feedback` within this file's responsibility. |
 | `_scan_shared` (L12) | `path: String, out_dict: Dictionary` | `void` | Implements `_scan_shared` within this file's responsibility. |
 | `_scan_verbs` (L33) | `path: String, out_dict: Dictionary` | `void` | Implements `_scan_verbs` within this file's responsibility. |
@@ -601,7 +591,7 @@ Loads shared and verb-specific feedback configuration.
 Converts shift reports into staff-facing diary/memo text.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `generate_shift_feedback` (L5) | `staff: Dictionary, shift_report: Dictionary` | `String` | Converts shift execution facts into a natural language slip |
 | `_generate_clean_memo` (L51) | `staff_name: String, _voice: String` | `String` | Implements `_generate_clean_memo` within this file's responsibility. |
 
@@ -610,7 +600,7 @@ Converts shift reports into staff-facing diary/memo text.
 Transforms raw district truth into player-perceived, delayed/fuzzed information.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `_get_rules` (L12) | `none` | `Dictionary` | Loads rules dynamically from fog_of_war_rules.json with strict assertion enforcement |
 | `_discover_metric_profiles` (L37) | `dir_path: String` | `Array` | Recursively scans res://data_modules/ to discover all profile.json files defining perception rules |
 | `_get_perceived_metric_profiles` (L64) | `none` | `Array` | Returns cached array of all discovered metric profiles defining perception rules |
@@ -622,7 +612,7 @@ Transforms raw district truth into player-perceived, delayed/fuzzed information.
 Stores live canonical state and exposes district truth and player-facing projections.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `_ready` (L25) | `none` | `void` | Implements `_ready` within this file's responsibility. |
 | `initialize_fresh_state` (L30) | `none` | `void` | Initializes world_state entirely from external definition files |
 | `set_home_district` (L93) | `district_id: String` | `void` | Pure State Setter: Records the confirmed home district resolved by CitySpatialAdapter |
@@ -634,14 +624,14 @@ Stores live canonical state and exposes district truth and player-facing project
 | `set_selected_district` (L144) | `district_id: String` | `void` | Sets the currently clicked/inspected district and synchronizes world_state |
 | `get_district_view` (L150) | `district_id: String` | `Dictionary` | Returns district telemetry filtered through the player's perception and fog-of-war |
 
-### 6. Spatial demand and runtime society queries
+### 6. Spatial demand and runtime society queries file details
 
 #### `systems/spatial_demand_resolver.gd`
 
 Matches residents, services, education, jobs, and anchors using spatial demand rules.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `_resolve_vector2` (L19) | `val: Variant` | `Vector2` | Universal helper to resolve spatial coordinates regardless of whether they are Vector2, Vector2i, Array, or String |
 | `is_catchment_viable` (L34) | `center_pos: Vector2, existing_instance_positions: Array, districts: Dictionary, block_estimates: Dictionary, travel_dist_m: float, pop_ratio: float` | `bool` | Evaluates whether an additional facility/tenancy can be supported at 'center_pos' |
 | `find_best_host_district` (L60) | `districts: Dictionary, block_estimates: Dictionary, placed_coords_for_this_type: Array, spec: Dictionary, max_city_radius_m: float` | `Dictionary` | Scores and picks the best host district from world_state for a given placement rule |
@@ -655,7 +645,7 @@ Matches residents, services, education, jobs, and anchors using spatial demand r
 Provides runtime reads and crew-contract writes against generated society data.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `get_establishment_docket` (L6) | `estab_id: int, current_sim_day: int = 0` | `Dictionary` | Returns a complete inspectable dossier for an establishment |
 | `get_establishment_headcount` (L124) | `estab_id: int` | `int` | Queries the active living contracted workforce headcount for an establishment |
 | `find_kinship_crew_candidates` (L142) | `district_id: String, min_age: int = 18, max_age: int = 26, current_sim_day: int = 29219` | `Array` | Queries the database for eligible young adult kinship clusters within a district using temporal DOB bounds Queries the database for eligible young adult kinship clusters within a district using temporal DOB bounds |
@@ -664,14 +654,14 @@ Provides runtime reads and crew-contract writes against generated society data.
 | `get_district_census` (L235) | `district_id: String` | `Dictionary` | Aggregates total population, active households, and average metrics for a district |
 | `get_district_establishments` (L259) | `district_id: String` | `Array` | Fetches all establishments located in a given district for list views |
 
-### 7. Auditing and diagnostics
+### 7. Auditing and diagnostics file details
 
 #### `systems/catalog_validator.gd`
 
 Integrity, hierarchy, property-usage, and manifest validation for authored catalogs.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `get_discovered_models` (L9) | `none` | `Array` | Dynamically discovers valid calculation/condition models from the evaluator |
 | `get_discovered_categories` (L32) | `root_path: String = COMMODITIES_ROOT` | `Array` | Dynamically discovers valid categories directly from disk directories |
 | `validate_catalogs` (L62) | `world_state: Dictionary, write_to_disk: bool = true` | `Dictionary` | Runs an end-to-end integrity audit across commodities, recipes, and verbs |
@@ -698,7 +688,7 @@ Integrity, hierarchy, property-usage, and manifest validation for authored catal
 Read-only post-generation audit that turns world/database checks into Markdown.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `_init` (L11) | `none` | `void` | Allows this file to be launched directly with Godot's --script option. The audit intentionally stops if the active database has not already been opened. |
 | `_run_as_script` (L14) | `none` | `void` | Implements `_run_as_script` within this file's responsibility. |
 | `audit_city` (L31) | `world_state: Dictionary, db_manager` | `Dictionary` | Read-only post-generation audit for social and environmental balance. This class never mutates world_state or the database. |
@@ -724,7 +714,7 @@ Read-only post-generation audit that turns world/database checks into Markdown.
 Runs generation-health checks across world state and the society database.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `audit_generation_health` (L8) | `world_state: Dictionary, db_manager` | `Dictionary` | Audits runtime state and database relational health after generation |
 | `_log_audit_report` (L102) | `report: Dictionary` | `void` | Implements `_log_audit_report` within this file's responsibility. |
 
@@ -733,7 +723,7 @@ Runs generation-health checks across world state and the society database.
 Configures structured runtime logging and severity helpers.
 
 | Function | Inputs | Output | Function role |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `_enter_tree` (L18) | `none` | `void` | Implements `_enter_tree` within this file's responsibility. |
 | `_ready` (L21) | `none` | `void` | Implements `_ready` within this file's responsibility. |
 | `_init_configuration` (L27) | `none` | `void` | Reads diagnostic rules dynamically from the canonical business_rules.cfg |

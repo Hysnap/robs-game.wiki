@@ -36,6 +36,8 @@ them.
 
 | Test | Primary contract |
 |---|---|
+| `test_action_primitives_pipeline.gd` | Primitive registry and declarative pipeline execution |
+| `test_all_verb_form_layouts.gd` | Directive composer form coverage for registered verbs |
 | `test_bridge_orchestration.gd` | Unified `UIActionCommand` routing between `ViewHost` and `OperationsController` |
 | `test_calendar_sync.gd` | Calendar conversion, week boundaries, and long-run date stability |
 | `test_catalog_validator.gd` | Catalog, recipe, impact, and manifest integrity |
@@ -63,6 +65,9 @@ them.
 | `test_ui_pipeline_residential.gd` | Generated residential view contract |
 | `test_ui_pipeline_roster.gd` | Generated roster view and crew payload contract |
 | `test_verbs_feedback_integration.gd` | Verb results, impact mutation, and presentation-neutral feedback |
+| `test_verb_router_declarative.gd` | Declarative verb discovery, dispatch, and fail-loud gates |
+| `test_live_*_verb_definition.gd` | Individual live `verb_definition.json` contracts |
+| `test_sticky_order_pad_layout.gd` | Sticky order-pad layout and composer wiring |
 
 Run an individual test with:
 

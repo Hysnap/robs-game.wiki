@@ -1,20 +1,40 @@
 # Actions and Impacts
 
-## Adding an action
+## Adding a verb
 
-Create a lowercase folder under `data_modules/core/verbs/` and add
-`action_<verb_name>.gd` with:
+Create a lowercase folder under `data_modules/core/verbs/` and add a
+`verb_definition.json`. The `_meta.verb_token` is the canonical uppercase
+registry key, and `steps` is an ordered list of primitive calls. Use
+`params` values such as `ORDER_ACTOR`, `TARGET_NODE`, `PARAM.<name>`, and
+`CALCULATED_TOTAL_COST` only when the corresponding directive contract
+resolves them.
 
-```gdscript
-func execute(world_state, action_directive):
-	# validate, calculate, and return an EngineResult
-	pass
+```json
+{
+  "_meta": { "verb_token": "EXAMPLE", "version": 1 },
+  "steps": [
+    {
+      "step_id": "gate",
+      "primitive": "REQUIRE",
+      "params": {
+        "domain": "COMMODITY",
+        "actor": "ORDER_ACTOR",
+        "metric": "CASH",
+        "operator": ">=",
+        "value": 1
+      },
+      "on_failure": { "error_code": "INSUFFICIENT_RESOURCE" }
+    }
+  ]
+}
 ```
 
-`VerbRouter` discovers the filename, not the folder. Add a user-facing alias
-to `data_modules/core/verb_mappings.json` only when it should resolve to the
-canonical token. Keep action scripts headless and return the repository's
-normalized failure codes.
+`VerbRouter` recursively mounts declarative definitions before legacy
+`action_<verb>.gd` scripts. Legacy scripts remain a compatibility fallback;
+new verbs must use the JSON pipeline and its registered primitives. Add a
+user-facing alias to `data_modules/core/verb_mappings.json` only when it
+should resolve to the canonical token. Validate new definitions with the
+declarative router and live verb tests.
 
 ## Profile-driven impacts
 

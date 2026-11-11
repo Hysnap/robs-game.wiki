@@ -25,7 +25,7 @@ godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 | Container capacity or decay | `test_container_decay_pipeline.gd` |
 | Manifest or society module | `test_manifest_loader.gd`, then `test_full_system_audit.gd` |
 | City generation, society, crew, or job allocation | `test_society_factory.gd`, `test_social_network.gd`, `test_crew_scout_bootstrapper.gd`, `test_job_slots_allocation.gd` |
-| Verb, travel, investigation, scouting, or feedback | `test_engine_harness.gd`, `test_travel_investigate_scout.gd`, `test_verbs_feedback_integration.gd` |
+| Verb pipeline, travel, investigation, scouting, or feedback | `test_action_primitives_pipeline.gd`, `test_verb_router_declarative.gd`, the affected `test_live_*_verb_definition.gd`, then `test_verbs_feedback_integration.gd` |
 | Impact profile or ambient decay | `test_engine_harness.gd`, `test_container_decay_pipeline.gd`, `test_verbs_feedback_integration.gd` |
 | UI schema, generated view, or localization token | Run `tools/ui_compiler/compile_all.gd`, then the affected `test_ui_pipeline_*.gd` |
 | Roster, residential, diary, cashbook, or navigation view | `test_ui_pipeline_roster.gd`, `test_ui_pipeline_residential.gd`, `test_ui_pipeline_diary.gd`, `test_ui_pipeline_cashbook.gd`, or `test_ui_pipeline_nav.gd` |
@@ -33,6 +33,10 @@ godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 | Turn timing, save/load, or SQLite metadata | `test_calendar_sync.gd`, `test_game_lifecycle_persistence.gd`, then `test_save_slots.gd` |
 | Fog-of-war or information policy | `test_demographic_fuzzing.gd`; include unknown, known, stale, threshold, and malformed-config cases |
 | Spatial demand or staff cognition | `test_spatial_demand_resolver.gd`, `test_staff_cognition_docket.gd` |
+
+Every registered declarative verb should have a focused live-definition test.
+Use `test_all_verb_form_layouts.gd` when changing composer fields or verb
+parameters, and `test_sticky_order_pad_layout.gd` when changing the order pad.
 
 A clean catalog audit is required before using a new item or recipe in a
 directive. For a cross-module change, run focused tests first and then

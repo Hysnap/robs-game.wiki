@@ -7,19 +7,21 @@ simulation. This wiki is the single source of truth for project guidance.
 
 * [[Development-Workflow]] - setup, ownership rules, change workflow, and review
 * [[Architecture]] - runtime boundaries and major data flows
+* [[Process-Flows]] - core runtime process-flow diagrams and system hand-offs
 * [[Systems-Reference]] - system files, function contracts, mechanic groups, and game-progress involvement
 * [[In-Memory-State-Reference]] - canonical world state, runtime caches, schemas, and persistence boundaries
-* [[Process-Flows]] - core runtime process-flow diagrams and system hand-offs
+* [[Testing-and-Verification]] - focused headless tests and completion checks
 * [[Tools-and-Tests-Reference]] - tool pipelines, test dependencies, inputs, outputs, and expected failures
-* [[UI-Compiler-Process]] - schema-to-generated-view compilation lifecycle
-* [[UI-Widget-and-Binder-Reference]] - widget types, row properties, and payload binding
 * [[Creating-New-UI-Elements]] - step-by-step UI authoring and verification
 * [[Data-Authoring]] - choose the right module and add authored content
 * [[Actions-and-Impacts]] - verbs, impact definitions, and metric sinks
-* [[Society-and-Scenarios]] - manifests, city data, and optional overlays
-* [[UI-Contracts]] - generated UI and the Filofax inbox contract
+* [[text](url)] - verbs, impact definitions, and metric sinks
 * [[Fog-of-War]] - district intelligence and the raw-to-perceived boundary
-* [[Testing-and-Verification]] - focused headless tests and completion checks
+* [[UI-Contracts]] - generated UI and the Filofax inbox contract
+* [[UI-Compiler-Process]] - schema-to-generated-view compilation lifecycle
+* [[UI-Widget-and-Binder-Reference]] - widget types, row properties, and payload binding
+* [[Society-and-Scenarios]] - manifests, city data, and optional overlays
+
 
 The [[Architecture]] page includes the current component relationship,
 generation sequence, and directive/feedback sequence diagrams.

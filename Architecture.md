@@ -33,10 +33,11 @@ flowchart TD
     Ops --> ViewHost
 
     Sim --> Verbs[VerbRouter]
-    Verbs --> Actions[action_*.gd]
+    Verbs --> Pipeline[ActionPipelineRunner]
+    Pipeline --> Primitives[ActionPrimitives]
     Verbs --> Alias[data_modules/*/verb_mappings.json]
-    Actions --> Catalog[CommodityManager registries]
-    Actions --> Result[EngineResult / Dictionary]
+    Pipeline --> Catalog[CommodityManager registries]
+    Pipeline --> Result[EngineResult / Dictionary]
     Sim --> Impact[ImpactRouter]
     Impact --> Universal[UniversalMetricSink]
     Universal --> Profiles[data_modules/*/impacts/*/profile.json]
@@ -127,7 +128,8 @@ sequenceDiagram
     participant Ops as OperationsController
     participant Sim as SimController
     participant Router as VerbRouter
-    participant Action as action_*.gd
+    participant Pipeline as ActionPipelineRunner
+    participant Primitives as ActionPrimitives
     participant Impact as ImpactRouter
     participant Sink as UniversalMetricSink
     participant Inbox as DesktopSlipStack
@@ -137,8 +139,9 @@ sequenceDiagram
     City->>Ops: execute_staged_cycle(queue, host)
     Ops->>Sim: process_turn_cycle()
     Sim->>Router: dispatch(world_state, directive)
-    Router->>Action: execute(world_state, directive)
-    Action-->>Router: EngineResult / Dictionary
+    Router->>Pipeline: run_action_pipeline(world_state, directive)
+    Pipeline->>Primitives: execute registered steps
+    Primitives-->>Pipeline: EngineResult / Dictionary
     Sim->>Impact: dispatch_delta(metric, target, delta)
     Impact->>Sink: apply_delta()
     Sink-->>Sim: mutate canonical state
@@ -159,9 +162,20 @@ for the feedback pipeline. If strict FIFO halting is enabled, later
 directives assigned to the failed agent become explicit `ACTION_ABORTED`
 events; other agents continue.
 
-Actions do not own global metric state. The router resolves `action_*.gd`
-scripts and aliases; profile-driven sinks own metric mutation and ambient
-behavior.
+The declarative verb definition and primitive pipeline do not own global
+metric state. `VerbRouter` resolves JSON definitions and aliases;
+profile-driven sinks own metric mutation and ambient behavior.
+
+## Shell and feedback configuration
+
+`ShellRegistry` discovers shell manifests under `scenes/ui/shells/` and
+resolves the shell selected by the scenario manifest. The selected shell
+provides its spread scene, generated-view variant, inbox manifest, and order
+composer manifest. `StationeryRegistry` loads the selected inbox manifest and
+its allowed stationery definitions; `FeedbackTranslator` converts simulation
+events into normalized cards before `DesktopSlipStack` renders them. This
+keeps visual stationery and filing defaults in authored data rather than in
+the feedback scene.
 
 ## Catalog and scenario loading
 

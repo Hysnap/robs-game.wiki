@@ -144,9 +144,10 @@ The desktop inbox accepts normalized cards:
 
 `DesktopSlipStack.push_cards(cards)` accepts these cards. The top-card action
 emits `top_card_action(action_id, card_payload)` where `action_id` is `FILE` or
-`DISCARD`; legacy filing and discard signals remain available.
+`DISCARD`.
 
-`ViewHost.set_desk_inbox()` connects `slip_filed` and `top_card_action`.
+`ViewHost.set_desk_inbox()` adapts `top_card_action` into its generic
+`slip_filed` signal for filing, while preserving the discard action.
 `show_feedback_inbox()` makes the inbox and its containing canvas layer
 visible, so feedback can be surfaced after a turn without changing canonical
 state.
@@ -159,8 +160,10 @@ state.
 4. Push normalized simulation cards only.
 
 The active city bootstrap already follows this path. Stationery and stack
-rules come from
-`res://data_modules/core/ui_schemas/stationary/manifests/filofax_1984_inbox.json`.
+rules come from the inbox manifest declared by the selected shell manifest
+(`filofax_1984_inbox.json` for the current default `filofax` shell). Other
+shells may provide their own inbox and order-composer manifests; do not
+hard-code a stationery manifest in a scene or controller.
 
 ## Navigation and page connections
 

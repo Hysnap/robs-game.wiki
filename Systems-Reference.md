@@ -430,13 +430,14 @@ Evaluates action gates, inventory requirements, relational metrics, fuzzing, and
 
 #### `systems/verb_router.gd`
 
-Loads verb implementations/mappings and dispatches directives to them.
+Loads declarative verb definitions and mappings, then dispatches directives
+through the action pipeline.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
 | `initialize` (L9) | `active_variant: String = ""` | `void` | Initializes and mounts verbs from core and optional active variant overlays |
 | `dispatch` (L31) | `world_state: Dictionary, action_directive: Dictionary` | `Dictionary` | Executes an action directive safely through the registered verb |
-| `_scan_and_mount_verbs` (L78) | `verbs_root_dir: String` | `void` | Scans directories recursively for action_*.gd files |
+| `_scan_and_mount_verbs` (L78) | `verbs_root_dir: String` | `void` | Scans directories recursively for `verb_definition.json` files |
 | `_load_verb_mappings` (L101) | `path: String` | `void` | Ingests alias translations from JSON |
 | `get_registered_verbs` (L111) | `none` | `Array[String]` | Returns a sorted list of all active mounted verb tokens |
 | `get_verb_mappings` (L121) | `none` | `Dictionary` | Returns active alias verb mappings |

@@ -29,12 +29,13 @@ resolves them.
 }
 ```
 
-`VerbRouter` recursively mounts declarative definitions before legacy
-`action_<verb>.gd` scripts. Legacy scripts remain a compatibility fallback;
-new verbs must use the JSON pipeline and its registered primitives. Add a
-user-facing alias to `data_modules/core/verb_mappings.json` only when it
-should resolve to the canonical token. Validate new definitions with the
-declarative router and live verb tests.
+`VerbRouter` recursively mounts declarative definitions from the core verbs
+directory, then applies any active variant overlay and aliases. The router
+executes definitions through `ActionPipelineRunner` and registered
+`ActionPrimitives`; new verbs must use this JSON pipeline. Add a user-facing
+alias to `data_modules/core/verb_mappings.json` only when it should resolve to
+the canonical token. Validate new definitions with the declarative router and
+live verb tests.
 
 ## Profile-driven impacts
 

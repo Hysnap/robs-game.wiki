@@ -17,9 +17,10 @@ directive
 
 `VerbRouter` mounts core definitions recursively from
 `data_modules/core/verbs/`, then applies an optional variant overlay and
-`verb_mappings.json` aliases. A JSON definition claims its token before a
-legacy `action_<verb>.gd` script can claim it. Legacy scripts remain supported
-as a compatibility fallback, but new verbs must use the declarative format.
+`verb_mappings.json` aliases. The active runtime registry is declarative:
+definitions are executed through `ActionPipelineRunner` and
+`ActionPrimitives`. Archived action scripts under `refactored/` are not
+discovered by the production router.
 
 `SimController.execute_directive()` is the simulation entry point. It dispatches
 the result's impact deltas through `ImpactRouter`; the router and universal

@@ -65,6 +65,13 @@ view_host.set_desk_inbox(feedback_inbox)
 `action_clicked(action_code)` signals. `register_view()` connects
 `item_selected` and view-level `action_clicked` signals.
 
+The pocketbook shell currently supplies these generated schema-backed domains:
+`DISTRICT_DOCKET`, `ESTABLISHMENT_DOCKET`, `RESIDENTIAL_DOCKET`, `ROSTER`,
+`CASHBOOK`, and `DIARY`. Their source schemas live under
+`data_modules/core/ui_schemas/views/pocketbooks/`; generated scripts under
+`generated/ui/core/pocketbooks/` are disposable compiler output. Payloads are
+prepared by the host/controller and must already be perception-filtered.
+
 Registered content views are persistent. Switching domains detaches the
 previous view from the `CONTENT` slot without freeing it. `ViewHost.cleanup()`
 owns final destruction when the city view exits. The action component is

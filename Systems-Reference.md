@@ -84,14 +84,23 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/multilayer_info_loop/district_perception_filter.gd` | Transforms raw district truth into player-perceived, delayed/fuzzed information. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 | `systems/game_state.gd` | Stores live canonical state and exposes district truth and player-facing projections. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 
-### 6. Spatial demand and runtime society queries
+### 6. Authoring and intelligence
+
+| File | Responsibility | Progress involvement |
+|---|---|---|
+| `systems/dev_authoring/dev_authoring_controller.gd` | Coordinates workbench catalogs, definition loading, validation, and persistence requests. | Verification: author and validate source data before runtime use. |
+| `systems/dev_authoring/dev_authoring_validator.gd` | Enforces domain schemas, registered whitelists, draft/live gates, and branch safety. | Verification: reject invalid or incomplete authored definitions. |
+| `systems/dev_authoring/dev_authoring_writer.gd` | Writes commodity, recipe, and macro-verb source files with explicit I/O errors. | Verification: persist WIP drafts or publishable live definitions. |
+| `systems/multilayer_info_loop/intel_manager.gd` | Applies saturating observer-to-target scores, clearance inheritance, exposure thresholds, projection, and fuzz attenuation. | Turn/feedback: update knowledge and prepare information available to the player. |
+
+### 7. Spatial demand and runtime society queries
 
 | File | Responsibility | Progress involvement |
 | --- | --- | --- |
 | `systems/spatial_demand_resolver.gd` | Matches residents, services, education, jobs, and anchors using spatial demand rules. | Query/support: answer spatial and society questions used by planning and views. |
 | `systems/society_queries.gd` | Provides runtime reads and crew-contract writes against generated society data. | Query/support: answer spatial and society questions used by planning and views. |
 
-### 7. Auditing and diagnostics
+### 8. Auditing and diagnostics
 
 | File | Responsibility | Progress involvement |
 | --- | --- | --- |
@@ -625,7 +634,52 @@ Stores live canonical state and exposes district truth and player-facing project
 | `set_selected_district` (L144) | `district_id: String` | `void` | Sets the currently clicked/inspected district and synchronizes world_state |
 | `get_district_view` (L150) | `district_id: String` | `Dictionary` | Returns district telemetry filtered through the player's perception and fog-of-war |
 
-### 6. Spatial demand and runtime society queries file details
+#### `systems/multilayer_info_loop/intel_manager.gd`
+
+Maintains reusable, parameterized 0–100 knowledge scores and threshold-based
+field exposure.
+
+| Function | Inputs | Output | Function role |
+|---|---|---|---|
+| `get_rules` | `rules_module: String = "intel_exposure"` | `Dictionary` | Loads and validates the active score/threshold rules module |
+| `get_role_clearance` | `role_code: String, clearance_field: String = "intel_clearance", fallback: float = 0.35` | `float` | Resolves era-specific organizational clearance |
+| `get_direct_score` | observer/target scopes and IDs, optional pool container | `float` | Reads one compartmentalized observer-to-target score |
+| `get_effective_score` | observer/target IDs, affiliations, pool, clearance field | `float` | Combines personal and clearance-weighted organizational knowledge |
+| `get_collective_score` | `world_state: Dictionary, observers: Array, target_scope: String, target_id: String, ...` | `float` | Returns the best effective score across observers |
+| `apply_effort_impulse` | observer/target IDs, `base_effort`, context, rules module, metric ID | `float` | Applies distance/access/org-size friction and hyperbolic saturation |
+| `transfer_intel` | source/recipient/target IDs, `share_ratio`, context, rules module, metric ID | `float` | Transfers compartmentalized knowledge through the same score path |
+| `is_entity_known` | `score: float, target_scope: String, rules_module: String = "intel_exposure"` | `bool` | Tests the scope existence threshold |
+| `get_exposed_fields` / `is_field_exposed` | score, target scope, field name (for the latter) | `Array[String]` / `bool` | Resolves threshold-unlocked fields |
+| `attenuate_fuzz` | base fuzz, error floor, score, rules module | `float` | Reduces noise as knowledge improves |
+| `project_record` | raw record, score, target scope, rules module | `Dictionary` | Returns an allowlisted player-facing record |
+
+### 6. Authoring and intelligence file details
+
+#### `systems/dev_authoring/dev_authoring_controller.gd`
+
+Coordinates the Dev Workbench catalog, load, validation, and save operations.
+
+| Function | Inputs | Output | Function role |
+|---|---|---|---|
+| `get_workbench_catalog_snapshot` | none | `Dictionary` | Returns registered modules, catalogs, primitives, gates, operators, and models |
+| `load_existing_commodity` / `load_existing_recipe` / `load_existing_verb` | definition ID/token | `Dictionary` | Loads live or WIP source into an editable spec |
+| `save_commodity` / `save_recipe` / `save_macro_verb` | spec, `make_live: bool` | `Dictionary` | Validates and writes source data, then returns an updated catalog |
+| `preview_validation` | domain, spec | `Dictionary` | Runs dry-run draft/live validation without writing |
+| `create_step_template` / `create_condition_template` | template parameters | `Dictionary` | Creates standard macro-verb editor blocks |
+
+#### `systems/dev_authoring/dev_authoring_validator.gd`
+
+The validator uses hard blocking errors for unsafe structure/whitelist
+violations and publish warnings for incomplete but saveable WIP data. Its
+result exposes `can_save_draft` and `can_make_live`.
+
+#### `systems/dev_authoring/dev_authoring_writer.gd`
+
+Writes source profiles and companion impact/scope files. It marks files with
+`WIP_DRAFT` or `LIVE`, soft-locks incomplete target scopes from the composer,
+and reports directory/file I/O failures explicitly.
+
+### 7. Spatial demand and runtime society queries file details
 
 #### `systems/spatial_demand_resolver.gd`
 
@@ -647,7 +701,7 @@ Provides runtime reads and crew-contract writes against generated society data.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `get_establishment_docket` (L6) | `estab_id: int, current_sim_day: int = 0` | `Dictionary` | Returns a complete inspectable dossier for an establishment |
+| `get_establishment_docket` (L6) | `estab_id: int, current_sim_day: int = 0, player_context: Dictionary = {}` | `Dictionary` | Returns a perception-filtered inspectable dossier for an establishment |
 | `get_establishment_headcount` (L124) | `estab_id: int` | `int` | Queries the active living contracted workforce headcount for an establishment |
 | `find_kinship_crew_candidates` (L142) | `district_id: String, min_age: int = 18, max_age: int = 26, current_sim_day: int = 29219` | `Array` | Queries the database for eligible young adult kinship clusters within a district using temporal DOB bounds Queries the database for eligible young adult kinship clusters within a district using temporal DOB bounds |
 | `get_resident_profile` (L173) | `resident_id: int, current_sim_day: int = 29219` | `Dictionary` | Returns core profile and primary livelihood for an operative |

@@ -29,9 +29,12 @@ godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 | Impact profile or ambient decay | `test_engine_harness.gd`, `test_container_decay_pipeline.gd`, `test_verbs_feedback_integration.gd` |
 | UI schema, generated view, or localization token | Run `tools/ui_compiler/compile_all.gd`, then the affected `test_ui_pipeline_*.gd` |
 | Roster, residential, diary, cashbook, or navigation view | `test_ui_pipeline_roster.gd`, `test_ui_pipeline_residential.gd`, `test_ui_pipeline_diary.gd`, `test_ui_pipeline_cashbook.gd`, or `test_ui_pipeline_nav.gd` |
+| New district or establishment pocketbook schema | Run `test_ui_compiler.gd` and `test_ui_preview.gd`; add a focused page/host test before treating the page as complete |
 | Directive composer, docket, or staged order flow | `test_directive_composer.gd`, `test_docket_priority_resolver.gd`, then `test_engine_harness.gd` |
 | Turn timing, save/load, or SQLite metadata | `test_calendar_sync.gd`, `test_game_lifecycle_persistence.gd`, then `test_save_slots.gd` |
 | Fog-of-war or information policy | `test_demographic_fuzzing.gd`; include unknown, known, stale, threshold, and malformed-config cases |
+| Intelligence score, exposure, or role clearance | `test_intel_saturation_engine.gd`, `test_crew_intel_and_fow.gd`, and `test_demographic_fuzzing.gd` |
+| Dev Workbench authoring or draft/live validation | `test_dev_authoring_backend.gd`, then `test_catalog_validator.gd`; add the affected live verb test for macro verbs |
 | Spatial demand or staff cognition | `test_spatial_demand_resolver.gd`, `test_staff_cognition_docket.gd` |
 
 Every registered declarative verb should have a focused live-definition test.
@@ -64,4 +67,5 @@ the lifecycle spans both persistence stores.
 * Generated output is regenerated when required.
 * No view reads raw state or database data.
 * Configured limits are enforced at their owning boundary.
+* WIP authoring data cannot enter the live composer.
 * The diff contains no unrelated changes or unintended generated artifacts.

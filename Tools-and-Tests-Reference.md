@@ -45,9 +45,12 @@ them.
 | `test_container_decay_pipeline.gd` | Container taxonomy, tare, decay, and spoiled output |
 | `test_crew_scout_bootstrapper.gd` | Starting crew selection, binding, and activation |
 | `test_demographic_fuzzing.gd` | Perception masking, fuzzing, home turf, and stale intelligence |
+| `test_crew_intel_and_fow.gd` | Crew knowledge updates, clearance, and fog-of-war projection |
+| `test_dev_authoring_backend.gd` | Workbench validation, WIP/live gates, and source writers |
 | `test_directive_composer.gd` | Target, location, contact, estimate, and directive contracts |
 | `test_docket_priority_resolver.gd` | Task dependency, priority, and time-lock ordering |
 | `test_engine_harness.gd` | Core action, simulation, and impact contracts |
+| `test_intel_saturation_engine.gd` | Saturating score curves, bounds, and threshold exposure |
 | `test_full_system_audit.gd` | Cross-system catalogs, taxonomies, SQLite, and generated-world health |
 | `test_game_lifecycle_persistence.gd` | Generation, turn timing, save/load, and SQLite continuity |
 | `test_hierarchy_audit.gd` | Catalog inheritance and property hierarchy |
@@ -58,12 +61,13 @@ them.
 | `test_society_factory.gd` | Deterministic generated test-world fixtures |
 | `test_spatial_demand_resolver.gd` | Catchments, anchors, eligibility, and commute matching |
 | `test_staff_cognition_docket.gd` | Runnable staff task selection and shift reporting |
-| `test_travel_investigate_scout.gd` | Travel, investigation, and scouting action routing |
 | `test_ui_pipeline_cashbook.gd` | Generated cashbook view contract |
 | `test_ui_pipeline_diary.gd` | Generated diary view contract |
 | `test_ui_pipeline_nav.gd` | Generated navigation view contract |
 | `test_ui_pipeline_residential.gd` | Generated residential view contract |
 | `test_ui_pipeline_roster.gd` | Generated roster view and crew payload contract |
+| `test_ui_compiler.gd` | Schema compilation, generated script loading, and localization synchronization |
+| `test_ui_preview.gd` | Generated UI preview instantiation and presentation smoke checks |
 | `test_verbs_feedback_integration.gd` | Verb results, impact mutation, and presentation-neutral feedback |
 | `test_verb_router_declarative.gd` | Declarative verb discovery, dispatch, and fail-loud gates |
 | `test_live_*_verb_definition.gd` | Individual live `verb_definition.json` contracts |

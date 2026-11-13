@@ -60,6 +60,11 @@ world configuration under `spatial/`; and UI contracts under
    Update [[In-Memory-State-Reference]] whenever a runtime state container,
    nested key, fallback token, or persistence boundary changes.
 
+For authoring commodities, recipes, or macro verbs, use the
+[[Developer-Authoring-Workbench]] workflow. For intelligence, perception, or
+knowledge changes, update [[Intelligence-and-Perception]] and [[Fog-of-War]],
+then test score thresholds and the raw-to-player projection boundary.
+
 ## Generated UI workflow
 
 UI schemas under `data_modules/core/ui_schemas/views/` are compiled into

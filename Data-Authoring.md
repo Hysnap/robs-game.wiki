@@ -19,6 +19,11 @@ Use lowercase underscore paths and filenames. Use uppercase underscore IDs.
 Keep explanatory metadata in `_meta`; loaders remove it from runtime data.
 Do not edit `.godot` files or `user://` databases.
 
+For commodities, recipes, and macro verbs, prefer the
+[[Developer-Authoring-Workbench]] when creating or resuming definitions. It
+enforces registered metric/primitive whitelists and distinguishes saveable WIP
+drafts from live composer definitions.
+
 ## Catalog profiles
 
 The loader supports `_base.json` inheritance, directory leaves with

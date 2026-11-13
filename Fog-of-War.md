@@ -12,7 +12,8 @@ The raw-to-perceived boundary is mandatory:
    `DistrictPerceptionFilter.get_perceived_district_view()`.
 3. The filter reads canonical state and, for known districts, obtains raw
    records through `SocietyQueries`.
-4. The filter masks, rounds, fuzzes, buckets, and marks stale data.
+4. The filter resolves the relevant `knowledge_pools`/`intel_scores`, then
+   masks, rounds, fuzzes, buckets, and marks stale data.
 5. The resulting projection is passed to indicators and `ViewHost`.
 
 Views must consume this projection. They must not query SQLite, call
@@ -26,6 +27,11 @@ Metric-specific perception rules are discovered from `profile.json` files under
 `data_modules/` and are applied by the same filter. Every new key requires a
 loader, validation, runtime consumer, and focused test.
 
+For reusable observer-to-target scores and field exposure thresholds, use
+[[Intelligence-and-Perception]]. `DistrictPerceptionFilter` remains the final
+boundary even when a score has unlocked a field; score storage belongs in
+`knowledge_pools`, not in a view projection.
+
 Do not silently fall back when bucket or limit configuration is malformed:
 log or fail explicitly so an information boundary cannot be weakened.
 
@@ -37,3 +43,5 @@ log or fail explicitly so an information boundary cannot be weakened.
 * Stale boundaries are tested at exactly `N` and `N+1` days.
 * Map indicators and dossiers render the same projection.
 * Legacy views do not bypass the perception service.
+* Intelligence scores are compartmentalized by observer and target and never
+  become a global visibility flag.

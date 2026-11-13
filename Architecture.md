@@ -51,6 +51,12 @@ flowchart TD
     Filter --> Fow[data_modules/core/spatial/districts/fog_of_war_rules.json]
     Filter --> MetricProfiles[Impact profiles with perception rules]
     Filter --> ViewHost
+    Workbench[Dev Workbench] --> Authoring[DevAuthoringController]
+    Authoring --> Validator[DevAuthoringValidator]
+    Authoring --> Writer[DevAuthoringWriter]
+    Writer --> DataModules[data_modules/]
+    Intel[IntelManager] --> Impact
+    Intel --> Knowledge[knowledge_pools]
 
     Manifest[ScenarioManifestManager] --> Rules[data_modules/core/business_rules.cfg]
     Manifest --> Scenario[data_modules/core/spatial/society/society_manifest_1980s_midlands.json]
@@ -176,6 +182,12 @@ its allowed stationery definitions; `FeedbackTranslator` converts simulation
 events into normalized cards before `DesktopSlipStack` renders them. This
 keeps visual stationery and filing defaults in authored data rather than in
 the feedback scene.
+
+The Dev Workbench is an editor-facing authoring path only. It validates against
+registered catalogs and writes WIP or live source data; it does not replace
+runtime loaders or permit drafts into the live composer. `IntelManager`
+maintains compartmentalized observer-to-target scores and exposure thresholds;
+`DistrictPerceptionFilter` remains the mandatory final boundary before views.
 
 ## Catalog and scenario loading
 

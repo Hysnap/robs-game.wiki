@@ -158,6 +158,25 @@ The perception layer must be applied before raw district truth reaches a player
 view. It can delay, fuzz, redact, or channel metrics according to authored
 rules.
 
+```mermaid
+sequenceDiagram
+    participant Action as Observation/action
+    participant Intel as IntelManager
+    participant Router as ImpactRouter
+    participant Sink as UniversalMetricSink
+    participant State as knowledge_pools
+    participant Filter as DistrictPerceptionFilter
+    participant View as Prepared view payload
+
+    Action->>Intel: apply_effort_impulse(observer, target, context)
+    Intel->>Intel: distance/access/org-size saturation
+    Intel->>Router: dispatch_delta(INTEL_SCORE)
+    Router->>Sink: apply knowledge delta
+    Sink->>State: store compartmentalized score
+    Intel-->>Filter: effective score and exposed fields
+    Filter-->>View: masked/projected record
+```
+
 ## Persistence and audit flow
 
 ```mermaid
@@ -193,6 +212,7 @@ world-state and read-only SQL checks. The SQL catalog is consumed by
 | `systems/society/` | City, district, premise, population, relationship, and crew generation |
 | `systems/impacts/` | Direct and ambient metric mutation |
 | `systems/multilayer_info_loop/` | Raw-to-player information filtering and fog-of-war perception |
+| `systems/dev_authoring/` | Validated WIP/live source-data authoring |
 
-For the complete 46-file inventory and function contracts, see
+For the complete current systems inventory and function contracts, see
 [[Systems-Reference]].

@@ -15,8 +15,10 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Creating-New-UI-Elements]] - step-by-step UI authoring and verification
 * [[Data-Authoring]] - choose the right module and add authored content
 * [[Actions-and-Impacts]] - verbs, impact definitions, and metric sinks
-* [[Standardised Modular Verb System Specification]] - verbs, impact definitions, and metric sinks
+* [[Standardised-Modular-Verb-System-Specification]] - verbs, impact definitions, and metric sinks
 * [[Fog-of-War]] - district intelligence and the raw-to-perceived boundary
+* [[Intelligence-and-Perception]] - reusable knowledge scores, exposure thresholds, and decay
+* [[Developer-Authoring-Workbench]] - WIP/live authoring workflow for commodities, recipes, and verbs
 * [[UI-Contracts]] - generated UI and the Filofax inbox contract
 * [[UI-Compiler-Process]] - schema-to-generated-view compilation lifecycle
 * [[UI-Widget-and-Binder-Reference]] - widget types, row properties, and payload binding

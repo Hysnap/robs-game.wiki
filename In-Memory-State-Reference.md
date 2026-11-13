@@ -53,6 +53,7 @@ world_state: Dictionary = {
     "operations": Dictionary,
     "debug_rules": Dictionary,
     "player_knowledge": Dictionary,
+    "knowledge_pools": Dictionary,
     "staff": Dictionary,
     "inventory": Dictionary,
     "obligations": Array,
@@ -86,6 +87,7 @@ world_state: Dictionary = {
 | `world_state["districts"]` | `Dictionary<String, DistrictRecord>`; see the nested schema below. | Created by `CitySpatialAdapter.ingest_citycrafter_generation()` and updated by impact sinks, civic/society builders, auditors, and `GameState.set_district()`. `GameState.get_district_view()` copies/enriches it before applying perception filtering. Persisted in JSON; SQLite contains the authoritative generated society census. |
 | `world_state["pending_orders"]` | `Dictionary<String, OrderRecord>`; order IDs map to buyer/seller, item, quantity, price, location, and status fields. | Initialized empty; `OrderManager` creates and maintains orders. Composer, action systems, and market readers consume it. Persisted with state JSON. |
 | `world_state["player_knowledge"]` | `PlayerKnowledge` below. | Initialized by `GameState`, enriched by spatial surveying and home-district resolution, and read by composer/perception systems. It represents player knowledge, not raw society truth; persisted with state JSON. |
+| `world_state["knowledge_pools"]` | `Dictionary<ObserverScope, Dictionary<ObserverID, Dictionary<TargetScope:TargetID, {"score": float, "last_updated_day": int}>>>`. | Maintained by `IntelManager` and the knowledge impact sink. Scores are compartmentalized by observer and target, bounded to 0–100, and persisted with the state JSON. Perception services read them; views must not mutate them. |
 
 ### Nested record schemas
 
@@ -204,6 +206,7 @@ an empty array/dictionary fallback when loading older saves.
 | `VerbRouter` / action scripts | registries, finances, staff, districts, counterparties, inventory | action-specific transfers and state changes; returns `EngineResult` |
 | `DocketManager` | staff, completed IDs, task backlog, operations | backlog, active docket, completed IDs, memo backlog, staff task state |
 | `DirectiveComposerController` | verbs, districts, player knowledge, society queries, registries | No canonical mutation; returns prepared directives |
+| `IntelManager` / `DistrictPerceptionFilter` | knowledge pools, rules modules, raw district/entity data | knowledge score updates through the impact path; filtered projections only |
 | `SocietyQueries` | SQLite society tables | None |
 | `CatalogValidator` | commodity/recipe registries and manifest modules | May replace invalid registries with validated dictionaries |
 | `SaveManager` | complete world state and metadata | JSON files, SQLite metadata, snapshots; load replaces `GameState.world_state` |

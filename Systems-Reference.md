@@ -257,7 +257,7 @@ Converts CityCrafter output into canonical world-state spatial data.
 | --- | --- | --- | --- |
 | `load_archetypes` (L7) | `none` | `void` | Implements `load_archetypes` within this file's responsibility. |
 | `ingest_citycrafter_generation` (L18) | `citycrafter_node: Node3D, out_world_state: Dictionary, seed_id: String` | `void` | Implements `ingest_citycrafter_generation` within this file's responsibility. |
-| `resolve_verified_home_district` (L127) | `world_state: Dictionary, seed_id: String` | `String` | Evaluates finalized districts to find a valid, populated residential neighborhood. Also auto-seeds all 'is_public_landmark' districts into known_districts. |
+| `resolve_verified_home_district` (L127) | `world_state: Dictionary, seed_id: String` | `String` | Evaluates finalized districts to find a valid, populated residential neighborhood and seeds public landmarks into `knowledge_pools` through `IntelManager`. |
 | `_calculate_district_scale_factor` (L199) | `archetype: Dictionary, block_size: Vector2i, standard_lot_sqm: float` | `float` | Implements `_calculate_district_scale_factor` within this file's responsibility. |
 
 #### `systems/social_network_generator.gd`
@@ -343,7 +343,7 @@ Finds and binds starting crew through configured selection strategies.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `scout_and_bind_starting_crew` (L11) | `world_state: Dictionary, home_district_id: String` | `bool` | Scouts related young adults in the home district using the configured strategy pipeline, binds secondary grey-economy contracts in SQLite, and stamps operative profiles into world_state["staff"]. |
+| `scout_and_bind_starting_crew` (L11) | `world_state: Dictionary, home_district_id: String` | `bool` | Scouts related young adults in the home district using the configured strategy pipeline, binds secondary grey-economy contracts in SQLite, and hydrates operative profiles into `world_state["residents"]` and their home establishments into `world_state["establishments"]`. |
 | `_execute_pipeline` (L133) | `pipeline: Array, base_context: Dictionary` | `Array[int]` | Iterates through the strategy pipeline, instantiating each strategy file dynamically |
 
 #### `systems/society/crew_selection/crew_selection_strategy.gd`
@@ -415,24 +415,23 @@ Evaluates action gates, inventory requirements, relational metrics, fuzzing, and
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `evaluate` (L11) | `current_val: float, threshold_val: float, operator: String = ">="` | `bool` | Evaluates whether a value breaches a threshold using a string operator |
-| `has_sufficient` (L28) | `world_state: Dictionary, actor_id: String, metric: String, target_val: float, operator: String = ">=", context: Dictionary = {}` | `bool` | Universal Requirement Check: Gating cash, commodities, fatigue, time, or social standing |
-| `has_all` (L56) | `world_state: Dictionary, actor_id: String, gate_list: Array, context: Dictionary = {}` | `bool` | Evaluates a compound list of condition rules where ALL must pass ("AND" gate / Tolerance Band) |
-| `has_any` (L67) | `world_state: Dictionary, actor_id: String, gate_list: Array, context: Dictionary = {}` | `bool` | Evaluates whether AT LEAST ONE condition in an array is met ("OR" gate / Bifurcated Exclusion Zone) |
-| `evaluate_curve_gate` (L86) | `raw_input_value: float, model_type: String, factor: float, params: Dictionary, threshold_val: float, operator: String = ">="` | `bool` | Transforms an input value through a chosen curve (EXP, LOG, STEPPED, LINEAR, INVERTED_U_CURVE) via ImpactCalculator and tests if the scaled output satisfies the threshold |
-| `evaluate_gate_dict` (L98) | `world_state: Dictionary, gate_def: Dictionary, context: Dictionary = {}` | `bool` | Evaluates a declarative gate dictionary loaded from JSON or config files |
-| `get_state_metric` (L128) | `world_state: Dictionary, actor_id: String, metric_key: String, context: Dictionary = {}` | `float` | Dynamically extracts numerical values across all architectural categories: Finances, Personal Attributes, Relational Standing, and Physical Stock |
-| `get_actor_inventory` (L177) | `world_state: Dictionary, actor_id: String` | `Dictionary` | Universal inventory accessor (internal & external tool) |
-| `_resolve_relational_metric` (L194) | `world_state: Dictionary, actor_id: String, target_entity: String, metric_type: String` | `float` | Internal helper: Resolves social/relational capital across Venues, Counterparties, or Districts |
-| `_is_infinite_mode_active` (L224) | `actor_id: String, rule_key: String, bypass_value: String` | `bool` | Universal check: inspects if a third-party actor has infinite capacity for a given rule |
-| `evaluate_n_bucket` (L247) | `val: float, buckets: Array, fallback_token: String = ""` | `String` | Categorizes a normalized or continuous ratio into an ordered N-bucket configuration `buckets` is an Array of Dictionaries formatted as: [ {"max": 0.04, "token": "UI_UNEMP_NEGLIGIBLE"}, {"max": 0.09, "token": "UI_UNEMP_LOW"}, ... {"token": "UI_UNEMP_CRITICAL"} ; Final terminal bucket without max ] |
-| `calculate_fuzzed_ratio` (L263) | `base_val: float, is_home_turf: bool, jitter_min: float = -0.15, jitter_max: float = 0.15, home_fuzz_modifier: float = 0.10, min_floor: float = 0.03` | `float` | Calculates a fuzzed ratio with an additive home-turf modifier and clamped minimum error floor |
-| `round_adaptive` (L291) | `raw_count: int, tiers: Array = [], default_step: int = 1` | `int` | Scaled adaptive rounding for headcounts (small shops remain granular, large works round coarser) `tiers` is an Array of Dictionaries sorted ascending by `threshold`: [ {"threshold": 10, "round_to": 1}, {"threshold": 50, "round_to": 5}, {"threshold": 250, "round_to": 25}, {"threshold": 1000, "round_to": 100} ] |
-| `transform_measure` (L314) | `raw_val: float, spec: Dictionary, is_home_turf: bool = false` | `Variant` | Universal Transformation Pipeline for Continuous Numeric Measures Passes any numeric measure through configured noise fuzzing and maps it to either an N-Bucket semantic token, an adaptively rounded value, or a raw clamped float. |
-| `evaluate_weighted_sum` (L379) | `quantities: Dictionary, weights: Dictionary, default_weight: float = 1.0` | `float` | Pure Mathematical Calculation: Calculates the sum of (quantity * weight) pairs Completely agnostic to whether this represents cubic meters, currency value, weight, or labor hours. |
-| `evaluate_mean` (L394) | `values: Array, fallback: float = 0.0` | `float` | Calculates the arithmetic mean of an array of numbers |
-| `evaluate_median` (L408) | `values: Array, fallback: float = 0.0` | `float` | Computes the median (50th percentile) value from an array of numbers |
-| `evaluate_mode` (L426) | `values: Array, fallback: float = 0.0, rounding_precision: int = -1` | `float` | Computes the modal (most frequent) value from an array of numbers. rounding_precision: -1 preserves raw values; >= 0 rounds values prior to counting. |
+| `evaluate` (L11) | `current_val: float, threshold_val: float, operator: String = ">="` | `bool` | Evaluates numeric comparison operators and fails closed on unknown operators |
+| `evaluate_between` (L24) | `current_val: float, lower_bound: float, upper_bound: float, inclusive: bool = true` | `bool` | Tests whether a value falls within an inclusive or exclusive range |
+| `evaluate_string` (L32) | `current_str: String, target_str: String, operator: String = "=="` | `bool` | Evaluates string equality, inequality, or containment |
+| `evaluate_gate` (L45) | `gate: Dictionary` | `bool` | Evaluates one resolved scalar, range, or string gate |
+| `has_all` / `has_any` / `has_nand` / `has_none` / `has_xor` (L69-L117) | `resolved_gates: Array` | `bool` | Applies compound logic to already-resolved gate dictionaries |
+| `evaluate_logic_block` (L120) | `logic_gate: String, resolved_gates: Array` | `bool` | Dispatches AND, OR, NAND, NOR, and XOR gate evaluation |
+| `evaluate_decision_branch` (L123) | `logic_gate: String, resolved_gates: Array, on_true_step: String = "", on_false_step: String = "", default_error_code: String = "INSUFFICIENT_RESOURCE"` | `Dictionary` | Returns the next step or a halt/error result for a decision branch |
+| `evaluate_curve_gate` (L160) | `raw_input_value: float, model_type: String, factor: float, params: Dictionary, threshold_val: float, operator: String = ">="` | `bool` | Transforms a value with `ImpactCalculator` and compares the result |
+| `evaluate_mean` / `evaluate_median` / `evaluate_mode` (L176-L207) | values and optional fallback/rounding parameters | `float` | Computes common descriptive statistics |
+| `calculate_quantile_thresholds` / `evaluate_quantile_bucket` (L233-L257) | values, bucket count, and thresholds | `Array[float]` / `int` | Calculates and evaluates equal-frequency quantile boundaries |
+| `partition_into_equal_frequency_buckets` (L264) | `values: Array, num_buckets: int` | `Array` | Partitions values into equal-frequency buckets |
+| `evaluate_n_bucket` (L291) | `val: float, buckets: Array, fallback_token: String = ""` | `String` | Maps a value to the first matching configured bucket token |
+| `calculate_fuzzed_ratio` (L305) | `base_val: float, is_home_turf: bool, jitter_min: float = -0.15, jitter_max: float = 0.15, home_fuzz_modifier: float = 0.10, min_floor: float = 0.03` | `float` | Applies bounded perception noise and home-territory attenuation |
+| `round_adaptive` (L322) | `raw_count: int, tiers: Array = [], default_step: int = 1` | `int` | Rounds counts using thresholded step sizes |
+| `transform_measure` (L341) | `raw_val: float, spec: Dictionary, is_home_turf: bool = false` | `Variant` | Applies configured fuzzing, bucketing, rounding, curves, gates, or direct output |
+| `evaluate_weighted_sum` (L402) | `quantities: Dictionary, weights: Dictionary, default_weight: float = 1.0` | `float` | Calculates a weighted sum of positive quantities |
+| `evaluate_hyperbolic_saturation` / `invert_hyperbolic_saturation` (L413-L423) | effort/score, half-saturation, and optional cap | `float` | Converts between cumulative effort and a bounded saturating score |
 | `calculate_quantile_thresholds` (L453) | `values: Array, num_buckets: int` | `Array[float]` | Calculates (num_buckets - 1) boundary thresholds that divide a population into N equal-count groups (quantiles). Example: For 100 values and 5 buckets (quintiles), returns 4 cutoff values [Q1, Q2, Q3, Q4]. |
 | `evaluate_quantile_bucket` (L478) | `val: float, thresholds: Array[float]` | `int` | Evaluates which quantile bucket index a value belongs to, given sorted quantile boundary thresholds. Returns index k in [0, thresholds.size()]. |
 | `partition_into_equal_frequency_buckets` (L485) | `values: Array, num_buckets: int` | `Array` | Partitions an array of values into N sub-arrays, each containing an equal count of items (+/- 1). |
@@ -799,7 +798,7 @@ Configures structured runtime logging and severity helpers.
 
 ### `systems/city_auditor_queries.sql`
 
-SQL query catalog consumed by `CityAuditor._load_queries()`. It supplies read-only distribution and health queries used during verification; it has no GDScript function inputs or outputs. Query parameters and result columns are defined by the SQL statements and the caller in `systems/city_auditor.gd`.
+Read-only SQL query catalog consumed by `CityAuditor._load_queries()`. It supplies entity counts, district and borough distributions, establishment and employment summaries, social-degree data, integrity checks, district capacity, and labor-market diagnostics. It has no GDScript function inputs or outputs; query names and result columns are defined by the SQL statements and the caller in `systems/city_auditor.gd`.
 
 ## Responsibility boundaries
 
@@ -819,7 +818,8 @@ updates `world_state.metadata`, SQLite `world_metadata`, and the active slot's
 turn snapshot.
 
 `ViewHost` is the presentation boundary for the generated roster and staged
-planner queue. It consumes `GameState.world_state.staff` and
+planner queue. It consumes the generated resident records in
+`GameState.world_state.residents` and
 `player_knowledge.home_district_id`, prepares roster display dictionaries, and
 passes selected staged directives to the operations layer. `StickyOrderPad`
 uses `DirectiveComposerController` for target/estimate data and emits intent;

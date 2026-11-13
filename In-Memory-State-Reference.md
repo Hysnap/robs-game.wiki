@@ -64,6 +64,9 @@ world_state: Dictionary = {
     "counterparties": Dictionary,
     "selected_district_id": String,
     # Runtime systems may also create:
+    "residents": Dictionary,
+    "establishments": Dictionary,
+    "caches": Dictionary,
     "todo_backlog": Array,
     "active_docket": Dictionary,
     "completed_task_ids": Array[String],
@@ -76,14 +79,17 @@ world_state: Dictionary = {
 | Path | Type and schema | Lifecycle, access, and persistence |
 | --- | --- | --- |
 | `world_state["metadata"]` | `Dictionary`: `calendar_year: int`, `calendar_month: int` (scenario baseline), `current_sim_day: int` (canonical monotonic day), `current_week_tick: int`, `current_day_tick: int`, `current_day_of_week: int`, `active_seed: String`, `active_slot_id: String`, `time_horizon: String` (`"day"`, `"shift"`, or `"week"`). Unknown metadata keys are allowed. | Initialized from `startpoint.json` and `[starting_metadata]`; `GameState` overlays `business_rules.cfg`. `SimController` advances the day/week fields and `CityGenerationController` sets `active_seed`. `SaveManager` writes it to JSON and mirrors `current_sim_day` to SQLite `world_metadata`. |
-| `world_state["operations"]` | `Dictionary`: `fatigue: float`, `active_device: String`, `home_district_id: String`, `police_evidence_weight: float`, plus operational time/loyalty/intoxication fields when configured. | Initialized from `starting_operations`; `GameState.set_home_district()` writes the home ID, actions/sinks and filing flows mutate operational metrics, and `ConditionEvaluator` reads actor-level values for `PLAYER`/`HQ`. |
+| `world_state["operations"]` | `Dictionary`: `fatigue: float`, `active_device: String`, `home_district_id: String`, `police_evidence_weight: float`, plus operational time/loyalty/intoxication fields when configured. | Initialized from `starting_operations`; `GameState.set_home_district()` writes the home ID, and actions, sinks, and filing flows mutate operational metrics. |
 | `world_state["debug_rules"]` | `Dictionary<String, Variant>`; active keys include `all_items_in_all_stores: bool`, `infinite_stock: bool`, `infinite_funds: bool`, and `crew_cognition: bool`. | Initialized from the scenario startpoint. `CommodityManager` reads stocking/debug flags. Debug behavior is explicit and should not be used as a production fallback. |
 | `world_state["selected_district_id"]` | `String`; empty until a district is selected. | `GameState.set_selected_district()` updates this and the node-level `selected_district_id` pointer. `CityView`, `OperationsController`, and dossier routing read it. Persisted in JSON. |
-| `world_state["inventory"]` | `Dictionary<String, InventoryEntry>`, normally `InventoryEntry = {"STOCK": float, ...}`. Some legacy fixtures use a primitive `float`; those fixtures are not compatible with `ConditionEvaluator.get_state_metric()`, which reads `.get("STOCK", 0.0)`. | Starts empty and is populated by catalog/world setup. Actions and `UniversalMetricSink` mutate stock. `ConditionEvaluator` reads it for `PLAYER`, `""`, and `"HQ"`; save/load persists it. |
+| `world_state["inventory"]` | `Dictionary<String, InventoryEntry>`, normally `InventoryEntry = {"STOCK": float, ...}`. | Starts empty and is populated by catalog/world setup. Action-pipeline helpers, actions, and `UniversalMetricSink` resolve and mutate stock; save/load persists it. |
 | `world_state["commodity_registry"]` | `Dictionary<String, CommodityProfile>`; each profile is authored catalog data containing at least `display_name: String`, `base_cost: float`, `category: String`, and optional storage, decay, stocking, impact, and taxonomy dictionaries. | Loaded by `CommodityManager` during fresh-state initialization; `CatalogValidator` validates and may replace it with a filtered valid registry. Read by target resolution, pricing, venue availability, actions, and UI preparation. Persisted in save JSON and repaired on load when absent/empty. |
 | `world_state["recipe_registry"]` | `Dictionary<String, RecipeProfile>`; recipe profile dictionaries contain authored IDs, inputs, outputs, costs, and optional impact metadata. | Loaded and validated like commodities. `CommodityManager`, `CatalogValidator`, actions, and composer systems read it. `SaveManager` persists and rehydrates it. |
-| `world_state["staff"]` | `Dictionary<String, StaffRecord>`; see the nested schema below. | Initialized from `starting_staff`; `CrewScoutBootstrapper` binds selected residents and `GameState.set_home_district()` assigns `current_district_id`. Actions, `DocketManager`, `ConditionEvaluator`, roster preparation, and metric sinks read/write it. Persisted with the state JSON; society identity and contracts remain authoritative in SQLite. |
-| `world_state["counterparties"]` | `Dictionary<String, CounterpartyRecord>`; commonly `cash: float`, `inventory: Dictionary`, relational metrics, and entity/location IDs. | Usually populated by scenario/runtime systems. `ConditionEvaluator`, actions, price/target resolution, and legacy readers access it. Readers also accept the legacy alias `world_state["npcs"]`. Persisted if present. |
+| `world_state["staff"]` | `Dictionary<String, StaffRecord>`; see the nested schema below. | Initialized from `starting_staff` by `GameState`. The current generation path hydrates active crew into `residents`; this container remains available to staff/task systems. Persisted with the state JSON; society identity and contracts remain authoritative in SQLite. |
+| `world_state["residents"]` | `Dictionary<String, ResidentRecord>` keyed by crew slot or resident ID. | Hydrated by `CrewScoutBootstrapper` from SQLite resident profiles and crew configuration. `OperationsController`, action primitives, `SimController`, and intelligence queries read it; active crew records are persisted with the state JSON. |
+| `world_state["establishments"]` | `Dictionary<String, EstablishmentRecord>` keyed by establishment ID. | Hydrated alongside starting crew and used for establishment inventory/state access. SQLite remains authoritative for generated society records. |
+| `world_state["caches"]` | `Dictionary<String, CacheRecord>` keyed by cache ID. | Resolved by action-pipeline state helpers for physical inventory containers; created by the systems that use them and persisted when present. |
+| `world_state["counterparties"]` | `Dictionary<String, CounterpartyRecord>`; commonly `cash: float`, `inventory: Dictionary`, relational metrics, and entity/location IDs. | Initialized as an empty container by `GameState` and populated only by systems that explicitly use counterparties. No `npcs` compatibility alias is part of the current contract. Persisted if present. |
 | `world_state["districts"]` | `Dictionary<String, DistrictRecord>`; see the nested schema below. | Created by `CitySpatialAdapter.ingest_citycrafter_generation()` and updated by impact sinks, civic/society builders, auditors, and `GameState.set_district()`. `GameState.get_district_view()` copies/enriches it before applying perception filtering. Persisted in JSON; SQLite contains the authoritative generated society census. |
 | `world_state["pending_orders"]` | `Dictionary<String, OrderRecord>`; order IDs map to buyer/seller, item, quantity, price, location, and status fields. | Initialized empty; `OrderManager` creates and maintains orders. Composer, action systems, and market readers consume it. Persisted with state JSON. |
 | `world_state["player_knowledge"]` | `PlayerKnowledge` below. | Initialized by `GameState`, enriched by spatial surveying and home-district resolution, and read by composer/perception systems. It represents player knowledge, not raw society truth; persisted with state JSON. |
@@ -168,7 +174,6 @@ current readers it may contain `display_name`, `category`, `category_title`,
 ```gdscript
 PlayerKnowledge = {
     "home_district_id": String,
-    "known_districts": Array[String],
     "known_outlets": Array[String],
     "district_survey_ticks": Dictionary<String, int>,
     "transacted_prices": Dictionary<String, Dictionary<String, float>>,
@@ -199,12 +204,12 @@ an empty array/dictionary fallback when loading older saves.
 | System | Reads | Writes |
 | --- | --- | --- |
 | `GameState` | All canonical containers; district and knowledge data | Initializes baseline; selection, home district, and district records |
-| `CityGenerationController` / `CitySpatialAdapter` | metadata, districts, player knowledge | seed, layout, districts, home/known districts |
-| `ConditionEvaluator` | finances, operations, staff, counterparties/npcs, inventory, districts | None |
-| `SimController` | metadata, directives, staff, roster alias | directive side effects through router, metadata clock, DB day, snapshots |
-| `UniversalMetricSink` / `ImpactRouter` | target container selected by metric profile | finances, operations, staff, districts, inventory, and other metric targets |
-| `VerbRouter` / action scripts | registries, finances, staff, districts, counterparties, inventory | action-specific transfers and state changes; returns `EngineResult` |
-| `DocketManager` | staff, completed IDs, task backlog, operations | backlog, active docket, completed IDs, memo backlog, staff task state |
+| `CityGenerationController` / `CitySpatialAdapter` | metadata, districts, player knowledge, knowledge pools | seed, layout, districts, home district, and public-landmark intelligence |
+| `ConditionEvaluator` | Scalar values and resolved gate dictionaries supplied by callers | None; it is a stateless evaluator and does not traverse `world_state` |
+| `SimController` | metadata, directives, residents, roster data | directive side effects through router, metadata clock, DB day, snapshots |
+| `UniversalMetricSink` / `ImpactRouter` | target container selected by metric profile | operations, residents, establishments, districts, inventory, and other metric targets |
+| `VerbRouter` / action scripts | registries, residents, establishments, districts, counterparties, inventory | action-specific transfers and state changes; returns `EngineResult` |
+| `DocketManager` | staff/task records, completed IDs, task backlog, operations | backlog, active docket, completed IDs, memo backlog, staff task state |
 | `DirectiveComposerController` | verbs, districts, player knowledge, society queries, registries | No canonical mutation; returns prepared directives |
 | `IntelManager` / `DistrictPerceptionFilter` | knowledge pools, rules modules, raw district/entity data | knowledge score updates through the impact path; filtered projections only |
 | `SocietyQueries` | SQLite society tables | None |
@@ -216,12 +221,11 @@ an empty array/dictionary fallback when loading older saves.
 
 | Token or mode | Meaning |
 | --- | --- |
-| `"PLAYER"`, `""`, `"HQ"` | Resolve cash and inventory to the global player `finances`/`inventory`; operations metrics resolve to `world_state["operations"]`. |
-| `"WHOLESALER"`, `"MARKET_CONSUMERS"` | `ConditionEvaluator.get_actor_inventory()` returns an empty dictionary; supplier/market availability is handled by market rules. |
-| `"INFINITE_FUNDS"` | A condition gate passes with `INF` when the actor's `third_party_funds_mode` enables it. |
-| `"INFINITE_SUPPLY"` | A condition gate passes with `INF` when supplier stock mode enables it. |
-| `world_state["counterparties"]` / `"npcs"` | `counterparties` is canonical; `npcs` is a compatibility fallback. |
-| Missing numeric metric | `ConditionEvaluator` generally returns `0.0`; an unknown actor/relational target returns `-INF` so the gate fails safely. |
+| `"PLAYER"`, `""`, `"HQ"` | Reserved actor identifiers resolved by `ActionPipelineHelpers` and directive execution; they are not special state lookups inside `ConditionEvaluator`. |
+| `"WHOLESALER"`, `"MARKET_CONSUMERS"` | Domain actor identifiers interpreted by action/market systems; they are not handled by `ConditionEvaluator`. |
+| `"INFINITE_FUNDS"` / `"INFINITE_SUPPLY"` | Debug or gate tokens interpreted by the action/condition-resolution layer when configured; `ConditionEvaluator` only evaluates the resolved values it receives. |
+| `world_state["counterparties"]` | Optional counterparty records used by systems that explicitly address external entities; there is no `npcs` alias in the current contract. |
+| Missing numeric metric | Callers resolve absent state values before passing them to `ConditionEvaluator`; the evaluator applies the supplied fallback values and comparison rules. |
 | Missing district | `GameState.get_district_view()` creates a minimal display projection, then applies the perception pipeline. |
 | Unknown comparison operator | `ConditionEvaluator.evaluate()` logs an error and returns `false`. |
 | Missing manifest/module/config | Scenario and database loaders assert or return explicit failure; they do not silently invent scenario content. |

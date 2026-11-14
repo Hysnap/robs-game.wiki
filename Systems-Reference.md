@@ -5,6 +5,8 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 > **Maintenance rule:** When a system function is added, removed, or its contract changes, update this page in the same change. Keep presentation logic in scenes and authored rules in `data_modules/`.
 >
 > **State dictionary:** For the canonical `GameState.world_state` schema, ownership, access patterns, runtime caches, and persistence boundary, see [[In-Memory-State-Reference]]. Update both pages when a state contract changes.
+>
+> **Current function directory:** The recently changed calendar, obligation, audit, intelligence, and turn-execution files are indexed with their current parameters in [[Function-Directory]]. Use that page instead of relying on historical line numbers.
 
 ## Game-progress map
 
@@ -187,7 +189,7 @@ Creates, saves, loads, snapshots, and enumerates game slots.
 | `_resolve_world_state` (L42) | `explicit_state: Dictionary = {}` | `Dictionary` | Safely resolves world_state dictionary across both runtime and headless test runners |
 | `save_game` (L52) | `slot_id: String, city_crafter_node: Node3D = null, custom_world_state: Dictionary = {}` | `bool` | Packages current GameState and SQLite database into the slot directory |
 | `load_game` (L103) | `slot_id: String` | `bool` | Loads an existing save slot into GameState and mounts SQLite DB directly |
-| `_ensure_catalog_registries` (L174) | `state: Dictionary, slot_id: String` | `Variant` | Repairs legacy or incomplete saves that do not contain runtime catalog data. |
+| `_ensure_catalog_registries` (L174) | `state: Dictionary, slot_id: String` | `Variant` | Restores missing catalog registries in incomplete saves before runtime use. |
 | `save_turn_snapshot` (L209) | `slot_id: String, turn_index: int, state: Dictionary` | `String` | Serializes the active turn's world state into an indented, human-readable snapshot JSON |
 | `load_turn_snapshot` (L233) | `slot_id: String, turn_index: int` | `Dictionary` | Loads a specific turn snapshot back into GameState memory |
 | `list_turn_snapshots` (L260) | `slot_id: String` | `Array[String]` | Lists all snapshot paths in a given slot in chronological turn order |
@@ -707,6 +709,16 @@ Provides runtime reads and crew-contract writes against generated society data.
 | `bind_crew_contracts_and_activate` (L197) | `bindings: Array` | `bool` | Binds secondary crew enterprise contracts and activates agent flags in batch |
 | `get_district_census` (L235) | `district_id: String` | `Dictionary` | Aggregates total population, active households, and average metrics for a district |
 | `get_district_establishments` (L259) | `district_id: String` | `Array` | Fetches all establishments located in a given district for list views |
+| `get_audit_entity_counts` (L594) | `db = DBManager` | `Array` | Returns read-only counts for boroughs, districts, establishments, households, residents, workplace slots, contracts, and relationships |
+| `get_audit_district_distribution` (L606) | `db = DBManager` | `Array` | Returns district census rows ordered by active population |
+| `get_audit_borough_distribution` (L620) | `db = DBManager` | `Array` | Returns borough census rows ordered by active population |
+| `get_audit_establishment_categories` (L635) | `db = DBManager` | `Array` | Returns establishment counts, capacity, and vacancy grouped by category |
+| `get_audit_employment_classes` (L648) | `db = DBManager` | `Array` | Returns active contract counts and average hours/compensation grouped by contract class |
+| `get_audit_social_degree` (L662) | `db = DBManager` | `Array` | Returns active resident counts grouped into social-degree buckets |
+| `get_audit_integrity_checks` (L694) | `db = DBManager` | `Array` | Returns orphan-record failure counts for establishments, households, residents, relationships, and contracts |
+| `get_audit_district_capacity` (L733) | `db = DBManager` | `Array` | Returns active population and residential capacity by district |
+| `get_audit_labor_vacancies` (L754) | `db = DBManager` | `Array` | Returns labor vacancies grouped by role and required education |
+| `get_audit_labor_by_sector` (L770) | `db = DBManager` | `Array` | Returns budgeted, filled, and vacant workplace slots grouped by sector |
 
 ### 7. Auditing and diagnostics file details
 
@@ -739,29 +751,29 @@ Integrity, hierarchy, property-usage, and manifest validation for authored catal
 
 #### `systems/city_auditor.gd`
 
-Read-only post-generation audit that turns world/database checks into Markdown.
+Read-only post-generation audit that checks world state and the open SQLite
+society database, calculates population, labor-market, integrity, and capacity
+diagnostics, and writes a Markdown report.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
 | `_init` (L11) | `none` | `void` | Allows this file to be launched directly with Godot's --script option. The audit intentionally stops if the active database has not already been opened. |
-| `_run_as_script` (L14) | `none` | `void` | Implements `_run_as_script` within this file's responsibility. |
-| `audit_city` (L31) | `world_state: Dictionary, db_manager` | `Dictionary` | Read-only post-generation audit for social and environmental balance. This class never mutates world_state or the database. |
-| `audit_and_save` (L54) | `world_state: Dictionary, db_manager, output_path: String = ""` | `Dictionary` | Runs the audit and writes only the Markdown report to output_path. |
-| `to_markdown` (L86) | `report: Dictionary` | `String` | Implements `to_markdown` within this file's responsibility. |
-| `_audit_world_state` (L103) | `report: Dictionary, world_state: Dictionary` | `void` | Implements `_audit_world_state` within this file's responsibility. |
-| `_audit_database` (L118) | `report: Dictionary, db_manager` | `void` | Implements `_audit_database` within this file's responsibility. |
-| `_audit_district_distribution` (L203) | `report: Dictionary, rows: Array` | `void` | Implements `_audit_district_distribution` within this file's responsibility. |
-| `_audit_borough_distribution` (L212) | `report: Dictionary, rows: Array` | `void` | Implements `_audit_borough_distribution` within this file's responsibility. |
-| `_load_queries` (L221) | `none` | `Dictionary` | Implements `_load_queries` within this file's responsibility. |
-| `_query_rows` (L245) | `db_manager, queries: Dictionary, query_name: String` | `Array` | Implements `_query_rows` within this file's responsibility. |
-| `_metric` (L250) | `report: Dictionary, key: String` | `int` | Implements `_metric` within this file's responsibility. |
-| `_add_check` (L253) | `report: Dictionary, name: String, passed: bool` | `void` | Implements `_add_check` within this file's responsibility. |
-| `_add_error` (L258) | `report: Dictionary, message: String` | `void` | Implements `_add_error` within this file's responsibility. |
-| `_add_warning` (L262) | `report: Dictionary, message: String` | `void` | Implements `_add_warning` within this file's responsibility. |
-| `_append_section` (L265) | `lines: Array[String], title: String, errors: Array, warnings: Array` | `void` | Implements `_append_section` within this file's responsibility. |
-| `_append_metrics` (L277) | `lines: Array[String], metrics: Dictionary` | `void` | Implements `_append_metrics` within this file's responsibility. |
-| `_append_distributions` (L286) | `lines: Array[String], distributions: Dictionary` | `void` | Implements `_append_distributions` within this file's responsibility. |
-| `_append_checks` (L310) | `lines: Array[String], checks: Array` | `void` | Implements `_append_checks` within this file's responsibility. |
+| `_run_as_script` (L14) | `none` | `void` | Reads the active `GameState.world_state`, runs the audit, logs the report path, emits errors, and exits with status 0/1 based on `is_healthy`. |
+| `audit_city` (L31) | `world_state: Dictionary, db_manager` | `Dictionary` | Builds a read-only report containing timestamp, health status, errors, warnings, metrics, distributions, and checks. Requires an open database manager for database checks. |
+| `audit_and_save` (L54) | `world_state: Dictionary, db_manager, output_path: String = ""` | `Dictionary` | Runs the audit and writes only the Markdown report to the supplied path, or to `user://city_audits/city_audit_<timestamp>.md`; directory and file errors are added to the report. |
+| `to_markdown` (L86) | `report: Dictionary` | `String` | Serializes report status, summary, metrics, distributions, and check results as Markdown. |
+| `_audit_world_state` (L103) | `report: Dictionary, world_state: Dictionary` | `void` | Checks for districts and counts zero-population districts, warning when more than half are empty. |
+| `_audit_database` (L118) | `report: Dictionary, db_manager` | `void` | Uses `SocietyQueries` audit methods for entity counts, distributions, labor diagnostics, integrity checks, and district capacity; adds failed checks, errors, and capacity warnings. |
+| `_audit_district_distribution` (L192) | `report: Dictionary, rows: Array` | `void` | Records zero-population SQLite districts and warns when more than half are empty. |
+| `_audit_borough_distribution` (L201) | `report: Dictionary, rows: Array` | `void` | Records and warns about boroughs with zero active population. |
+| `_metric` (L210) | `report: Dictionary, key: String` | `int` | Reads an integer metric from the report. |
+| `_add_check` (L213) | `report: Dictionary, name: String, passed: bool` | `void` | Appends a named pass/fail check and marks the report unhealthy when it fails. |
+| `_add_error` (L218) | `report: Dictionary, message: String` | `void` | Adds an error and marks the report unhealthy. |
+| `_add_warning` (L222) | `report: Dictionary, message: String` | `void` | Adds a non-fatal warning to the report. |
+| `_append_section` (L225) | `lines: Array[String], title: String, errors: Array, warnings: Array` | `void` | Appends the report summary section. |
+| `_append_metrics` (L237) | `lines: Array[String], metrics: Dictionary` | `void` | Appends report metrics as a Markdown table. |
+| `_append_distributions` (L246) | `lines: Array[String], distributions: Dictionary` | `void` | Appends each row-based distribution as a Markdown table, escaping cell pipes. |
+| `_append_checks` (L270) | `lines: Array[String], checks: Array` | `void` | Appends named check results as a Markdown table. |
 
 #### `systems/system_auditor.gd`
 
@@ -794,19 +806,13 @@ Configures structured runtime logging and severity helpers.
 | `log_warn` (L103) | `msg: String, detail: Variant = null` | `void` | Implements `log_warn` within this file's responsibility. |
 | `log_critical` (L111) | `msg: String, detail: Variant = null` | `void` | Implements `log_critical` within this file's responsibility. |
 
-## Non-GDScript system resource
-
-### `systems/city_auditor_queries.sql`
-
-Read-only SQL query catalog consumed by `CityAuditor._load_queries()`. It supplies entity counts, district and borough distributions, establishment and employment summaries, social-degree data, integrity checks, district capacity, and labor-market diagnostics. It has no GDScript function inputs or outputs; query names and result columns are defined by the SQL statements and the caller in `systems/city_auditor.gd`.
-
 ## Responsibility boundaries
 
 - **Canonical state:** `GameState`, `DBManager`, and the impact sinks own authoritative mutations.
 - **Authored configuration:** scenario manifests, catalogs, impact profiles, and feedback files under `data_modules/` supply rules; systems load and validate them.
 - **Player knowledge:** `DistrictPerceptionFilter` must run before raw district data reaches presentation.
 - **Progress:** generation emits staged progress through `ProgressMonitor`/`CityGenerationController`; turn execution returns reports through `SimController` and `OperationsController`.
-- **Verification:** auditors inspect state and persistence without becoming gameplay dependencies.
+- **Verification:** auditors inspect state and persistence without becoming gameplay dependencies. `CityAuditor` delegates all read-only SQL to `SocietyQueries` and never opens, initializes, or mutates the database.
 
 ## Current integration contracts
 

@@ -138,6 +138,36 @@ evaluation. `DocketManager` handles scheduled staff work separately from the
 staged directive queue. `EngineResult` is the normalized action result passed
 through the feedback pipeline.
 
+### Obligation and settlement lifecycle
+
+```mermaid
+sequenceDiagram
+    participant Directive as Directive
+    participant Sim as SimController
+    participant Verb as VerbRouter / JSON verb
+    participant Ledger as ObligationLedger
+    participant DB as SQLite obligations
+    participant Clock as CalendarHelper
+
+    Directive->>Sim: execute_directive()
+    Sim->>Verb: dispatch CREATE/COLLECT/SETTLE_OBLIGATION
+    Verb-->>Sim: transfer result
+    Sim->>Ledger: process_verb_impact()
+    Ledger->>DB: create or adjust obligation
+    Ledger->>Clock: validate rail and working-day clearance
+    Ledger-->>Sim: immediate or pending settlement outcome
+    Sim->>Ledger: process_daily_tick(next_sim_day)
+    Ledger->>DB: deliver mail, clear floats, accrue, flag overdue
+```
+
+`CREATE_OBLIGATION` and `COLLECT_OBLIGATION` require a co-located target and
+transfer `CASH` through the declarative verb pipeline. `SETTLE_OBLIGATION`
+transfers the requested item and delegates financial timing to the ledger.
+Physical cash can settle immediately; clearing rails create a
+`PENDING_CLEARANCE` record until `process_daily_tick()` matures it. Rail
+availability is era-windowed by the active scenario, and banking/postal
+working days come from the same civic calendar.
+
 ## Ambient simulation and perception
 
 ```mermaid
@@ -193,7 +223,7 @@ flowchart TD
     State --> SystemAudit[SystemAuditor]
     DB --> SystemAudit
     DB --> CityAudit[CityAuditor]
-    Queries[city_auditor_queries.sql] --> CityAudit
+    Queries[SocietyQueries audit methods] --> CityAudit
     Validator --> Reports[audit logs / reports]
     SystemAudit --> Reports
     CityAudit --> Reports
@@ -201,8 +231,10 @@ flowchart TD
 
 `CatalogValidator` checks authored catalog and cross-manifest integrity.
 `SystemAuditor` checks generated runtime health, while `CityAuditor` combines
-world-state and read-only SQL checks. The SQL catalog is consumed by
-`CityAuditor`; it is not an independent mutation layer.
+world-state and read-only SQL checks. `CityAuditor` delegates those queries to
+the typed audit methods in `systems/society_queries.gd`, requires the database
+to already be open, and writes a Markdown report under
+`user://city_audits/`; it is not an independent mutation layer.
 
 ## Script-folder boundaries
 

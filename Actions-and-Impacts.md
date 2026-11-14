@@ -37,6 +37,30 @@ alias to `data_modules/core/verb_mappings.json` only when it should resolve to
 the canonical token. Validate new definitions with the declarative router and
 live verb tests.
 
+## Current obligation verbs
+
+The core obligation verbs are authored under
+`data_modules/core/verbs/<verb>/` and use the standard directive keys below.
+All three require `counterparty_id` and `target_node_id`; the target must be
+co-located where the definition gates `current_district_id`.
+
+| Verb | Required parameters | Optional parameters | Runtime effect |
+| --- | --- | --- | --- |
+| `CREATE_OBLIGATION` | `counterparty_id`, `amount`, `target_node_id`, `obligation_type` | `interest_rate`, `due_in_days` | Transfers `CASH` from the actor and creates the SQLite obligation through the `OBLIGATION` impact |
+| `COLLECT_OBLIGATION` | `obligation_id`, `counterparty_id`, `amount`, `target_node_id` | `rail_code` | Transfers `CASH` from the debtor and applies a collection against the obligation |
+| `SETTLE_OBLIGATION` | `obligation_id`, `counterparty_id`, `item_id`, `amount`, `target_node_id` | `rail_code` | Transfers the specified item and settles immediately or schedules clearing |
+
+`ObligationLedger` is the authoritative ledger service. Its records use
+scoped entities (`RESIDENT:<id>`, `ESTABLISHMENT:<id>`, or `ORG:<id>`),
+principal/balance, interest and recurrence fields, accepted rails, status,
+and created/updated days. `SimController.process_turn_cycle()` calls
+`process_daily_tick()` after advancing the canonical simulation day.
+
+Settlement rail definitions and calendar rules are authored in the active
+`civic_hierarchy` module. Do not document or add a separate SQL query catalog
+for obligations, postal delivery, or audits; database reads belong to the
+owning typed system service.
+
 ## Profile-driven impacts
 
 Place an impact activation JSON file in the relevant commodity or recipe

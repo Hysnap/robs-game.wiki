@@ -8,7 +8,7 @@ This document defines the strict mechanical boundaries across the simulation cod
   * Error taxonomy belongs exclusively to `EngineResult.ErrorCode`.
   * Entity scope routing belongs exclusively to `routing_manifest.json` + `ImpactRouter`.
   * UI visibility and form schemas belong exclusively to `target_scope.json` + `TargetDomainRegistry`.
-* **No Legacy Compatibility Shims:** In pre-beta development, obsolete fields (e.g., `known_districts`, `finances`, `inventory_registry`, `staff`, `venues`) must be purged and callers migrated—never bridged with backward-compatibility fallbacks.
+* **No Compatibility Shims:** In pre-beta development, callers must use the current canonical fields and migrate when a field is renamed; missing or retired fields must not be bridged with permissive fallbacks.
 
 ## 2. Strict Layer Responsibilities (Lego-Brick Separation)
 * **`ActionPipelineRunner` (`systems/action_pipeline/action_pipeline_runner.gd`):**

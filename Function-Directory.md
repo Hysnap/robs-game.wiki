@@ -1,0 +1,146 @@
+# Function Directory
+
+This directory records the current callable surface of the runtime files
+changed in the recent calendar, obligation, audit, intelligence, and turn
+execution work. It is organized by process first and file second. Parameters
+are shown in declaration order, including defaults; private helpers are
+included when they define a file's implementation contract.
+
+## Turn execution and obligation rollover
+
+### `systems/sim_controller.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `execute_directive` | `world_state: Dictionary, action_directive: Dictionary` | `Dictionary` | Dispatches a directive, routes metric deltas, and applies declarative impacts |
+| `_dispatch_verb_impacts` | `world_state: Dictionary, directive: Dictionary, verb_token: String, actor_id: String, target_node_id: String` | `Dictionary` | Loads verb impact JSON and delegates obligation/intelligence effects |
+| `process_turn_cycle` | `world_state: Dictionary, staged_directives: Array` | `Dictionary` | Executes staged directives, advances time, runs ambient effects, rolls the ledger, and saves a snapshot |
+| `_resolve_directive_author` | `world_state: Dictionary, directive: Dictionary` | `String` | Resolves the display name for a directive author |
+
+### `systems/economy/obligation_ledger.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `parse_scoped_entity` | `scoped_ref: String` | `Dictionary` | Validates and parses `SCOPE:ID` entity references |
+| `format_scoped_entity` | `scope: String, id: String` | `String` | Builds a canonical scoped entity reference |
+| `create_obligation` | `params: Dictionary` | `int` | Inserts an active obligation into SQLite |
+| `get_obligation` | `obligation_id: int` | `Dictionary` | Reads one obligation row |
+| `get_obligations_for_entity` | `scoped_ref: String, role: String = "ANY", status_filter: String = "ACTIVE"` | `Array` | Queries obligations by entity, role, and status |
+| `adjust_obligation_balance` | `obligation_id: int, delta: float, current_day: int, auto_settle_zero: bool = true` | `Dictionary` | Applies a balance change and optionally marks zero balance settled |
+| `get_settlement_rail_config` | `rail_code: String, current_year: int` | `Dictionary` | Resolves an era-valid rail from the active civic hierarchy |
+| `initiate_settlement` | `obligation_id: int, payer_ref: String, payee_ref: String, amount: float, rail_code: String, initiated_day: int, presented_day: int = -1, drawer_bank_org_id: String = ""` | `Dictionary` | Settles immediately or creates pending clearance |
+| `dispatch_mail` | `params: Dictionary` | `Dictionary` | Creates postal/electronic mail using era and working-day rules |
+| `process_daily_tick` | `current_sim_day: int` | `Dictionary` | Delivers mail, clears settlements, accrues balances, and reports overdue obligations |
+| `process_verb_impact` | `world_state: Dictionary, directive: Dictionary, impact_cfg: Dictionary` | `Dictionary` | Applies `CREATE_OBLIGATION` and `SETTLE_OBLIGATION` impact models |
+| `_resolve_directive_entity_ref` | `directive: Dictionary, impact_cfg: Dictionary, role_key: String, fallback_directive_key: String, default_scope: String` | `String` | Resolves explicit or scoped directive entities |
+
+## Calendar and persistence services
+
+### `systems/calendar_helper.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `initialize` | `temporal_config: Dictionary` | `void` | Loads temporal anchors and civic holiday rules |
+| `get_epoch_date` | none | `String` | Returns the configured epoch date |
+| `get_simulation_start_day` | none | `int` | Returns the start date's epoch offset |
+| `get_days_per_tick` | none | `int` | Returns the configured week/tick span |
+| `get_jurisdiction_id` | none | `String` | Returns the active civic jurisdiction |
+| `tick_to_day` | `tick: int` | `int` | Converts a tick to an epoch day |
+| `day_to_week` | `day_offset: int` | `int` | Converts an epoch day to a one-based simulation week |
+| `day_of_week` | `day_offset: int` | `int` | Returns ISO weekday 1-7 |
+| `crosses_week_boundary` | `current_day: int, advance_days: int` | `bool` | Detects a week boundary crossing |
+| `is_working_day` | `day_offset: int, mode: String = "POSTAL"` | `bool` | Tests postal or banking availability |
+| `get_holiday_id` | `day_offset: int, mode: String = "POSTAL"` | `String` | Returns the active holiday token, or empty |
+| `add_working_days` | `start_day: int, working_days: int, mode: String = "BANKING"` | `int` | Advances by working days |
+| `next_valid_delivery_day` | `arrival_day: int` | `int` | Moves an arrival to a postal working day |
+| `day_to_year` | `day_offset: int` | `int` | Resolves the calendar year |
+| `day_to_calendar_date` | `day_offset: int` | `String` | Formats a human-readable date |
+| `format_day_localized` | `day_offset: int` | `String` | Formats a translated date |
+
+Private holiday and Gregorian conversion helpers remain implementation
+details; their current names are `_load_jurisdiction_calendar_rules`,
+`_get_holidays_for_year`, `_apply_observed_rule`,
+`_compute_easter_sunday_offset`, `_compute_nth_weekday_offset`,
+`_compute_last_weekday_offset`, `_compute_equinox_day_of_month`,
+`_parse_iso_ymd`, `_ymd_to_day_offset`, `_day_offset_to_ymd`,
+`_gregorian_to_jdn`, `_jdn_to_gregorian`, and
+`_days_in_gregorian_month`.
+
+### `systems/db_manager.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `initialize_database` | `reset_existing: bool = false, custom_path: String = ""` | `bool` | Opens SQLite and creates the society schema |
+| `populate_core_system_labels` | `custom_labels_path: String = ""` | `void` | Loads core labels |
+| `harvest_scenario_taxonomies` | none | `void` | Adds scenario taxonomies |
+| `get_label_id` | `domain: String, code: String` | `int` | Resolves a cached label |
+| `query_rows` | `sql: String` | `Array` | Executes a read query |
+| `execute_batch` | `sql_statements: Array[String]` | `bool` | Executes a transaction batch |
+| `is_society_populated` | `expected_seed: String = ""` | `bool` | Checks population and optional seed |
+| `set_metadata` | `key: String, value: String` | `void` | Stores metadata |
+| `get_metadata` | `key: String, default_value: String = ""` | `String` | Reads metadata |
+| `record_active_seed` | `seed_id: String` | `void` | Records the active seed |
+| `close_database` | none | `void` | Closes SQLite |
+| `is_database_open` | none | `bool` | Reports connection state |
+
+## Society queries and auditing
+
+### `systems/society_queries.gd`
+
+| Function group | Functions |
+| --- | --- |
+| Dockets and profiles | `get_establishment_docket(estab_id: int, current_sim_day: int = 0, player_context: Dictionary = {}) -> Dictionary`; `get_known_contacts_for_crew(player_context: Dictionary, current_sim_day: int = 29219) -> Array[Dictionary]`; `get_establishment_headcount(estab_id: int) -> int`; `get_resident_profile(resident_id: int, current_sim_day: int = 29219) -> Dictionary` |
+| Generation and contracts | `ensure_household_kinship_edges(household_id: int, sim_start_day: int = 29219) -> void`; `find_kinship_crew_candidates(district_id: String, min_age: int = 18, max_age: int = 26, current_sim_day: int = 29219) -> Array`; `bind_crew_contracts_and_activate(bindings: Array) -> bool` |
+| District reads | `get_district_census(district_id: String) -> Dictionary`; `get_district_establishments(district_id: String) -> Array` |
+| Audit reads | `get_audit_entity_counts(db = DBManager) -> Array`; `get_audit_district_distribution(db = DBManager) -> Array`; `get_audit_borough_distribution(db = DBManager) -> Array`; `get_audit_establishment_categories(db = DBManager) -> Array`; `get_audit_employment_classes(db = DBManager) -> Array`; `get_audit_social_degree(db = DBManager) -> Array`; `get_audit_integrity_checks(db = DBManager) -> Array`; `get_audit_district_capacity(db = DBManager) -> Array`; `get_audit_labor_vacancies(db = DBManager) -> Array`; `get_audit_labor_by_sector(db = DBManager) -> Array` |
+
+`_resolve_crew_intel_sets(player_context: Dictionary) -> Dictionary` is a
+private helper used by the crew-contact query.
+
+### `systems/city_auditor.gd`
+
+`_init() -> void`, `_run_as_script() -> void`,
+`audit_city(world_state: Dictionary, db_manager) -> Dictionary`,
+`audit_and_save(world_state: Dictionary, db_manager, output_path: String = "") -> Dictionary`,
+`to_markdown(report: Dictionary) -> String`,
+`_audit_world_state(report: Dictionary, world_state: Dictionary) -> void`, and
+`_audit_database(report: Dictionary, db_manager) -> void` implement the audit
+process. Formatting helpers are `_audit_district_distribution`,
+`_audit_borough_distribution`, `_metric`, `_add_check`, `_add_error`,
+`_add_warning`, `_append_section`, `_append_metrics`,
+`_append_distributions`, and `_append_checks`.
+
+## Feedback and intelligence
+
+### `systems/operations_controller.gd`
+
+`dispatch_ui_command(command: UIActionCommandScript, view_host: ViewHost, context_refs: Dictionary = {}) -> void`,
+`execute_staged_cycle(staged_orders: Array, view_host: ViewHost = null) -> Dictionary`,
+and `file_card_slip(card_payload: Dictionary, view_host: ViewHost = null) -> void`
+are the public process entry points. Private payload/routing helpers are
+`_format_residential_docket_payload`, `_build_player_intel_context`,
+`_handle_route_request`, `_handle_action_clicked`, `_handle_item_selected`,
+and `_format_establishment_docket_payload`.
+
+### `systems/multilayer_info_loop/intel_manager.gd`
+
+`reset_cache() -> void`, `get_rules(rules_module: String = DEFAULT_RULES_MODULE) -> Dictionary`,
+`get_role_clearance(role_code: String, clearance_field: String = "intel_clearance", fallback: float = 0.35) -> float`,
+`get_direct_score(...) -> float`, `get_effective_score(...) -> float`,
+`get_collective_score(...) -> float`, `apply_effort_impulse(...) -> Dictionary`,
+`transfer_intel(...) -> Dictionary`, `process_verb_impact(world_state: Dictionary, impact_params: Dictionary, cfg: Dictionary) -> Dictionary`,
+`is_entity_known(score: float, target_scope: String, rules_module: String = DEFAULT_RULES_MODULE) -> bool`,
+`get_exposed_fields(score: float, target_scope: String, rules_module: String = DEFAULT_RULES_MODULE) -> Array[String]`,
+`is_field_exposed(score: float, target_scope: String, field_name: String, rules_module: String = DEFAULT_RULES_MODULE) -> bool`,
+`attenuate_fuzz(base_fuzz: float, error_floor: float, score: float, rules_module: String = DEFAULT_RULES_MODULE) -> float`,
+and `project_record(raw_record: Dictionary, score: float, target_scope: String, rules_module: String = DEFAULT_RULES_MODULE) -> Dictionary`
+form the public intelligence pipeline. `_write_score_fallback(...)` is the
+private persistence fallback helper.
+
+## Verification
+
+The live obligation contract is verified by
+`tests/test_live_obligation_verbs.gd`: failed co-location, creation,
+partial collection, multi-day clearing, and commodity settlement. The audit
+contract is verified through `CityAuditor` and the typed audit methods in
+`SocietyQueries`.

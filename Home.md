@@ -9,6 +9,7 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Architecture]] - runtime boundaries and major data flows
 * [[Process-Flows]] - core runtime process-flow diagrams and system hand-offs
 * [[Systems-Reference]] - system files, function contracts, mechanic groups, and game-progress involvement
+* [[Function-Directory]] - current functions, parameters, and process ownership by file
 * [[In-Memory-State-Reference]] - canonical world state, runtime caches, schemas, and persistence boundaries
 * [[Testing-and-Verification]] - focused headless tests and completion checks
 * [[Tools-and-Tests-Reference]] - tool pipelines, test dependencies, inputs, outputs, and expected failures

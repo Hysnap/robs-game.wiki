@@ -101,14 +101,30 @@ world_state: Dictionary = {
 
 ```gdscript
 ObligationRecord = {
-    "debtor": String,            # Entity ID owing the balance ("PLAYER", "MIDLAND_BANK", "OP_01")
-    "creditor": String,          # Entity ID owed the balance ("SEVERN_TRENT_WATER", "PLAYER")
-    "type": String,              # "DEMAND_DEPOSIT", "TERM_LOAN", "UTILITY_ARREARS", "TRADE_CREDIT", "STREET_LOAN"
-    "balance": float,            # Current principal / claim amount
-    "interest_rate": float,      # Annualized or per-tick compounding rate (0.0 for utility/trade)
-    "due_tick": int,             # Sim day when repayment or settlement is due (-1 if revolving/demand)
+    "obligation_id": int,        # SQLite primary key
+    "debtor_scope": String,      # RESIDENT, ESTABLISHMENT, or ORG
+    "debtor_id": String,
+    "creditor_scope": String,
+    "creditor_id": String,
+    "obligation_type": String,
+    "balance": float,
+    "principal": float,
+    "interest_rate": float,
+    "periodic_amount": float,
+    "recurrence_days": int,
+    "next_accrual_day": int,     # -1 when no accrual is scheduled
+    "due_day": int,              # -1 when no due date is set
+    "accepted_rails_json": String,
+    "status": String,            # ACTIVE or SETTLED
+    "created_day": int,
+    "updated_day": int,
 }
-'''
+```
+
+Pending clearing is stored separately in SQLite as a settlement record with
+the obligation ID, scoped payer/payee, rail code, amount, initiated/presented
+days, settlement day, and `PENDING_CLEARANCE`, `SETTLED`, or `DISHONOURED`
+status. It is not a second canonical obligation container in `world_state`.
 
 #### `StaffRecord`
 

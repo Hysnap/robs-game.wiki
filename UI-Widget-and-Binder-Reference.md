@@ -128,7 +128,7 @@ inscription area. Generated views with inscriptions expose
 
 ## Compatibility aliases
 
-The compiler maps these legacy names before dispatch:
+The compiler accepts these compatibility aliases before dispatch:
 
 | Alias | Canonical type |
 |---|---|

@@ -38,7 +38,6 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | File | Responsibility | Progress involvement |
 | --- | --- | --- |
 | `systems/city_generation_controller.gd` | Coordinates the complete city-generation lifecycle and reports progress. | Generation: build spatial data, society records, relationships, and starting crew. |
-| `systems/progress_monitor.gd` | Reports weighted staged progress and yields during long generation work. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/city_spatial_adapter.gd` | Converts CityCrafter output into canonical world-state spatial data. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/social_network_generator.gd` | Coordinates database-backed society generation from authored configuration. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/parcel_civic_planner.gd` | Plans civic parcel allocation and district-level population cadence. | Generation: build spatial data, society records, relationships, and starting crew. |
@@ -58,11 +57,10 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | --- | --- | --- |
 | `systems/directive_composer_controller.gd` | Builds, filters, estimates, and validates player directives for the composer UI. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/target_domain_registry.gd` | Resolves verb scopes, target categories, and concrete directive targets. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
+| `systems/target_resolvers/` | Provides pluggable resolvers for catalog, obligation, obligation-type, and static target domains. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/condition_evaluator.gd` | Evaluates action gates, inventory requirements, relational metrics, fuzzing, and statistics. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/verb_router.gd` | Loads verb implementations/mappings and dispatches directives to them. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
-| `systems/action_base.gd` | Shared action helper that discovers verb-specific impact scripts and compiles their deltas. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/docket_manager.gd` | Manages staff task queues, scheduling, runnable checks, and shift execution. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
-| `systems/order_manager.gd` | Creates and maintains buyer/seller orders in world state. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 
 ### 4. Turn execution and economic impacts
 
@@ -73,6 +71,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/impacts/impact_calculator.gd` | Calculates reusable numeric impact operations. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
 | `systems/impacts/universal_metric_sink.gd` | Applies profile-driven metric deltas to canonical state and ambient behavior. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
 | `systems/impacts/ambient_decay_processor.gd` | Applies inventory decay during ambient simulation ticks. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
+| `systems/economy/obligation_ledger.gd` | Owns SQLite obligation creation, balance changes, settlement rails, mail, and daily rollover. | Turn: dispatch directives, settle obligations, advance clearance, and report overdue balances. |
 | `systems/engine_result.gd` | Standardizes success/failure results returned by runtime actions. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
 
 ### 5. Feedback, perception, and player progress
@@ -80,6 +79,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | File | Responsibility | Progress involvement |
 | --- | --- | --- |
 | `systems/operations_controller.gd` | Bridges staged UI orders to turn execution and feedback filing. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
+| `systems/ui_commands/` | Disk-scanned command handlers for navigation, domain projection, composer actions, shell changes, and feedback filing. | Feedback: translate generic UI commands into controller/view operations. |
 | `systems/dialogue_resolver.gd` | Renders action results into dialect-aware feedback text. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 | `systems/feedback_manager.gd` | Loads shared and verb-specific feedback configuration. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 | `systems/memo_generator.gd` | Converts shift reports into staff-facing diary/memo text. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
@@ -237,19 +237,6 @@ Coordinates the complete city-generation lifecycle and reports progress.
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
 | `run_pipeline` (L12) | `gen_seed: String, target_slot_id: String, settings_override: Dictionary = {}, on_progress: Callable = Callable()` | `bool` | Executes the complete city generation lifecycle |
-
-#### `systems/progress_monitor.gd`
-
-Reports weighted staged progress and yields during long generation work.
-
-| Function | Inputs | Output | Function role |
-| --- | --- | --- | --- |
-| `configure_stages` (L18) | `stage_definitions: Array[Dictionary]` | `void` | Configure stages with weights: [{ "id": "mesh", "title": "Building 3D Mesh", "weight": 40.0 }, ...] |
-| `begin_stage` (L38) | `stage_id: String, initial_detail: String = ""` | `void` | Advance to a specific stage by ID or index |
-| `update_sub_progress` (L52) | `current: float, total: float, detail_text: String = "", force: bool = false` | `void` | Update sub-progress within the active stage (0.0 to 1.0 or current/total) |
-| `maybe_yield` (L70) | `budget_ms: int = 16` | `void` | Yields process frame if time slice (budget_ms) exceeded to keep UI responsive |
-| `complete` (L78) | `final_message: String = "Complete"` | `void` | Mark pipeline finished |
-| `_emit_progress` (L83) | `pct: float, stage_title: String, detail: String` | `void` | Implements `_emit_progress` within this file's responsibility. |
 
 #### `systems/city_spatial_adapter.gd`
 
@@ -452,15 +439,6 @@ through the action pipeline.
 | `get_registered_verbs` (L111) | `none` | `Array[String]` | Returns a sorted list of all active mounted verb tokens |
 | `get_verb_mappings` (L121) | `none` | `Dictionary` | Returns active alias verb mappings |
 
-#### `systems/action_base.gd`
-
-Shared action helper that discovers verb-specific impact scripts and compiles their deltas.
-
-| Function | Inputs | Output | Function role |
-| --- | --- | --- | --- |
-| `load_subfolder_impacts` (L5) | `subfolder_path: String` | `Array` | Scans the calling verb's relative impacts/ subfolder |
-| `compile_impact_deltas` (L24) | `impact_scripts: Array, action_params: Dictionary, summary: Dictionary, commodity_profile: Dictionary` | `Dictionary` | Compiles deltas from all active subfolder impact scripts |
-
 #### `systems/docket_manager.gd`
 
 Manages staff task queues, scheduling, runnable checks, and shift execution.
@@ -478,16 +456,18 @@ Manages staff task queues, scheduling, runnable checks, and shift execution.
 | `get_next_task_for_staff` (L118) | `world_state: Dictionary, task_pool: Array, current_time_tick: int, staff_profile: Dictionary` | `Dictionary` | Resolves the next executable task, strictly bounded by the assigned staff member's cognitive limits |
 | `execute_staff_shift` (L161) | `world_state: Dictionary, staff: Dictionary, assigned_tasks: Array, current_day_tick: int` | `Dictionary` | Implements `execute_staff_shift` within this file's responsibility. |
 
-#### `systems/order_manager.gd`
+#### `systems/economy/obligation_ledger.gd`
 
-Creates and maintains buyer/seller orders in world state.
+Owns the authoritative SQLite obligation and settlement lifecycle.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `create_order` (L5) | `world_state: Dictionary, buyer_id: String, seller_id: String, item_key: String, amount: float, unit_cost: float` | `String` | Registers an active order slip into pending_orders |
-| `get_order` (L24) | `world_state: Dictionary, order_id: String` | `Dictionary` | Fetches an active order ticket |
-| `update_order_status` (L28) | `world_state: Dictionary, order_id: String, new_status: String` | `void` | Transitions order status (e.g. to 'PAID' or 'DELIVERED') |
-| `archive_order` (L34) | `world_state: Dictionary, order_id: String` | `void` | Moves an order from active pending_orders to permanent completed_orders ledger |
+| `create_obligation` | `params: Dictionary` | `int` | Inserts an active obligation |
+| `get_obligations_for_entity` | `scoped_ref: String, role: String = "ANY", status_filter: String = "ACTIVE"` | `Array` | Reads obligations for a scoped entity |
+| `adjust_obligation_balance` | `obligation_id: int, delta: float, current_day: int, auto_settle_zero: bool = true` | `Dictionary` | Applies a balance change and settles zero balances when configured |
+| `initiate_settlement` | `obligation_id: int, payer_ref: String, payee_ref: String, amount: float, rail_code: String, initiated_day: int, presented_day: int = -1, drawer_bank_org_id: String = ""` | `Dictionary` | Settles immediately or creates pending clearance |
+| `process_daily_tick` | `current_sim_day: int` | `Dictionary` | Delivers mail, clears settlements, accrues balances, and reports overdue obligations |
+| `process_verb_impact` | `world_state: Dictionary, directive: Dictionary, impact_cfg: Dictionary` | `Dictionary` | Applies obligation impact models from the declarative verb pipeline |
 
 ### 4. Turn execution and economic impacts file details
 
@@ -577,6 +557,14 @@ Bridges staged UI orders to turn execution and feedback filing.
 | --- | --- | --- | --- |
 | `execute_staged_cycle` (L10) | `staged_orders: Array, view_host: ViewHost = null` | `Dictionary` | Executes staged directives through SimController, updates world state, and returns UI payloads |
 | `file_card_slip` (L60) | `card_payload: Dictionary, view_host: ViewHost = null` | `void` | Files a card slip into the appropriate ledger domain |
+
+#### `systems/ui_commands/`
+
+Disk-scanned `cmd_*.gd` handlers implement normalized UI action codes. The
+registry is initialized by `OperationsController.initialize_commands()` and
+dispatches each command to `execute(payload, view_host, context_refs)`.
+Handlers include domain navigation, shell switching, order-composer opening,
+turn-cycle submission, roster/operative detail projection, and inbox filing.
 
 #### `systems/dialogue_resolver.gd`
 

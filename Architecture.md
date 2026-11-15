@@ -25,9 +25,10 @@ flowchart TD
     City --> GS
     City --> Ops[OperationsController]
     ViewHost --> Generated[Generated UI views]
-    ViewHost --> Roster[GenRosterDocket]
+    ViewHost --> Roster[Generated roster docket]
     ViewHost --> Pad[StickyOrderPad]
     ViewHost --> Inbox[DesktopSlipStack]
+    Ops --> Commands[Disk-scanned UI command handlers]
     Ops --> Sim[SimController]
     Ops --> Inbox
     Ops --> ViewHost
@@ -64,11 +65,11 @@ flowchart TD
     Manifest --> Gen
 ```
 
-The roster path is schema-driven: `roster_docket.json` is compiled into
-`GenRosterDocket`, `ViewHost` instantiates it for the `ROSTER` domain, and
-`_refresh_domain_data("ROSTER")` transforms staff records from
+The roster path is schema-driven: `roster_docket.json` is compiled into the
+active shell's generated view variant, `ViewHost` registers it for the
+`ROSTER` domain, and the roster command prepares staff records from
 `GameState.world_state` into the `crew_members` payload. Operative selection
-returns to `ViewHost` as the `OPERATIVE_DETAIL` route.
+returns to `ViewHost` as an `OPERATIVE_DETAIL` command.
 
 ## Runtime layers
 
@@ -171,6 +172,11 @@ events; other agents continue.
 The declarative verb definition and primitive pipeline do not own global
 metric state. `VerbRouter` resolves JSON definitions and aliases;
 profile-driven sinks own metric mutation and ambient behavior.
+
+UI commands are discovered from `systems/ui_commands/cmd_*.gd` and dispatched
+by normalized action code. Each handler receives the `ViewHost` plus explicit
+context references; handlers perform navigation, projection, modal, or
+feedback actions without embedding those concerns in generated views.
 
 ## Shell and feedback configuration
 

@@ -44,8 +44,9 @@ For each `.json` file in
 3. Auto-declares `item_selected(target_route, filter_key)` for linked lists
    when it is not already declared.
 4. Creates the `build_ui()` function by dispatching each row to a widget
-   emitter.
-5. Creates `bind_data(data: Dictionary)` by dispatching each row to a binder.
+   emitter discovered from `tools/ui_compiler/widgets/emit_*.gd`.
+5. Creates `bind_data(data: Dictionary)` by dispatching each row to a binder
+   discovered from `tools/ui_compiler/binders/bind_*.gd`.
 6. Adds section and row localization tokens to `ui_strings.csv`.
 7. Writes `generated/ui/gen_<schema-name>.gd`.
 8. Loads and instantiates the generated script, then verifies its signals.
@@ -53,6 +54,11 @@ For each `.json` file in
 `SIGNALS` sections participate in signal generation but do not create visible
 controls. Sections with `type: "INSCRIPTIONS"` create a container and enable
 the generated `inscribe_entry()` method.
+
+Emitter and binder registries are initialized once per process, cache scripts
+by upper-case filename token, and fail visibly if the default text handler is
+missing. Add a new widget by adding its emitter and, when runtime binding is
+needed, its binder; do not extend a central type switch.
 
 ## Runtime contract
 

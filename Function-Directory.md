@@ -114,21 +114,21 @@ process. Formatting helpers are `_audit_district_distribution`,
 
 ### `systems/operations_controller.gd`
 
+`initialize_commands(force_reload: bool = false) -> void`,
 `dispatch_ui_command(command: UIActionCommandScript, view_host: ViewHost, context_refs: Dictionary = {}) -> void`,
+`refresh_domain_view(domain_key: String, view_host: ViewHost, payload: Dictionary = {}) -> void`,
 `execute_staged_cycle(staged_orders: Array, view_host: ViewHost = null) -> Dictionary`,
 and `file_card_slip(card_payload: Dictionary, view_host: ViewHost = null) -> void`
-are the public process entry points. Private payload/routing helpers are
-`_format_residential_docket_payload`, `_build_player_intel_context`,
-`_handle_route_request`, `_handle_action_clicked`, `_handle_item_selected`,
-and `_format_establishment_docket_payload`.
+are the public process entry points. UI-specific routing and projection live
+in the disk-scanned handlers under `systems/ui_commands/`.
 
 ### `systems/multilayer_info_loop/intel_manager.gd`
 
 `reset_cache() -> void`, `get_rules(rules_module: String = DEFAULT_RULES_MODULE) -> Dictionary`,
 `get_role_clearance(role_code: String, clearance_field: String = "intel_clearance", fallback: float = 0.35) -> float`,
 `get_direct_score(...) -> float`, `get_effective_score(...) -> float`,
-`get_collective_score(...) -> float`, `apply_effort_impulse(...) -> Dictionary`,
-`transfer_intel(...) -> Dictionary`, `process_verb_impact(world_state: Dictionary, impact_params: Dictionary, cfg: Dictionary) -> Dictionary`,
+`get_collective_score(...) -> float`, `apply_effort_impulse(...) -> float`,
+`transfer_intel(...) -> float`, `process_verb_impact(world_state: Dictionary, impact_params: Dictionary, cfg: Dictionary) -> Dictionary`,
 `is_entity_known(score: float, target_scope: String, rules_module: String = DEFAULT_RULES_MODULE) -> bool`,
 `get_exposed_fields(score: float, target_scope: String, rules_module: String = DEFAULT_RULES_MODULE) -> Array[String]`,
 `is_field_exposed(score: float, target_scope: String, field_name: String, rules_module: String = DEFAULT_RULES_MODULE) -> bool`,

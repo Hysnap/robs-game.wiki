@@ -80,12 +80,11 @@ slots such as `"ACTION"` directly.
 
 ## Roster docket contract
 
-The personnel view is now the generated
-`data_modules/core/ui_schemas/views/roster_docket.json` contract, compiled to
-`generated/ui/gen_roster_docket.gd`. The former `roster.json` /
-`GenRoster` pair is retired. `ViewHost` creates the generated docket by
-default under the `ROSTER` domain and refreshes it from `GameState.world_state`
-when the domain is selected.
+The personnel view is the generated
+`data_modules/core/ui_schemas/views/roster_docket.json` contract, compiled
+through the active shell's view variant. `ViewHost` registers the generated
+docket under the `ROSTER` domain and refreshes it from
+`GameState.world_state` when the domain is selected.
 
 The roster view accepts:
 
@@ -167,9 +166,8 @@ state.
 4. Push normalized simulation cards only.
 
 The active city bootstrap already follows this path. Stationery and stack
-rules come from the inbox manifest declared by the selected shell manifest
-(`filofax_1984_inbox.json` for the current default `filofax` shell). Other
-shells may provide their own inbox and order-composer manifests; do not
+rules come from the inbox manifest declared by the selected shell manifest.
+Other shells may provide their own inbox and order-composer manifests; do not
 hard-code a stationery manifest in a scene or controller.
 
 ## Navigation and page connections

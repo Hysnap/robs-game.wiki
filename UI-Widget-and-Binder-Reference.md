@@ -126,16 +126,4 @@ An `INSCRIPTIONS` section is the preferred shorthand for a section-level
 inscription area. Generated views with inscriptions expose
 `inscribe_entry(entry)` and accept `text` plus an optional `author`.
 
-## Compatibility aliases
-
-The compiler accepts these compatibility aliases before dispatch:
-
-| Alias | Canonical type |
-|---|---|
-| `LIST` | `ITEM_LIST` |
-| `DROPDOWN` | `OPTION_DROPDOWN` |
-| `CIVIC_SUMMARY` | `LINKED_LIST` |
-
-Prefer canonical names in new schemas.
-
 See [[UI-Compiler-Process]] and [[Creating-New-UI-Elements]].

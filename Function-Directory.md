@@ -66,6 +66,18 @@ details; their current names are `_load_jurisdiction_calendar_rules`,
 `_gregorian_to_jdn`, `_jdn_to_gregorian`, and
 `_days_in_gregorian_month`.
 
+### `systems/economy/diary_agenda_builder.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `build_calendar_payload` | `ws: Dictionary, current_day: int, payload: Dictionary = {}` | `Dictionary` | Builds the perception-scoped month grid and selected-day agenda |
+| `_extract_crew_ids` | `ws: Dictionary` | `Array[String]` | Finds active crew resident IDs for linked event and obligation queries |
+| `_resolve_location_label` | `districts: Dictionary, loc_id: String` | `String` | Resolves a localized district label for an agenda item |
+
+The builder is the diary's model/presenter boundary. It reads event and
+obligation data through typed services and returns data ready for the generated
+view; `CalendarNavigator` does not query SQLite.
+
 ### `systems/db_manager.gd`
 
 | Function | Parameters | Returns | Process |
@@ -111,6 +123,22 @@ process. Formatting helpers are `_audit_district_distribution`,
 `_append_distributions`, and `_append_checks`.
 
 ## Feedback and intelligence
+
+### `systems/target_domain_registry.gd`
+
+`clear_cache()`, `register_scope_definition(...)`, and
+`register_domain_resolver(...)` manage test or runtime extensions.
+`get_verb_scope_definition(...)`, `get_allowed_scopes(...)`, and
+`get_target_categories(...)` expose authored scope metadata.
+`resolve_domain(...)` and `resolve_targets(...)` return normalized candidates
+from the mounted resolver scripts.
+
+### `systems/target_resolvers/`
+
+`resolver_calendar_event.gd` resolves upcoming or active visible calendar
+events; `resolver_instrument.gd` resolves delivered mail instruments for crew
+and controlled establishments. Both are read-only candidate providers and
+return composer-ready dictionaries.
 
 ### `systems/operations_controller.gd`
 

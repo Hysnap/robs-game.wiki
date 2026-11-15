@@ -37,6 +37,20 @@ alias to `data_modules/core/verb_mappings.json` only when it should resolve to
 the canonical token. Validate new definitions with the declarative router and
 live verb tests.
 
+## Target scopes and resolvers
+
+Each verb may declare `target_scope.json` beside its definition. The
+`TargetDomainRegistry` scans these files and combines their target categories
+with pluggable resolvers under `systems/target_resolvers/`. Resolvers return
+normalized candidate dictionaries for the composer; they do not execute verbs,
+mutate state, or bypass the declarative pipeline.
+
+The current resolver domains include catalog items, obligations,
+obligation types, settlement rails, postal classes, calendar events, and
+delivered instruments. Register a new domain with a resolver script exposing a
+`DOMAIN_TOKEN` (and optional `ALIASES`), then add the domain to the verb's
+`target_scope.json`. Test both candidate filtering and the live verb contract.
+
 ## Current obligation verbs
 
 The core obligation verbs are authored under
@@ -60,6 +74,16 @@ Settlement rail definitions and calendar rules are authored in the active
 `civic_hierarchy` module. Do not document or add a separate SQL query catalog
 for obligations, postal delivery, or audits; database reads belong to the
 owning typed system service.
+
+## Calendar events and instruments
+
+`ATTEND_EVENT`, `DEPOSIT_INSTRUMENT`, and `ENCASH_INSTRUMENT` are user-creatable
+JSON verbs. They require an explicit target and co-location with that target.
+Calendar events and delivered instruments are resolved from SQLite through
+`CALENDAR_EVENT` and `INSTRUMENT` target domains. The diary exposes scheduled
+events and crew-linked obligations through a perception-scoped month grid; an
+attend action opens the normal order composer rather than calling the ledger
+directly.
 
 ## Profile-driven impacts
 

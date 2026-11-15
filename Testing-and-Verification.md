@@ -26,6 +26,8 @@ godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 | Manifest or society module | `test_manifest_loader.gd`, then `test_full_system_audit.gd` |
 | City generation, society, crew, or job allocation | `test_society_factory.gd`, `test_social_network.gd`, `test_crew_scout_bootstrapper.gd`, `test_job_slots_allocation.gd` |
 | Verb pipeline, travel, investigation, scouting, or feedback | `test_action_primitives_pipeline.gd`, `test_verb_router_declarative.gd`, the affected `test_live_*_verb_definition.gd`, then `test_verbs_feedback_integration.gd` |
+| Obligations, calendar events, settlement rails, or instruments | `test_live_obligation_verbs.gd`, `test_live_spatial_logistics_verbs.gd`, `test_obligation_ui_pipeline.gd`, and `test_calendar_sync.gd` |
+| Target scopes or pluggable target resolvers | `test_directive_composer.gd`, `test_obligation_ui_pipeline.gd`, and the affected live verb test |
 | Impact profile or ambient decay | `test_engine_harness.gd`, `test_container_decay_pipeline.gd`, `test_verbs_feedback_integration.gd` |
 | UI schema, generated view, or localization token | Run `tools/ui_compiler/compile_all.gd`, then the affected `test_ui_pipeline_*.gd` |
 | Roster, residential, diary, cashbook, or navigation view | `test_ui_pipeline_roster.gd`, `test_ui_pipeline_residential.gd`, `test_ui_pipeline_diary.gd`, `test_ui_pipeline_cashbook.gd`, or `test_ui_pipeline_nav.gd` |
@@ -36,6 +38,11 @@ godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 | Intelligence score, exposure, or role clearance | `test_intel_saturation_engine.gd`, `test_crew_intel_and_fow.gd`, and `test_demographic_fuzzing.gd` |
 | Dev Workbench authoring or draft/live validation | `test_dev_authoring_backend.gd`, then `test_catalog_validator.gd`; add the affected live verb test for macro verbs |
 | Spatial demand or staff cognition | `test_spatial_demand_resolver.gd`, `test_staff_cognition_docket.gd` |
+
+The diary/calendar contract is covered by `test_ui_pipeline_diary.gd`:
+month navigation, selected-day payloads, marked event days, and generated
+calendar bindings must remain data-driven. Changes to diary schemas or
+localization still require the UI compiler before running that test.
 
 Every registered declarative verb should have a focused live-definition test.
 Use `test_all_verb_form_layouts.gd` when changing composer fields or verb

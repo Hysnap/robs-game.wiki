@@ -38,6 +38,7 @@ godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 | Intelligence score, exposure, or role clearance | `test_intel_saturation_engine.gd`, `test_crew_intel_and_fow.gd`, and `test_demographic_fuzzing.gd` |
 | Dev Workbench authoring or draft/live validation | `test_dev_authoring_backend.gd`, then `test_catalog_validator.gd`; add the affected live verb test for macro verbs |
 | Spatial demand or staff cognition | `test_spatial_demand_resolver.gd`, `test_staff_cognition_docket.gd` |
+| Transport catalog, stop deployment, route planning, or travel impacts | Add/extend a focused headless route-planner test covering invalid targets, era/fallback selection, stop-based legs, route policy, and route totals; then run `test_verbs_feedback_integration.gd` |
 
 The diary/calendar contract is covered by `test_ui_pipeline_diary.gd`:
 month navigation, selected-day payloads, marked event days, and generated
@@ -51,6 +52,13 @@ parameters, and `test_sticky_order_pad_layout.gd` when changing the order pad.
 A clean catalog audit is required before using a new item or recipe in a
 directive. For a cross-module change, run focused tests first and then
 `res://tests/test_full_system_audit.gd`.
+
+Transport changes require both authored-data and runtime checks: validate
+`transport_profile.json` and `transport_modes.json`, confirm that
+`transit_stops` is generated from the current city graph, and verify that
+`MOVE_ACTOR` leaves the actor unchanged when planning fails. Assert the
+route-plan totals and the `TRAVEL` impact hand-off rather than testing only
+the final district.
 
 ## Lifecycle persistence contract
 

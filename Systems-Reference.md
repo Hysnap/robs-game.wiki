@@ -31,7 +31,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/db_manager.gd` | Owns SQLite lifecycle, society schema, labels, metadata, and query execution. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
 | `systems/save_manager.gd` | Creates, saves, loads, snapshots, and enumerates game slots. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
 | `systems/taxonomy_harvester.gd` | Harvests canonical taxonomy labels from scenario modules. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
-| `systems/commodity_manager.gd` | Loads hierarchical commodity catalogs and resolves venue availability and verb activations. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
+| `systems/commodity_manager.gd` | Loads hierarchical commodity, recipe, and transport catalogs and resolves venue availability and verb activations. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
 
 ### 2. City generation and society construction
 
@@ -58,6 +58,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/directive_composer_controller.gd` | Builds, filters, estimates, and validates player directives for the composer UI. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/target_domain_registry.gd` | Resolves verb scopes, target categories, and concrete directive targets. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/target_resolvers/` | Provides pluggable resolvers for catalog, obligation, obligation-type, and static target domains. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
+| `systems/spatial_route_planner.gd` | Deploys configured transit stops, builds the city road graph, selects transport services, and returns multi-leg route plans with exposure and impact totals. | Planning/turn: plan and execute travel between district anchors. |
 | `systems/condition_evaluator.gd` | Evaluates action gates, inventory requirements, relational metrics, fuzzing, and statistics. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/verb_router.gd` | Loads verb implementations/mappings and dispatches directives to them. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/docket_manager.gd` | Manages staff task queues, scheduling, runnable checks, and shift execution. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |

@@ -116,6 +116,40 @@ Call `ImpactRouter.reset()` before mounting a different registry in a test.
 There is no production requirement to add a `sink_<name>.gd` for each metric;
 the universal sink is the current core implementation.
 
+## Travel and transport impacts
+
+`TRAVEL` is a user-creatable verb backed by
+`data_modules/core/verbs/travel/verb_definition.json`. Its required
+`destination_district_id` is checked against the actor's current district,
+then `MOVE_ACTOR` asks `SpatialRoutePlanner` for a reachable route. The
+primitive updates the actor location only after planning succeeds and stores
+the route plan in the directive context.
+
+Transport services are authored as `transport_profile.json` leaves under
+`data_modules/core/commodities/services/transport/`. The current live
+profiles are:
+
+| Service | Mode | Era | Fallback tier | Route shape |
+|---|---|---:|---:|---|
+| `SERVICE_BLACK_CAB` | `TAXI` | 1948+ | 1 | walk, taxi, walk |
+| `SERVICE_MINI_CAB` | `TAXI` | 1960+ | 2 | walk, taxi, walk |
+| `SERVICE_BUS_TRANSIT` | `BUS` | 1920+ | 3 | walk, bus, walk |
+| `SERVICE_WALK` | `WALK` | all configured years | 4 | direct |
+
+`transport_modes.json` defines road classes, speeds, access modes, stop
+placement, routing policies, and the fallback hierarchy. Taxi and bus stops
+are generated from junction or edge-midpoint rules rather than authored one
+by one. A service profile selects allowed road classes, speed multiplier,
+headway by district sector, off-peak wait multiplier, base fare, and capacity.
+
+Each service's `travel/` directory contains the metric rules used by the
+planner. `fare_cost.json` contributes `CASH`, `time_consumed.json` contributes
+`OPERATIONAL_TIME`, and `worker_fatigue.json` contributes `WORKER_FATIGUE`.
+Rules are evaluated per distance unit; wait time is added to operational time.
+The aggregate `TRAVEL` impact is
+`data_modules/core/verbs/travel/impacts/travel_route.json`, which identifies
+the route-plan calculation contract for the impact pipeline.
+
 ## Narrative feedback
 
 Dialect JSON profiles provide `id`, `name`, `replacements`, and optional

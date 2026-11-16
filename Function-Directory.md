@@ -172,3 +172,34 @@ The live obligation contract is verified by
 partial collection, multi-day clearing, and commodity settlement. The audit
 contract is verified through `CityAuditor` and the typed audit methods in
 `SocietyQueries`.
+
+## Transport and route planning
+
+### `systems/spatial_route_planner.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `ensure_transit_stops` | `world_state: Dictionary` | `void` | Lazily ensures the generated stop registry exists |
+| `deploy_transit_stops` | `world_state: Dictionary` | `Dictionary` | Loads mode rules, builds the city graph, and places deterministic stops |
+| `plan_route` | `world_state: Dictionary, origin_district_id: String, dest_district_id: String, options: Dictionary = {}` | `Dictionary` | Selects a service, applies era/item/cash gates, and returns a complete route plan |
+| `build_spatial_graph` | `world_state: Dictionary, modes_cfg: Dictionary` | `Dictionary` | Builds district anchors, junctions, road edges, access links, and adjacency |
+
+The route planner's private contract is split into `_build_multileg_plan()`
+for direct or stop-based journeys, `_evaluate_service_leg()` for per-service
+fare/time/fatigue calculation, `_finalize_plan_totals()` for aggregate route
+fields, `_run_astar()` for policy-weighted graph search, and stop/actor
+resolution helpers.
+
+### `systems/action_pipeline/action_primitives.gd`
+
+`execute_move_actor()` validates the actor and destination, calls
+`SpatialRoutePlanner.plan_route()`, stores the returned plan in directive
+context, and changes `current_district_id` only on success. A failed route is
+returned as an explicit failure and does not partially move the actor.
+
+### `systems/commodity_manager.gd`
+
+`load_hierarchical_transports(root_dir_path: String) -> Dictionary` scans
+transport directories for `transport_profile.json` leaves. Transport impact
+folders are read as part of the service profile's `TRAVEL` activations; they
+are not treated as ordinary flat commodity items.

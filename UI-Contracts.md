@@ -114,6 +114,39 @@ The visible dossier headers are authored as localization tokens
 translation is regenerated from that source. Do not replace these tokens with
 hard-coded scene labels.
 
+### Operative dossier and planner controls
+
+Selecting an active crew resident routes to the generated
+`OPERATIVE_DOSSIER` domain. Its prepared payload is:
+
+```gdscript
+{
+    "operative_name": String,
+    "role_title": String,
+    "current_location_name": String,
+    "base_location_name": String,
+    "return_to_base_status": String,
+    "fatigue_display": String,
+    "cash_display": String,
+    "inventory_lines": Array[String],
+    "navigation_links": Array[Dictionary],
+}
+```
+
+The dossier reads the operative's canonical resident record and displays
+current/base districts, the `auto_return_to_base` state, fatigue, cash, and
+positive inventory quantities. A non-crew resident selected from the same
+roster route is sent to the residential docket instead.
+
+The action planner binds `active_operative_display`, `return_to_base_display`,
+and `staged_queue` in addition to its queue payload. `cycle_planner_operative`
+cycles through sorted active crew IDs and the all-operatives view. While an
+operative is selected, `toggle_return_to_base` flips that resident's
+`auto_return_to_base` flag; the command refuses to mutate state while the
+all-operatives view is active. The queue's visible row indices are translated
+back to the shared underlying queue before reorder, remove, or selection
+operations.
+
 ## Sticky order pad and staged directives
 
 `StickyOrderPad` is the composer-facing form boundary. It obtains registered

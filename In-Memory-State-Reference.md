@@ -144,12 +144,23 @@ StaffRecord = {
     "loyalty": float,
     "inventory": Dictionary<String, float>, # Physical stock including "CASH"; no pocket_cash
     "current_district_id": String,
+    "is_crew": bool,
+    "base_district_id": String,          # falls back to operations.home_district_id
+    "auto_return_to_base": bool,
     "daily_operational_limit_hours": float,
     "shift_time_spent": float,
     "intoxication": float,
     "assigned_tasks": Array<Dictionary>,
 }
 ```
+
+Active crew records in `world_state["residents"]` use the same operational
+fields. `base_district_id` identifies the operative's return destination;
+when absent, turn execution uses `world_state["operations"]["home_district_id"]`.
+`auto_return_to_base` defaults to disabled and is toggled by the action planner
+for one selected operative at a time. At the end of a turn cycle,
+`SimController` plans and executes a normal `TRAVEL` directive for each enabled
+operative not already at base.
 
 #### `DistrictRecord`
 

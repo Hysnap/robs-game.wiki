@@ -14,7 +14,7 @@ included when they define a file's implementation contract.
 | --- | --- | --- | --- |
 | `execute_directive` | `world_state: Dictionary, action_directive: Dictionary` | `Dictionary` | Dispatches a directive, routes metric deltas, and applies declarative impacts |
 | `_dispatch_verb_impacts` | `world_state: Dictionary, directive: Dictionary, verb_token: String, actor_id: String, target_node_id: String` | `Dictionary` | Loads verb impact JSON and delegates obligation/intelligence effects |
-| `process_turn_cycle` | `world_state: Dictionary, staged_directives: Array` | `Dictionary` | Executes staged directives, advances time, runs ambient effects, rolls the ledger, and saves a snapshot |
+| `process_turn_cycle` | `world_state: Dictionary, staged_directives: Array` | `Dictionary` | Executes staged directives, performs enabled operative returns to base, advances time, runs ambient effects, rolls the ledger, and saves a snapshot |
 | `_resolve_directive_author` | `world_state: Dictionary, directive: Dictionary` | `String` | Resolves the display name for a directive author |
 
 ### `systems/economy/obligation_ledger.gd`
@@ -149,6 +149,25 @@ return composer-ready dictionaries.
 and `file_card_slip(card_payload: Dictionary, view_host: ViewHost = null) -> void`
 are the public process entry points. UI-specific routing and projection live
 in the disk-scanned handlers under `systems/ui_commands/`.
+
+### `systems/ui_commands/cmd_cycle_planner_operative.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `execute` | `_payload: Dictionary, view_host: ViewHost, _context_refs: Dictionary = {}` | `void` | Cycles the action planner between sorted active operatives and the all-operatives queue view |
+
+### `systems/ui_commands/cmd_toggle_return_to_base.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `execute` | `_payload: Dictionary, view_host: ViewHost, _context_refs: Dictionary = {}` | `void` | Toggles `auto_return_to_base` on the selected canonical crew resident and refreshes planner data |
+
+### `systems/ui_commands/cmd_operative_detail.gd`
+
+`execute(payload: Dictionary, view_host: ViewHost, _context_refs: Dictionary = {})`
+routes active crew residents to the `OPERATIVE_DOSSIER` projection with
+operational status and inventory; non-crew residents route to their home
+residential docket.
 
 ### `systems/multilayer_info_loop/intel_manager.gd`
 

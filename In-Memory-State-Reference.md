@@ -41,6 +41,30 @@ Use the following notation:
 | Impact sink registry | `ImpactRouter.autoload_sinks()` | `register_sink()` and `reset()` | Not persisted; rebuilt from impact profiles |
 | District archetype cache | `CitySpatialAdapter.load_archetypes()` | `load_archetypes()` and process reset | Not persisted; rebuilt from the manifest |
 
+## Society database ownership
+
+`DBManager.initialize_database()` obtains schema directories from the active
+scenario manifest: `db_schema` is required and `extra_schema_dir` is optional.
+Every `.sql` file is collected recursively, sorted by numeric tier prefix, and
+executed in a deterministic order. This means the database schema is source
+configuration, not a copied monolith embedded in `DBManager`.
+
+The society database owns:
+
+* `world_metadata` and `system_labels`
+* borough, district, organization, and establishment records
+* households and residents
+* OCEAN personality values on residents
+* livelihood contracts and social relationships
+* events, obligations, clearing settlements, and mail
+* census and entity overview views
+
+Runtime society truth must not be duplicated into `world_state` as a competing
+authoritative copy. `world_state["districts"]`, `["residents"]`, and
+`["establishments"]` may hold prepared/runtime projections or active-crew
+convenience records, but generated society identity and census data remain in
+SQLite and should be queried through `SocietyQueries` or the owning system.
+
 ## Canonical `world_state` specification
 
 The following is the baseline shape created by

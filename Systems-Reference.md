@@ -43,6 +43,12 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/society/parcel_civic_planner.gd` | Plans civic parcel allocation and district-level population cadence. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/premises_workplace_builder.gd` | Builds premises, housing, workplace slots, tenancies, and establishment indexes. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/citizen_demographics_hydrator.gd` | Generates household, demographic, education, employment, and culture assignments. | Generation: build spatial data, society records, relationships, and starting crew. |
+| `systems/society/household_composition_generator.gd` | Generates head/spouse/child/peer compositions and config-driven education/name selections. | Generation: compose households and residents. |
+| `systems/society/unified_anchor_allocator.gd` | Matches residents to jobs, schools/enclaves, churches, pubs, and gravity establishments. | Generation: bind citizens to spatial and institutional anchors. |
+| `systems/society/citizen_personality_hydrator.gd` | Generates OCEAN traits and role affinity multipliers from district, education, and inheritance rules. | Generation: add personality and job-fit data to residents. |
+| `systems/society/family_tree_weaver.gd` | Writes nuclear and spatially bounded extended-family relationship edges. | Generation: weave kinship relationships. |
+| `systems/society/spatial_radius_index.gd` | Provides partitioned in-memory radius queries for family and spatial generation. | Generation: accelerate bounded spatial matching. |
+| `systems/society/society_generation_auditor.gd` | Reports tied-housing and education/job allocation generation diagnostics. | Verification: diagnose generation imbalances. |
 | `systems/society/borough_clusterer.gd` | Clusters districts into borough-level spatial groupings. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/dunbar_graph_weaver.gd` | Builds social, kinship, workplace, faith, and cultural graph ties. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/crew_scout_bootstrapper.gd` | Finds and binds starting crew through configured selection strategies. | Generation: build spatial data, society records, relationships, and starting crew. |
@@ -161,7 +167,7 @@ Owns SQLite lifecycle, society schema, labels, metadata, and query execution.
 | --- | --- | --- | --- |
 | `initialize_database` (L15) | `reset_existing: bool = false, custom_path: String = ""` | `bool` | Initializes connection and builds the relational society schema |
 | `_drop_society_schema` (L71) | `none` | `void` | Drops existing tables if resetting a seed |
-| `_create_society_schema` (L95) | `none` | `void` | Builds the Living Society & Dunbar Graph Relational Schema |
+| `_create_society_schema` (L95) | `none` | `void` | Collects, tier-sorts, and executes modular core and scenario-overlay SQL schema files |
 | `populate_core_system_labels` (L708) | `custom_labels_path: String = ""` | `void` | 1. Populates core engine labels from external localized JSON dictionary |
 | `harvest_scenario_taxonomies` (L746) | `none` | `void` | 2. Ingests scenario-specific taxonomies extracted by TaxonomyHarvester |
 | `_append_label_sql` (L765) | `out_array: Array[String], domain: String, code: String, title: String` | `void` | Implements `_append_label_sql` within this file's responsibility. |

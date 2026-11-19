@@ -25,6 +25,7 @@ godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 | Container capacity or decay | `test_container_decay_pipeline.gd` |
 | Manifest or society module | `test_manifest_loader.gd`, then `test_full_system_audit.gd` |
 | City generation, society, crew, or job allocation | `test_society_factory.gd`, `test_social_network.gd`, `test_crew_scout_bootstrapper.gd`, `test_job_slots_allocation.gd` |
+| Modular society schema or census/overview views | Run `test_social_network.gd`, then `test_full_system_audit.gd`; verify the configured core and overlay SQL directories and view definitions |
 | Verb pipeline, travel, investigation, scouting, or feedback | `test_action_primitives_pipeline.gd`, `test_verb_router_declarative.gd`, the affected `test_live_*_verb_definition.gd`, then `test_verbs_feedback_integration.gd` |
 | Obligations, calendar events, settlement rails, or instruments | `test_live_obligation_verbs.gd`, `test_live_spatial_logistics_verbs.gd`, `test_obligation_ui_pipeline.gd`, and `test_calendar_sync.gd` |
 | Target scopes or pluggable target resolvers | `test_directive_composer.gd`, `test_obligation_ui_pipeline.gd`, and the affected live verb test |

@@ -1,11 +1,21 @@
 # Society and Scenarios
 
+**Last verified:** 19 November 2026 against the current society-generation,
+SQLite-schema, and scenario-manifest implementation.
+
 The active scenario is selected by
 `data_modules/core/business_rules.cfg`. Its `[society] manifest_path` points
 to `data_modules/core/spatial/society/society_manifest_1980s_midlands.json`.
 That manifest currently selects the 1980s West Midlands scenario and registers
 the `startpoint` from `data_modules/crime/`, plus core spatial, demographic,
-label, job, and city-configuration modules.
+label, job, personality, schema, and city-configuration modules.
+
+The manifest's `db_schema` entry is a directory, not a monolithic SQL file.
+`DBManager` collects all `.sql` files from the core and optional
+`extra_schema_dir`, sorts them by numeric tier prefix, and executes them in
+order. Production society definitions therefore belong in the appropriate
+`data_modules/core/schema/` tier; scenario overlays may add SQL in a registered
+extra schema directory.
 
 ## Manifest workflow
 
@@ -17,6 +27,63 @@ label, job, and city-configuration modules.
 The loader fails for missing files, malformed JSON, a missing `modules` object,
 or an unregistered module key. `TaxonomyHarvester` normalizes manifest content;
 the society builders persist generated records through `DBManager`.
+
+## Society generation pipeline
+
+`SocialNetworkGenerator.generate_city_society()` is the generation facade. It
+skips work when the active seed is already populated unless
+`force_regenerate=true`. A regeneration resets and rebuilds the configured
+SQLite database, using deterministic randomness derived from the seed.
+
+The current passes are:
+
+1. Precalculate land-parcel density and initial vacancy.
+2. Realign dedicated civic parcels.
+3. Build premises, establishments, workplaces, housing, and initial
+   establishment capacity.
+4. Cluster districts into boroughs.
+5. Hydrate households and residents, assign names, demographics, education,
+   employment, church/pub anchors, and OCEAN personality traits.
+6. Weave relationship graph edges and kinship-family structures.
+7. Run post-generation job and city-health audits.
+
+The modular society builders are responsible for their own output:
+
+| Builder | Responsibility |
+|---|---|
+| `premises_workplace_builder.gd` | Premises, housing, establishment, workplace slot, and tied-housing records |
+| `household_composition_generator.gd` | Household archetypes, age/sex composition, education, and name selection |
+| `unified_anchor_allocator.gd` | Job, school/enclave, church, pub, and gravity-establishment matching |
+| `citizen_personality_hydrator.gd` | OCEAN trait rolls, spouse convergence, child inheritance, and job affinity |
+| `family_tree_weaver.gd` | Nuclear, sibling, and spatially bounded extended-family relationship edges |
+| `spatial_radius_index.gd` | Partitioned 2D spatial buckets for radius-cluster queries |
+| `society_generation_auditor.gd` | Tied-housing and education/job allocation diagnostics |
+
+The family weaver reads `[spatial_influence] kinship_clan_radius_m` from
+`business_rules.cfg` and uses the configured distance mode. Its default is
+1,500 metres. Spatial-radius clustering is a generation optimisation and does
+not replace stored relationship or establishment truth in SQLite.
+
+## SQLite society model
+
+SQLite is authoritative for generated society records and temporal/demographic
+metadata. The modular schema is grouped by tier:
+
+| Tier | Area |
+|---|---|
+| `01` | World metadata, system labels, and ad-hoc measures |
+| `11` | Boroughs, districts, organizations, and establishments |
+| `21` | Households and residents, including OCEAN traits |
+| `31` | Livelihood contracts and social relationships |
+| `41` | Events, obligations, clearing, and mail |
+| `101` | District and borough census views |
+| `111` | Resident, household, establishment, workplace, and relationship overview views |
+| `201` | Population and query indexes |
+
+The active scenario may contribute extra SQL tier files after the core schema
+is collected. Reset/drop operations remove views before tables and must preserve
+foreign-key safety. Runtime code should use `SocietyQueries` and `DBManager`
+query helpers rather than embedding ad-hoc society reads in scenes.
 
 ## Optional variants
 

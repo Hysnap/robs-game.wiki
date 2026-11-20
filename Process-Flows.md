@@ -54,6 +54,9 @@ sequenceDiagram
     Gen->>Adapter: resolve_verified_home_district()
     Adapter-->>State: home district
     Gen->>Crew: scout_and_bind_starting_crew()
+    Crew->>Queries: resolve crew contacts and establishment anchors
+    Crew->>Intel: seed personal knowledge and share to crew organization
+    Intel->>State: persist knowledge_pools and crew affiliations
     Crew->>DB: bind operative contracts
     Gen->>Save: save_game(slot, city layout)
     Save-->>UI: completed or failed
@@ -104,6 +107,11 @@ flowchart TD
 as independent per-building probabilities when creating unit allocations.
 `PremisesWorkplaceBuilder` then expands authored staffing rosters into job
 slots; `CitizenDemographicsHydrator` assigns residents and contracts.
+
+`FamilyTreeWeaver` applies the configured `[spatial_influence]`
+`kinship_clan_radius_m` through `SpatialRadiusIndex` when matching extended
+family members. This keeps surname/ethnicity matching spatially bounded while
+writing the resulting relationship edges to SQLite.
 
 ## Directive execution and impacts
 
@@ -335,6 +343,14 @@ sequenceDiagram
     Intel-->>Filter: effective score and exposed fields
     Filter-->>View: masked/projected record
 ```
+
+Starting-crew knowledge is initialized before the first save. Each operative
+receives home-district, personal-anchor, direct-contact, and local-venue
+knowledge. `IntelManager.share_actor_intel_with_org()` expands configured
+share scopes and applies the selected disclosure tier (share ratio and score
+cap) before writing organization knowledge. Public civic landmarks,
+city-centre venues, and commercial establishments within the configured HQ
+radius are seeded directly for the crew organization.
 
 ## Persistence and audit flow
 

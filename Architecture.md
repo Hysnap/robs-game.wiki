@@ -58,6 +58,11 @@ flowchart TD
     Writer --> DataModules[data_modules/]
     Intel[IntelManager] --> Impact
     Intel --> Knowledge[knowledge_pools]
+    Crew --> Intel
+    Crew --> CrewQueries[SocietyQueries]
+    CrewQueries --> DB
+    Family[FamilyTreeWeaver] --> Radius[SpatialRadiusIndex]
+    Radius --> Rules
 
     Manifest[ScenarioManifestManager] --> Rules[data_modules/core/business_rules.cfg]
     Manifest --> Scenario[data_modules/core/spatial/society/society_manifest_1980s_midlands.json]
@@ -194,6 +199,17 @@ registered catalogs and writes WIP or live source data; it does not replace
 runtime loaders or permit drafts into the live composer. `IntelManager`
 maintains compartmentalized observer-to-target scores and exposure thresholds;
 `DistrictPerceptionFilter` remains the mandatory final boundary before views.
+
+During generation, `CrewScoutBootstrapper` hydrates the active crew, records
+the crew organization and headquarters establishment in `world_state["operations"]`,
+and seeds each operative's personal knowledge. It then shares known targets
+upward into the crew organization using the disclosure tiers in
+`intel_exposure_rules.json`; public landmarks and headquarters-radius
+commercial venues are seeded directly into the organization pool.
+
+`FamilyTreeWeaver` uses `SpatialRadiusIndex` to restrict extended-family
+matching to the configured kinship radius in `business_rules.cfg`. The index
+is an in-memory generation aid; SQLite relationship rows remain authoritative.
 
 ## Catalog and scenario loading
 

@@ -35,6 +35,20 @@ and filters fail explicitly when required rules are missing or malformed.
 Scores are compartmentalized by observer scope/id and target scope/id. They
 must not be treated as global knowledge.
 
+During starting-crew bootstrap, `CrewScoutBootstrapper` seeds personal
+knowledge for the home district, personal anchors, direct contacts, and local
+establishments. `IntelManager.share_actor_intel_with_org()` can then expand a
+scope through `SocietyQueries` and transfer only knowledge the actor already
+knows. The organization pool also receives configured public-directory and
+HQ-radius seeds.
+
+Disclosure is controlled by `disclosure_tiers` in
+`intel_exposure_rules.json`. The slider is clamped to 0–1 and resolves to a
+share ratio, maximum score cap, and localization token. The default starting
+crew level is `0.8`; the configured tiers cap shared scores at 25, 55, 79, or
+100 depending on the selected level. `SELF` aliases to the actor's resident
+scope, while `ALL` enumerates the actor's existing pool entries.
+
 ## Exposure and projection
 
 Each target scope defines threshold brackets. At a score below
@@ -62,3 +76,5 @@ To add a scope or field:
   `IntelManager`/perception services.
 * Treat thresholds as inclusive (`score >= min_score`) and test boundary
   values explicitly.
+* Keep organization sharing separate from direct personal knowledge; sharing
+  must never create a score above the actor's known score or disclosure cap.

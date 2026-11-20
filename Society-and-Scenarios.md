@@ -1,6 +1,6 @@
 # Society and Scenarios
 
-**Last verified:** 19 November 2026 against the current society-generation,
+**Last verified:** 20 November 2026 against the current society-generation,
 SQLite-schema, and scenario-manifest implementation.
 
 The active scenario is selected by
@@ -45,7 +45,9 @@ The current passes are:
 5. Hydrate households and residents, assign names, demographics, education,
    employment, church/pub anchors, and OCEAN personality traits.
 6. Weave relationship graph edges and kinship-family structures.
-7. Run post-generation job and city-health audits.
+7. Scout and bind starting crew, anchor their contracts and starting inventory,
+   and seed personal/organization intelligence.
+8. Run post-generation job and city-health audits.
 
 The modular society builders are responsible for their own output:
 

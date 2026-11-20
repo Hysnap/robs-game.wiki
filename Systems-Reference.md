@@ -46,12 +46,12 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/society/household_composition_generator.gd` | Generates head/spouse/child/peer compositions and config-driven education/name selections. | Generation: compose households and residents. |
 | `systems/society/unified_anchor_allocator.gd` | Matches residents to jobs, schools/enclaves, churches, pubs, and gravity establishments. | Generation: bind citizens to spatial and institutional anchors. |
 | `systems/society/citizen_personality_hydrator.gd` | Generates OCEAN traits and role affinity multipliers from district, education, and inheritance rules. | Generation: add personality and job-fit data to residents. |
-| `systems/society/family_tree_weaver.gd` | Writes nuclear and spatially bounded extended-family relationship edges. | Generation: weave kinship relationships. |
-| `systems/society/spatial_radius_index.gd` | Provides partitioned in-memory radius queries for family and spatial generation. | Generation: accelerate bounded spatial matching. |
+| `systems/society/family_tree_weaver.gd` | Writes nuclear and spatially bounded extended-family relationship edges using the configured radius horizon. | Generation: weave kinship relationships. |
+| `systems/society/spatial_radius_index.gd` | Provides partitioned in-memory radius queries for family and spatial generation; it is not authoritative persistence. | Generation: accelerate bounded spatial matching. |
 | `systems/society/society_generation_auditor.gd` | Reports tied-housing and education/job allocation generation diagnostics. | Verification: diagnose generation imbalances. |
 | `systems/society/borough_clusterer.gd` | Clusters districts into borough-level spatial groupings. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/dunbar_graph_weaver.gd` | Builds social, kinship, workplace, faith, and cultural graph ties. | Generation: build spatial data, society records, relationships, and starting crew. |
-| `systems/society/crew_scout_bootstrapper.gd` | Finds and binds starting crew through configured selection strategies. | Generation: build spatial data, society records, relationships, and starting crew. |
+| `systems/society/crew_scout_bootstrapper.gd` | Finds and binds starting crew, anchors contracts and inventory, and seeds personal and organization intelligence through configured disclosure and spatial-influence rules. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/crew_selection/crew_selection_strategy.gd` | Base strategy contract for selecting crew candidates. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/crew_selection/strategy_affinity_triad.gd` | Selects crew using affinity-triad relationships. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/crew_selection/strategy_household_pair_district.gd` | Selects a household pair within a district. | Generation: build spatial data, society records, relationships, and starting crew. |
@@ -100,14 +100,14 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/dev_authoring/dev_authoring_controller.gd` | Coordinates workbench catalogs, definition loading, validation, and persistence requests. | Verification: author and validate source data before runtime use. |
 | `systems/dev_authoring/dev_authoring_validator.gd` | Enforces domain schemas, registered whitelists, draft/live gates, and branch safety. | Verification: reject invalid or incomplete authored definitions. |
 | `systems/dev_authoring/dev_authoring_writer.gd` | Writes commodity, recipe, and macro-verb source files with explicit I/O errors. | Verification: persist WIP drafts or publishable live definitions. |
-| `systems/multilayer_info_loop/intel_manager.gd` | Applies saturating observer-to-target scores, clearance inheritance, exposure thresholds, projection, and fuzz attenuation. | Turn/feedback: update knowledge and prepare information available to the player. |
+| `systems/multilayer_info_loop/intel_manager.gd` | Applies saturating observer-to-target scores, clearance inheritance, disclosure-capped organization sharing, exposure thresholds, projection, and fuzz attenuation. | Turn/feedback: update knowledge and prepare information available to the player. |
 
 ### 7. Spatial demand and runtime society queries
 
 | File | Responsibility | Progress involvement |
 | --- | --- | --- |
 | `systems/spatial_demand_resolver.gd` | Matches residents, services, education, jobs, and anchors using spatial demand rules. | Query/support: answer spatial and society questions used by planning and views. |
-| `systems/society_queries.gd` | Provides runtime reads and crew-contract writes against generated society data. | Query/support: answer spatial and society questions used by planning and views. |
+| `systems/society_queries.gd` | Provides runtime reads, crew-contract writes, intelligence-share target expansion, and radius-based establishment queries against generated society data. | Query/support: answer spatial and society questions used by planning and views. |
 
 ### 8. Auditing and diagnostics
 

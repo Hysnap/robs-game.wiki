@@ -102,7 +102,8 @@ view; `CalendarNavigator` does not query SQLite.
 | Function group | Functions |
 | --- | --- |
 | Dockets and profiles | `get_establishment_docket(estab_id: int, current_sim_day: int = 0, player_context: Dictionary = {}) -> Dictionary`; `get_known_contacts_for_crew(player_context: Dictionary, current_sim_day: int = 29219) -> Array[Dictionary]`; `get_establishment_headcount(estab_id: int) -> int`; `get_resident_profile(resident_id: int, current_sim_day: int = 29219) -> Dictionary` |
-| Generation and contracts | `ensure_household_kinship_edges(household_id: int, sim_start_day: int = 29219) -> void`; `find_kinship_crew_candidates(district_id: String, min_age: int = 18, max_age: int = 26, current_sim_day: int = 29219) -> Array`; `bind_crew_contracts_and_activate(bindings: Array) -> bool` |
+| Generation and contracts | `ensure_household_kinship_edges(household_id: int, sim_start_day: int = 29219) -> void`; `find_kinship_crew_candidates(district_id: String, min_age: int = 18, max_age: int = 26, current_sim_day: int = 29219) -> Array`; `bind_crew_contracts_and_activate(bindings: Array) -> bool`; `get_resident_direct_contacts_and_anchors(resident_id: int) -> Array[Dictionary]` |
+| Intelligence and spatial reads | `resolve_intel_share_targets(share_scope: String, subject_id: String) -> Array[Dictionary]`; `get_district_establishment_ids(district_id: String, include_residential: bool = true) -> Array[int]`; `get_commercial_establishments_within_radius(world_state: Dictionary, district_id: String, radius_m: float) -> Array[Dictionary]` |
 | District reads | `get_district_census(district_id: String) -> Dictionary`; `get_district_establishments(district_id: String) -> Array` |
 | Audit reads | `get_audit_entity_counts(db = DBManager) -> Array`; `get_audit_district_distribution(db = DBManager) -> Array`; `get_audit_borough_distribution(db = DBManager) -> Array`; `get_audit_establishment_categories(db = DBManager) -> Array`; `get_audit_employment_classes(db = DBManager) -> Array`; `get_audit_social_degree(db = DBManager) -> Array`; `get_audit_integrity_checks(db = DBManager) -> Array`; `get_audit_district_capacity(db = DBManager) -> Array`; `get_audit_labor_vacancies(db = DBManager) -> Array`; `get_audit_labor_by_sector(db = DBManager) -> Array` |
 
@@ -175,7 +176,9 @@ residential docket.
 `get_role_clearance(role_code: String, clearance_field: String = "intel_clearance", fallback: float = 0.35) -> float`,
 `get_direct_score(...) -> float`, `get_effective_score(...) -> float`,
 `get_collective_score(...) -> float`, `apply_effort_impulse(...) -> float`,
-`transfer_intel(...) -> float`, `process_verb_impact(world_state: Dictionary, impact_params: Dictionary, cfg: Dictionary) -> Dictionary`,
+`transfer_intel(...) -> float`, `resolve_disclosure_tier(disclosure_level: float, rules_module: String = DEFAULT_RULES_MODULE) -> Dictionary`,
+`share_actor_intel_with_org(world_state: Dictionary, actor_id: String, org_id: String, share_scope: String, subject_id: String = "", disclosure_level: float = -1.0, context: Dictionary = {}, rules_module: String = DEFAULT_RULES_MODULE, metric_id: String = DEFAULT_METRIC_ID) -> Dictionary`,
+`process_verb_impact(world_state: Dictionary, impact_params: Dictionary, cfg: Dictionary) -> Dictionary`,
 `is_entity_known(score: float, target_scope: String, rules_module: String = DEFAULT_RULES_MODULE) -> bool`,
 `get_exposed_fields(score: float, target_scope: String, rules_module: String = DEFAULT_RULES_MODULE) -> Array[String]`,
 `is_field_exposed(score: float, target_scope: String, field_name: String, rules_module: String = DEFAULT_RULES_MODULE) -> bool`,

@@ -11,6 +11,7 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Systems-Reference]] - system files, function contracts, mechanic groups, and game-progress involvement
 * [[Function-Directory]] - current functions, parameters, and process ownership by file
 * [[In-Memory-State-Reference]] - canonical world state, runtime caches, schemas, and persistence boundaries
+* [[Database-Schema]] - complete SQLite society database tables, views, indexes, and relationships
 * [[Testing-and-Verification]] - focused headless tests and completion checks
 * [[Tools-and-Tests-Reference]] - tool pipelines, test dependencies, inputs, outputs, and expected failures
 * [[Creating-New-UI-Elements]] - step-by-step UI authoring and verification

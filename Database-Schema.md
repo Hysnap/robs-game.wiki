@@ -1,0 +1,431 @@
+# Database Schema
+
+The society database is SQLite and is owned by `DBManager`. The schema is
+assembled from the active scenario manifest's `db_schema` directory and the
+optional `extra_schema_dir` directory. Every `.sql` file is discovered
+recursively and executed in ascending numeric filename tier order. The SQL
+files are the authoritative implementation; this page documents their
+current contract.
+
+The database is configured with foreign-key enforcement enabled. `valid_from`
+and `valid_to` are simulation-day offsets unless otherwise noted. A `NULL`
+`valid_to` means that the record is current. Boolean values are stored as
+SQLite integers (`0` or `1`).
+
+## Schema build order
+
+| Tier | Source | Contents |
+| --- | --- | --- |
+| 01 | `data_modules/core/schema/01_core_metadata_and_labels.sql` | Metadata, labels, and sparse measures |
+| 11 | `data_modules/core/schema/11_spatial_and_establishments.sql` | Boroughs, districts, organizations, and establishments |
+| 21 | `data_modules/core/schema/21_households_and_residents.sql` | Households and residents |
+| 31 | `data_modules/core/schema/31_workplaces_and_relationships.sql` | Jobs, relationships, contracts, and memberships |
+| 41 | `data_modules/core/schema/41_events_obligations_and_mail.sql` | Events, obligations, settlements, and mail |
+| 101 | `data_modules/core/schema/101_census_views.sql` | Census views |
+| 111 | `data_modules/core/schema/111_entity_overview_views.sql` | Entity overview views |
+| 201 | `data_modules/core/schema/201_performance_indexes.sql` | Lookup and query indexes |
+
+`DBManager.initialize_database(true, ...)` drops existing views and tables,
+then rebuilds this sequence. Core labels are loaded from the scenario's
+`db_labels` module and scenario taxonomies are harvested into
+`system_labels` after DDL execution. Temporal values such as
+`current_sim_day` and `epoch_date` are stored in `world_metadata`.
+
+## Entity relationship summary
+
+```text
+boroughs 1 --- * districts 1 --- * establishments
+                                      |
+                                      + --- * households 1 --- * residents
+                                      |                         |
+                                      |                         + --- * social_relationships
+                                      |                         + --- * livelihood_contracts
+                                      |                         + --- * organization_members
+                                      |                         + --- * workplace_job_slots (active worker)
+                                      |
+                                      + --- * workplace_job_slots
+                                      + --- * postal_mail (destination)
+
+organizations 1 --- * establishments (owner)
+organizations 1 --- * livelihood_contracts (employer)
+organizations 1 --- * organization_members
+
+calendar_events 1 --- * obligations 1 --- * pending_settlements
+obligations 1 --- * postal_mail
+pending_settlements 1 --- * postal_mail
+
+system_labels 1 --- * label-backed columns
+adhoc_measure_definitions 1 --- * entity_adhoc_measures
+```
+
+## Tables
+
+### Metadata and labels
+
+#### `world_metadata`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `key` | TEXT | Primary key |
+| `value` | TEXT | NOT NULL |
+
+Stores seed, calendar, epoch, demographic-threshold, and other engine metadata
+as string key/value pairs.
+
+#### `system_labels`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `label_id` | INTEGER | Primary key, autoincrement |
+| `domain` | TEXT | NOT NULL |
+| `code` | TEXT | NOT NULL |
+| `title` | TEXT | NOT NULL |
+| `description` | TEXT | NOT NULL, default `''` |
+
+`(domain, code)` is unique. Label IDs are referenced by demographic,
+relationship, establishment, employment, and change-reason columns.
+
+#### `adhoc_measure_definitions`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `measure_id` | INTEGER | Primary key, autoincrement |
+| `domain` | TEXT | NOT NULL |
+| `code` | TEXT | NOT NULL, unique |
+| `title` | TEXT | NOT NULL |
+| `data_type` | TEXT | NOT NULL, default `'FLOAT'` |
+
+#### `entity_adhoc_measures`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `entity_type` | TEXT | NOT NULL; part of primary key |
+| `entity_id` | TEXT | NOT NULL; part of primary key |
+| `measure_id` | INTEGER | NOT NULL; FK to `adhoc_measure_definitions.measure_id` |
+| `num_value` | REAL | Default `0.0` |
+| `text_value` | TEXT | Default `''` |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+
+The composite primary key is `(entity_type, entity_id, measure_id)`.
+
+### Spatial and civic entities
+
+#### `boroughs`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `borough_id` | TEXT | Primary key |
+| `display_name` | TEXT | NOT NULL |
+| `controlling_party_id` | INTEGER | Nullable |
+| `police_division_code` | TEXT | Nullable |
+| `base_council_tax_rate` | REAL | Nullable |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | NOT NULL; label reference |
+
+#### `districts`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `district_id` | TEXT | Primary key |
+| `borough_id` | TEXT | Nullable; references `boroughs.borough_id` logically |
+| `display_name` | TEXT | Nullable |
+| `district_type` | TEXT | NOT NULL |
+| `grid_x` / `grid_z` | INTEGER | NOT NULL |
+| `grid_width` / `grid_height` | INTEGER | Default `1` |
+| `target_building_count` | INTEGER | Default `0` |
+| `expected_pop_min` / `expected_pop_max` | INTEGER | Default `0` |
+| `base_unemployment_rate` | REAL | Default `0.0` |
+| `base_disposable_income` | REAL | Default `0.0` |
+| `base_zone_health` | REAL | Default `50.0` |
+| `base_police_heat` | REAL | Default `0.20` |
+| `is_home_turf` | INTEGER | Default `0` |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | NOT NULL; label reference |
+
+#### `organizations`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `org_id` | TEXT | Primary key |
+| `display_name` | TEXT | NOT NULL |
+| `org_type` | TEXT | NOT NULL |
+| `legal_status` | TEXT | NOT NULL, default `'FORMAL'` |
+| `institution_rail_class` | TEXT | NOT NULL, default `'STANDARD'` |
+| `hq_establishment_id` | INTEGER | Nullable |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | Nullable; label reference |
+
+#### `establishments`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `establishment_id` | INTEGER | Primary key, autoincrement |
+| `district_id` | TEXT | NOT NULL; FK to `districts.district_id` |
+| `building_index` | INTEGER | Default `0` |
+| `unit_door_number` | TEXT | Nullable |
+| `owner_org_id` | TEXT | Nullable; FK to `organizations.org_id`, set NULL on delete |
+| `name` | TEXT | NOT NULL |
+| `category_id` | INTEGER | NOT NULL; label reference |
+| `capacity` | INTEGER | NOT NULL |
+| `is_vacant` | INTEGER | Default `0` |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | Nullable; label reference |
+
+### Households and residents
+
+#### `households`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `household_id` | INTEGER | Primary key, autoincrement |
+| `establishment_id` | INTEGER | NOT NULL; FK to `establishments.establishment_id` |
+| `head_resident_id` | INTEGER | Nullable; resident reference |
+| `residence_type_id` | INTEGER | NOT NULL; label reference |
+| `wealth_bracket_id` | INTEGER | NOT NULL, default `1`; label reference |
+| `ethnicity_id` | INTEGER | NOT NULL; label reference |
+| `religion_id` | INTEGER | NOT NULL; label reference |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | Nullable; label reference |
+
+#### `residents`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `resident_id` | INTEGER | Primary key, autoincrement |
+| `household_id` | INTEGER | NOT NULL; FK to `households.household_id` |
+| `first_name` | TEXT | NOT NULL |
+| `birth_surname` / `current_surname` | TEXT | NOT NULL |
+| `dob` / `dod` | INTEGER | `dob` NOT NULL; `dod` nullable |
+| `death_reason_id` | INTEGER | Nullable; label reference |
+| `gender_id` | INTEGER | NOT NULL; label reference |
+| `education_level_id` | INTEGER | NOT NULL; label reference |
+| `ethnicity_id` / `religion_id` | INTEGER | NOT NULL; label references |
+| `church_id` | INTEGER | Nullable; establishment reference, set NULL on delete |
+| `local_pub_id` | INTEGER | Nullable; establishment reference, set NULL on delete |
+| `openness` / `conscientiousness` | REAL | NOT NULL, default `0.5` |
+| `extraversion` / `agreeableness` / `neuroticism` | REAL | NOT NULL, default `0.5` |
+| `is_active_agent` | INTEGER | Default `0` |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | Nullable; label reference |
+
+### Work, relationships, and organizations
+
+#### `workplace_job_slots`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `slot_id` | INTEGER | Primary key, autoincrement |
+| `establishment_id` | INTEGER | NOT NULL; FK, cascade delete |
+| `sector_category_id` | INTEGER | Nullable; label reference |
+| `role_title_id` | INTEGER | NOT NULL; label reference |
+| `contract_class_id` | INTEGER | Nullable; label reference |
+| `min_education_level_id` | INTEGER | NOT NULL; label reference |
+| `contract_type_id` | INTEGER | Nullable; label reference |
+| `schedule_window_id` | INTEGER | NOT NULL; label reference |
+| `weekly_hours` | REAL | NOT NULL, default `37.5` |
+| `hourly_rate` | REAL | NOT NULL, default `3.50` |
+| `is_field_worker` / `is_filled` | INTEGER | NOT NULL, default `0` |
+| `active_resident_id` | INTEGER | Nullable; FK to residents, set NULL on delete |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | NOT NULL; label reference |
+
+#### `social_relationships`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `relationship_id` | INTEGER | Primary key, autoincrement |
+| `from_resident_id` / `to_resident_id` | INTEGER | NOT NULL; resident FKs, cascade delete |
+| `relationship_type_id` | INTEGER | NOT NULL; label reference |
+| `context_establishment_id` | INTEGER | Nullable; establishment reference |
+| `affinity_score` | REAL | Default `0.5` |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | Nullable; label reference |
+
+Unique key: `(from_resident_id, to_resident_id, relationship_type_id,
+context_establishment_id)`.
+
+#### `livelihood_contracts`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `contract_id` | INTEGER | Primary key, autoincrement |
+| `resident_id` | INTEGER | NOT NULL; FK, cascade delete |
+| `employer_org_id` | TEXT | Nullable; organization FK, set NULL on delete |
+| `employer_establishment_id` | INTEGER | Nullable; establishment FK, set NULL on delete |
+| `contract_class_id` / `role_title_id` | INTEGER | NOT NULL; label references |
+| `contract_type_id` / `schedule_window_id` | INTEGER | NOT NULL; label references |
+| `weekly_hours` | REAL | NOT NULL, default `40.0` |
+| `compensation_rate` | REAL | NOT NULL, default `0.0` |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | Nullable; label reference |
+
+#### `organization_members`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `membership_id` | INTEGER | Primary key, autoincrement |
+| `org_id` | TEXT | NOT NULL; FK, cascade delete |
+| `resident_id` | INTEGER | NOT NULL; FK, cascade delete |
+| `role_code` | TEXT | NOT NULL |
+| `authority_mask` | INTEGER | NOT NULL, default `1` |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | Nullable; label reference |
+
+Unique key: `(org_id, resident_id, role_code, valid_from)`.
+
+### Events, finance, and mail
+
+#### `calendar_events`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `event_id` | INTEGER | Primary key, autoincrement |
+| `event_type` / `title_token` | TEXT | NOT NULL |
+| `organizer_scope` / `organizer_id` | TEXT | Nullable |
+| `location_scope` / `location_id` | TEXT | NOT NULL |
+| `start_day` / `end_day` | INTEGER | NOT NULL |
+| `recurrence_days` | INTEGER | NOT NULL, default `0` |
+| `visibility_scope` | TEXT | NOT NULL, default `'PUBLIC'` |
+| `impacts_json` | TEXT | NOT NULL, default `'[]'` |
+| `status` | TEXT | NOT NULL, default `'SCHEDULED'` |
+| `created_day` | INTEGER | NOT NULL |
+
+#### `obligations`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `obligation_id` | INTEGER | Primary key, autoincrement |
+| `debtor_scope` / `debtor_id` | TEXT | NOT NULL |
+| `creditor_scope` / `creditor_id` | TEXT | NOT NULL |
+| `obligation_type` | TEXT | NOT NULL |
+| `linked_event_id` | INTEGER | Nullable; FK to events, set NULL on delete |
+| `balance` / `principal` | REAL | NOT NULL, default `0.0` |
+| `interest_rate` / `periodic_amount` | REAL | NOT NULL, default `0.0` |
+| `recurrence_days` | INTEGER | NOT NULL, default `0` |
+| `next_accrual_day` / `due_day` | INTEGER | NOT NULL, default `-1` |
+| `accepted_rails_json` | TEXT | NOT NULL, default `'[]'` |
+| `status` | TEXT | NOT NULL, default `'ACTIVE'` |
+| `created_day` / `updated_day` | INTEGER | NOT NULL |
+
+#### `pending_settlements`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `settlement_id` | INTEGER | Primary key, autoincrement |
+| `obligation_id` | INTEGER | NOT NULL; FK, cascade delete |
+| `payer_scope` / `payer_id` | TEXT | NOT NULL |
+| `payee_scope` / `payee_id` | TEXT | NOT NULL |
+| `drawer_bank_org_id` | TEXT | Nullable |
+| `rail_code` | TEXT | NOT NULL |
+| `amount` | REAL | NOT NULL |
+| `initiated_day` / `presented_day` / `settles_on_day` | INTEGER | NOT NULL |
+| `status` | TEXT | NOT NULL, default `'PENDING_CLEARANCE'` |
+
+#### `postal_mail`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `mail_id` | INTEGER | Primary key, autoincrement |
+| `sender_scope` / `sender_id` | TEXT | NOT NULL |
+| `recipient_scope` / `recipient_id` | TEXT | NOT NULL |
+| `destination_estab_id` | INTEGER | NOT NULL; FK, cascade delete |
+| `mail_class` / `delivery_round` / `item_type` | TEXT | NOT NULL |
+| `linked_obligation_id` | INTEGER | Nullable; FK, set NULL on delete |
+| `linked_settlement_id` | INTEGER | Nullable; FK, set NULL on delete |
+| `enclosed_cash` / `postage_due` | REAL | NOT NULL, default `0.0` |
+| `subject_token` / `body_token` | TEXT | NOT NULL |
+| `payload_json` | TEXT | NOT NULL, default `'{}'` |
+| `posted_day` / `delivery_day` | INTEGER | NOT NULL |
+| `status` | TEXT | NOT NULL, default `'IN_TRANSIT'` |
+| `opened_day` | INTEGER | Nullable |
+
+## Views
+
+Views are read models. They do not replace the base tables and should not be
+written to directly.
+
+| View | Output |
+| --- | --- |
+| `v_district_census` | District/borough identity, resident and household totals, active/age-cohort counts, housing occupancy, commercial/industrial/civic counts, labor categories, long-term sickness count, and disposable income |
+| `v_borough_census` | Borough identity, district totals, resident/household totals, age cohorts, housing totals, commercial/industrial totals, and labor categories |
+| `v_residents_overview` | Resident identity, home geography, formatted birth/death dates, life status, label titles, social anchors, OCEAN traits, and active-agent flag |
+| `v_households_overview` | Household identity, home geography, residence/wealth labels, head's pub/church anchors, and dominant ethnicity/religion |
+| `v_active_contracts` | Active living residents' employer, role, contract, schedule, compensation, and start date |
+| `v_establishments_overview` | Establishment identity, geography, owner, vacancy, category, capacity, and active contract count |
+| `v_composite_bonds` | Resident pair, shared active relationship count, summed affinity, and relationship-title summary |
+| `v_workplace_jobs` | Job slot, establishment/owner/geography, sector, role, contract, education, schedule, pay, vacancy, and active worker |
+
+The census views derive current-day age from `world_metadata` keys
+`current_sim_day`, `min_working_age`, `pension_age_female`, and
+`pension_age_male`. Entity overview views format dates from `epoch_date`.
+
+## Indexes
+
+The following indexes are created with `IF NOT EXISTS`:
+
+| Index | Key |
+| --- | --- |
+| `idx_labels_lookup` | `system_labels(domain, code)` |
+| `idx_adhoc_entity` | `entity_adhoc_measures(entity_type, entity_id)` |
+| `idx_adhoc_measure` | `entity_adhoc_measures(measure_id)` |
+| `idx_res_living` | `residents(dod)` where `dod IS NULL` |
+| `idx_res_household` | `residents(household_id)` |
+| `idx_res_pub` | `residents(local_pub_id)` |
+| `idx_res_church` | `residents(church_id)` |
+| `idx_res_surname` | `residents(current_surname)` |
+| `idx_hh_head` | `households(head_resident_id)` |
+| `idx_households_estab` | `households(establishment_id)` |
+| `idx_est_district` | `establishments(district_id)` |
+| `idx_est_category` | `establishments(category_id)` |
+| `idx_est_vacant` | `establishments(is_vacant)` where `is_vacant = 1` |
+| `idx_est_owner_org` | `establishments(owner_org_id)` |
+| `idx_dis_borough` | `districts(borough_id)` |
+| `idx_rel_pair` | `social_relationships(from_resident_id, to_resident_id)` |
+| `idx_rel_to` | `social_relationships(to_resident_id)` |
+| `idx_contracts_resident` | `livelihood_contracts(resident_id)` |
+| `idx_contracts_employer_org` | `livelihood_contracts(employer_org_id)` |
+| `idx_contracts_employer_estab` | `livelihood_contracts(employer_establishment_id)` |
+| `idx_org_members_org` | `organization_members(org_id, valid_to)` |
+| `idx_org_members_res` | `organization_members(resident_id, valid_to)` |
+| `idx_calendar_events_window` | `calendar_events(status, start_day, end_day)` |
+| `idx_calendar_events_loc` | `calendar_events(location_scope, location_id)` |
+| `idx_obligations_debtor` | `obligations(debtor_scope, debtor_id, status)` |
+| `idx_obligations_creditor` | `obligations(creditor_scope, creditor_id, status)` |
+| `idx_obligations_due` | `obligations(status, due_day)` |
+| `idx_obligations_accrual` | `obligations(status, next_accrual_day)` |
+| `idx_obligations_event` | `obligations(linked_event_id)` |
+| `idx_settlements_day` | `pending_settlements(status, settles_on_day)` |
+| `idx_settlements_obl` | `pending_settlements(obligation_id, status)` |
+| `idx_postal_delivery` | `postal_mail(delivery_day, status)` |
+| `idx_postal_dest` | `postal_mail(destination_estab_id, status)` |
+| `idx_slots_vacancy` | `workplace_job_slots(is_filled, min_education_level_id)` |
+| `idx_slots_estab` | `workplace_job_slots(establishment_id)` |
+| `idx_slots_cat` | `workplace_job_slots(sector_category_id)` |
+
+## Ownership and usage
+
+`DBManager` owns connection setup, schema execution, metadata, labels, and
+transaction batches. Society-generation systems write the normalized records;
+`SocietyQueries` and the owning systems read them. `world_state` may contain
+prepared projections and active-crew convenience records, but SQLite remains
+the authoritative store for generated society identity and census data.
+
+When adding a table or column:
+
+1. Add the DDL to the appropriate numeric tier under the active schema module.
+2. Add foreign keys and indexes where the relationship is part of the domain
+   contract.
+3. Update this page and any affected query/view documentation.
+4. Add or update a focused headless test that initializes an in-memory
+   database and exercises the new contract.

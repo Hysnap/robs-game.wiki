@@ -70,6 +70,8 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/verb_router.gd` | Loads verb implementations/mappings and dispatches directives to them. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/docket_manager.gd` | Manages staff task queues, scheduling, runnable checks, and shift execution. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/standing_order_processor.gd` | Hydrates due recurring standing orders and resolves manual/standing task conflicts from cadence, shift capacity, and operative traits. | Planning/turn: recurring shift routines and queue composition. |
+| `systems/economy/org_mandate_manager.gd` | Creates and mirrors four-axis mandates, matches operation scope, evaluates intervention authorization, and reconciles ARMS_LENGTH remittance cycles. | Planning/delegation and turn-boundary mandate governance. |
+| `systems/economy/manager_ai_resolver.gd` | Uses resident OCEAN/IQ/agility data plus authored adaptation rules to choose standardization, span of control, reporting, and dyadic collision outcomes. | Managerial AI and mandate reporting. |
 
 ### 4. Turn execution and economic impacts
 
@@ -460,6 +462,8 @@ Manages staff task queues, scheduling, runnable checks, and shift execution.
 | `add_to_backlog` (L19) | `world_state: Dictionary, directive: Dictionary` | `void` | Adds an intention to the general To-Do Backlog |
 | `schedule_to_slot` (L25) | `world_state: Dictionary, task: Dictionary, slot_id: String` | `bool` | Assigns a task from backlog (or directly) into an operational time slot |
 | `execute_scheduled_task` (L34) | `world_state: Dictionary, task: Dictionary` | `Dictionary` | Executes a task at its scheduled time, handling 'planning on margin' (bounces) |
+| `hydrate_standing_orders_for_day` | `world_state: Dictionary, sim_day: int, resident_filter: Variant = null` | `Array[Dictionary]` | Delegates due-recurring hydration to `StandingOrderProcessor` |
+| `resolve_operative_shift_plan` | `world_state: Dictionary, resident_id: Variant, adhoc_tasks: Array, standing_tasks: Array` | `Dictionary` | Delegates planning-fat and OCEAN/cognitive queue resolution |
 | `_penalize_aborted_attempt` (L56) | `world_state: Dictionary, task: Dictionary, reason: String` | `void` | Implements `_penalize_aborted_attempt` within this file's responsibility. |
 | `is_task_runnable` (L63) | `world_state: Dictionary, task: Dictionary, current_time_tick: int` | `Dictionary` | Evaluates whether a task is eligible to run right now |
 | `get_next_executable_task` (L89) | `world_state: Dictionary, task_pool: Array, current_time_tick: int` | `Dictionary` | Resolves the single best task to execute from a candidate pool |

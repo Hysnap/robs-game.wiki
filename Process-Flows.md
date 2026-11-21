@@ -195,6 +195,56 @@ the enterprise home district. A return is skipped when the operative is
 already at base or no base is configured. Automatic returns are recorded as
 ordinary travel resolution events and do not bypass route validation.
 
+### Standing-order hydration and queue conflict
+
+```mermaid
+flowchart TD
+    Save[SaveStandingOrder UI command] --> SQL[(SQLite standing_orders)]
+    Save --> Flag[world_state standing-order resident flag]
+    Turn[SimController day queue] --> Load[StandingOrderProcessor hydrate_for_day]
+    SQL --> Load
+    Load --> Pause[Exact-day pause check]
+    Pause --> Due[Cadence and validity checks]
+    Due --> Steps[Parse steps_json and clone directives]
+    Steps --> Plan[Planning-fat and OCEAN/cognitive resolver]
+    Adhoc[Staged ad-hoc directives] --> Plan
+    Plan --> Queue[Combined or conflict-resolved queue]
+    Queue --> Execute[execute_directive]
+    Rollover[Multi-day horizon rollover] --> Load
+```
+
+Cadence rules are `DAILY`, `WEEKDAYS`, `SPECIFIC_DAYS`, and
+`ON_STOCK_BELOW_THRESHOLD`. A due order contributes one task per step, stamped
+with its standing-order identity. When a resident's ad-hoc and standing hours
+fit the shift limit, both run together. If they do not fit, the resolver can
+manage both, escalate to a boss, favor routine, or prioritize the new ad-hoc
+order and drop standing tasks depending on OCEAN traits, IQ/agility, and
+behavioral tags. `PAUSE_STANDING_ORDERS` stamps one exact simulation day only.
+
+### Mandate and managerial AI cycle
+
+```mermaid
+flowchart TD
+    Create[OrgMandateManager create_mandate] --> State[world_state org_mandates]
+    Create --> SQL[(SQLite org_mandates)]
+    State --> Guard[Direct-intervention guard]
+    Guard --> Auth[Lock/assistance authorization]
+    Auth -->|unauthorized| Friction[loyalty/stress and excuse]
+    Auth -->|authorized| Allow[intervention allowed]
+    State --> Boundary[Week or staggered month close]
+    Boundary --> Collision[Dyadic 4-axis scope collision]
+    Boundary --> Report[OCEAN manager report/escalation]
+    Boundary --> Subsidiary[ARMS_LENGTH macro remittance cycle]
+    Collision --> Memo[collision event and diary memo]
+    Report --> Memo
+    Subsidiary --> Memo
+```
+
+Mandate scope matching covers spatial district, premises/establishment, item
+category, and verb axes. Direct interventions are governed by commitment locks
+and solicited assistance windows. Horizon rollover evaluates pairwise
+collisions, reporting/escalation, and `ARMS_LENGTH` remittance exceptions.
+
 ### Transit and transport route planning
 
 ```mermaid

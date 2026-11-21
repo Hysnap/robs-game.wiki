@@ -49,8 +49,11 @@ boroughs 1 --- * districts 1 --- * establishments
 organizations 1 --- * establishments (owner)
 organizations 1 --- * livelihood_contracts (employer)
 organizations 1 --- * organization_members
+organizations 1 --- * org_mandates
+organizations 1 --- * org_mandates (issuer or target)
 
 residents 1 --- * standing_orders
+residents 1 --- * org_mandates (manager or reporting superior)
 
 calendar_events 1 --- * obligations 1 --- * pending_settlements
 obligations 1 --- * postal_mail
@@ -152,6 +155,8 @@ The composite primary key is `(entity_type, entity_id, measure_id)`.
 | Column | Type | Constraints |
 | --- | --- | --- |
 | `org_id` | TEXT | Primary key |
+| `parent_org_id` | TEXT | Nullable; parent organization, set NULL on delete |
+| `autonomy_mode` | TEXT | NOT NULL, default `DIRECT`; may be `ARMS_LENGTH` |
 | `display_name` | TEXT | NOT NULL |
 | `org_type` | TEXT | NOT NULL |
 | `legal_status` | TEXT | NOT NULL, default `'FORMAL'` |
@@ -330,6 +335,41 @@ The table stores ordered directive-template payloads as JSON rather than a
 separate `standing_order_steps` table. Runtime cadence support is
 `DAILY`, `WEEKDAYS`, `SPECIFIC_DAYS`, and `ON_STOCK_BELOW_THRESHOLD`.
 
+Pause state is not stored as a standing-order row. A one-day pause is stamped
+in `world_state["operations"]["paused_standing_orders_day"][resident_id]`.
+
+#### `org_mandates`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `mandate_id` | INTEGER | Primary key, autoincrement |
+| `org_id` | TEXT | NOT NULL; FK to organizations, cascade delete |
+| `issuer_org_id` | TEXT | Nullable; FK to organizations, set NULL on delete |
+| `target_org_id` | TEXT | Nullable; FK to organizations, cascade delete |
+| `manager_resident_id` | INTEGER | Nullable; FK to residents, cascade delete |
+| `reports_to_resident_id` | INTEGER | Nullable; FK to residents, set NULL on delete |
+| `title` | TEXT | NOT NULL |
+| `mandate_mode` | TEXT | NOT NULL, default `CASHFLOW` |
+| `scope_filter_json` | TEXT | NOT NULL, default `'{}'` |
+| `planning_horizon` | TEXT | NOT NULL, default `WEEK` |
+| `commitment_lock_until_day` | INTEGER | NOT NULL, default `0` |
+| `heat_ceiling` | REAL | NOT NULL, default `0.65` |
+| `target_metric_json` | TEXT | NOT NULL, default `'{}'` |
+| `float_obligation_id` | INTEGER | Nullable |
+| `remittance_obligation_id` | INTEGER | Nullable |
+| `assistance_request_expires_day` | INTEGER | NOT NULL, default `-1` |
+| `is_active` | INTEGER | NOT NULL, default `1` |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | NOT NULL; label reference |
+
+`scope_filter_json` normalizes to four axes: `spatial`, `premises`,
+`commodities`, and `verbs`; `*` is the wildcard on an axis. Planning horizons
+are `DAY`, `WEEK`, `MONTH`, or `QUARTER`. The two obligation-link fields attach
+operating-float and remittance contracts to the mandate when they exist.
+`assistance_request_expires_day` opens a temporary authorized intervention
+window for the affected mandate.
+
 ### Events, finance, and mail
 
 #### `calendar_events`
@@ -444,6 +484,11 @@ The following indexes are created with `IF NOT EXISTS`:
 | `idx_contracts_employer_estab` | `livelihood_contracts(employer_establishment_id)` |
 | `idx_org_members_org` | `organization_members(org_id, valid_to)` |
 | `idx_org_members_res` | `organization_members(resident_id, valid_to)` |
+| `idx_standing_orders_resident` | `standing_orders(assigned_resident_id, is_active, valid_to)` |
+| `idx_standing_orders_org` | `standing_orders(org_id, is_active, valid_to)` |
+| `idx_org_mandates_org` | `org_mandates(org_id, is_active, valid_to)` |
+| `idx_org_mandates_target_org` | `org_mandates(target_org_id, is_active, valid_to)` |
+| `idx_org_mandates_manager` | `org_mandates(manager_resident_id, is_active, valid_to)` |
 | `idx_calendar_events_window` | `calendar_events(status, start_day, end_day)` |
 | `idx_calendar_events_loc` | `calendar_events(location_scope, location_id)` |
 | `idx_obligations_debtor` | `obligations(debtor_scope, debtor_id, status)` |

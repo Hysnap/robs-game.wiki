@@ -64,6 +64,19 @@ co-located where the definition gates `current_district_id`.
 | `COLLECT_OBLIGATION` | `obligation_id`, `counterparty_id`, `amount`, `target_node_id` | `rail_code` | Transfers `CASH` from the debtor and applies a collection against the obligation |
 | `SETTLE_OBLIGATION` | `obligation_id`, `counterparty_id`, `item_id`, `amount`, `target_node_id` | `rail_code` | Transfers the specified item and settles immediately or schedules clearing |
 
+## Standing-order pause verb
+
+`PAUSE_STANDING_ORDERS` is a user-creatable verb with no target or extra
+parameter fields. The pause UI command resolves the selected single operative,
+dispatches the verb for that resident, and stamps
+`operations.paused_standing_orders_day[resident_id]` with the current
+simulation day.
+
+The stamp affects only that exact day; it does not deactivate SQLite
+standing-order rows or change their cadence. Hydration checks the stamp before
+loading due steps, and the pause naturally expires on the following simulation
+day.
+
 `ObligationLedger` is the authoritative ledger service. Its records use
 scoped entities (`RESIDENT:<id>`, `ESTABLISHMENT:<id>`, or `ORG:<id>`),
 principal/balance, interest and recurrence fields, accepted rails, status,

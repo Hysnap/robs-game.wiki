@@ -57,6 +57,7 @@ The society database owns:
 * OCEAN personality values on residents
 * livelihood contracts and social relationships
 * events, obligations, clearing settlements, and mail
+* standing orders and organization mandates
 * census and entity overview views
 
 Runtime society truth must not be duplicated into `world_state` as a competing
@@ -97,7 +98,9 @@ world_state: Dictionary = {
     "active_docket": Dictionary,
     "completed_task_ids": Array[String],
     "memo_backlog": Array[Dictionary],
-    "standing_orders": Array[Dictionary],
+    "standing_orders": Dictionary<String, bool-or-record>,
+    "org_mandates": Dictionary<int, OrgMandateRecord>,
+    "organizations": Dictionary<String, OrganizationRuntimeRecord>,
 }
 ```
 
@@ -107,7 +110,9 @@ world_state: Dictionary = {
 | --- | --- | --- |
 | `world_state["metadata"]` | `Dictionary`: `calendar_year: int`, `calendar_month: int` (scenario baseline), `current_sim_day: int` (canonical monotonic day), `current_week_tick: int`, `current_day_tick: int`, `current_day_of_week: int`, `active_seed: String`, `active_slot_id: String`, `time_horizon: String` (`"day"`, `"shift"`, or `"week"`). Unknown metadata keys are allowed. | Initialized from `startpoint.json` and `[starting_metadata]`; `GameState` overlays `business_rules.cfg`. `SimController` advances the day/week fields and `CityGenerationController` sets `active_seed`. `SaveManager` writes it to JSON and mirrors `current_sim_day` to SQLite `world_metadata`. |
 | `world_state["operations"]` | `Dictionary`: `fatigue: float`, `active_device: String`, `home_district_id: String`, `police_evidence_weight: float`, optional `crew_org_id: String`, `hq_establishment_id: int`, `paused_standing_orders_day: Dictionary`, and operational time/loyalty/intoxication fields. | Initialized from `starting_operations`; `GameState.set_home_district()` writes the home ID, while `CrewScoutBootstrapper` records the active crew organization and headquarters establishment. `StandingOrderProcessor` manages single-day pauses under `paused_standing_orders_day`. |
-| `world_state["standing_orders"]` | `Array<StandingOrderRecord>` containing `standing_order_id`, assigned/issuer resident IDs, optional organization ID, title, cadence rule and parameters, JSON steps, estimated hours, priority, and active state. | Runtime view of due/active recurring work. `StandingOrderProcessor` hydrates canonical steps and resolves shift conflicts; SQLite `standing_orders` remains authoritative. |
+| `world_state["standing_orders"]` | `Dictionary<String, bool-or-record>` used for resident flags and optional fallback records. `standing_order_id`, assigned/issuer resident IDs, organization ID, title, cadence rule and parameters, JSON steps, estimated hours, priority, and active state are the record shape. | SQLite `standing_orders` is authoritative. `StandingOrderProcessor` reads it first, then hydrates due canonical directives. The UI save command stamps a resident flag as an in-memory fast indicator. `paused_standing_orders_day` under `operations` is a separate exact-day pause stamp. |
+| `world_state["org_mandates"]` | `Dictionary<int, OrgMandateRecord>` containing mandate identity, issuing/target organizations, manager/reporting residents, title and mode, normalized 4-axis scope, planning horizon, lock day, heat ceiling, target metrics, linked obligations, assistance expiry, and active state. | Initialized by `OrgMandateManager`; mirrored to SQLite `org_mandates` when the table is open. `SimController` applies intervention guards and evaluates weekly/boundary cycles. |
+| `world_state["organizations"]` | `Dictionary<String, OrganizationRuntimeRecord>` with organization identity plus runtime fields such as `autonomy_mode`, `police_heat`, and `loyalty` when used by mandate evaluation. | SQLite organization records remain authoritative for society identity; runtime mandate and subsidiary values may be held here for turn evaluation and persist with JSON state. |
 | `world_state["debug_rules"]` | `Dictionary<String, Variant>`; active keys include `all_items_in_all_stores: bool`, `infinite_stock: bool`, `infinite_funds: bool`, and `crew_cognition: bool`. | Initialized from the scenario startpoint. `CommodityManager` reads stocking/debug flags. Debug behavior is explicit and should not be used as a production fallback. |
 | `world_state["selected_district_id"]` | `String`; empty until a district is selected. | `GameState.set_selected_district()` updates this and the node-level `selected_district_id` pointer. `CityView`, `OperationsController`, and dossier routing read it. Persisted in JSON. |
 | `world_state["inventory"]` | `Dictionary<String, InventoryEntry>`, normally `InventoryEntry = {"STOCK": float, ...}`. | Starts empty and is populated by catalog/world setup. Action-pipeline helpers, actions, and `UniversalMetricSink` resolve and mutate stock; save/load persists it. |

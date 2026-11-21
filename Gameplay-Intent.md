@@ -147,20 +147,20 @@ _Goal: Allow direct map-based order chaining backed by projected pawn state._
 3. **Planned Route Visualization (`city_view.gd`):**
    - Render queued movement legs and district action markers on the map so chained orders read clearly at a glance.
 
-### Phase 4: 4-Axis Polymorphic Mandates & OCEAN Managerial Engine
+### Implemented: 4-Axis Polymorphic Mandates & OCEAN Managerial Engine
 
 _Goal: Enable strategic delegation, emergent turf dynamics, solicited assistance windows, and anti-micromanagement friction._
 
 1. **Database & Mandate Schema (`db_manager.gd` + `systems/economy/org_mandate_manager.gd`):**
-   - Add `org_mandates` table storing `manager_resident_id`, `parent_org_id`, `scope_filter_json` (`spatial`, `premises`, `commodities`, `verbs`), `mandate_mode`, `heat_ceiling`, `commitment_lag_days`, `assistance_request_expires_day`, and linked `float_obligation_id` / `remittance_obligation_id`.
-   - Implement `MandateScopeMatcher` to evaluate polymorphic 4-axis overlap across districts, establishments, commodities, and verbs.
+   - `org_mandates` stores `org_id`, issuer/target organizations, manager/reporting residents, `scope_filter_json` (`spatial`, `premises`, `commodities`, `verbs`), planning horizon, lock day, heat ceiling, target metrics, assistance expiry, and linked float/remittance obligations.
+   - `OrgMandateManager.normalize_scope_filter()`, `matches_scope()`, and `detect_scope_overlap()` implement the four-axis contract.
 2. **OCEAN Managerial AI, Assistance Requests & Dyadic Collision Resolver (`systems/economy/manager_ai_resolver.gd`):**
-   - Drive standing-order standardization vs. worker autonomy ("Billy" tweaks), mid-horizon tinkering, and reporting cadence directly from the manager's OCEAN vector (`openness`, `conscientiousness`, `extraversion`, `agreeableness`, `neuroticism`).
-   - Evaluate resource/target strain (`OPERATING_FLOAT` sufficiency, crew capacity vs. `REMITTANCE_TARGET`) so under-resourced or over-targeted managers emit formal **Assistance / Intervention Request** slips that temporarily open an authorized intervention window (`assistance_request_expires_day`).
-   - Resolve overlapping `scope_filter` collisions into **Turf Rivalry**, **Peer Co-Operation**, or **Dominant-Submissive Splinter Alliance** based on dyadic `social_relationships` and OCEAN profiles.
+   - Manager adaptation rules in `data_modules/core/economy/manager_adaptation_rules.json` drive rigid SOP versus autonomous delegation, span of control and mid-horizon churn, reporting cadence, and dyadic collision outcomes from OCEAN/IQ/agility.
+   - Reporting may emit routine digests, crisis alerts, or assistance-request tokens and stamp `assistance_request_expires_day`.
+   - Overlapping scopes resolve to rule-authored outcomes; the current rules include **TURF_RIVALRY**, **SPLINTER_ALLIANCE**, **PEER_COOPERATION**, and **FRICTIONAL_OVERLAP**.
 
 3. **Intervention Guard & Consolidated Reporting (`docket_manager.gd` + `memo_generator.gd`):**
-   - Hook direct player overrides on delegated subordinates/venues to check `OrgMandateManager.is_intervention_authorized(mandate, current_day)`:
+   - `SimController._apply_mandate_intervention_guard()` checks direct overrides against `OrgMandateManager.evaluate_intervention_authorization(mandate, current_day, is_arms_length)`:
    - **If authorized (manager requested help):** Apply zero `loyalty`/`stress` penalty and suppress the accountability excuse.
    - **If unauthorized (unsolicited interference):** Apply immediate `loyalty`/`stress` penalties, burn executive bandwidth, and stamp an accountability excuse on the manager's periodic feedback slip.
 

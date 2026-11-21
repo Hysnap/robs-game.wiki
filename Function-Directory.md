@@ -16,6 +16,10 @@ included when they define a file's implementation contract.
 | `_dispatch_verb_impacts` | `world_state: Dictionary, directive: Dictionary, verb_token: String, actor_id: String, target_node_id: String` | `Dictionary` | Loads verb impact JSON and delegates obligation/intelligence effects |
 | `process_turn_cycle` | `world_state: Dictionary, staged_directives: Array` | `Dictionary` | Executes staged directives, performs enabled operative returns to base, advances time, runs ambient effects, rolls the ledger, and saves a snapshot |
 | `_resolve_directive_author` | `world_state: Dictionary, directive: Dictionary` | `String` | Resolves the display name for a directive author |
+| `_build_day_execution_queue` | `world_state: Dictionary, staged_directives: Array, sim_day: int, diary_memos: Array[String]` | `Array[Dictionary]` | Hydrates due standing orders, groups ad-hoc and standing tasks by operative, and resolves the combined queue |
+| `_execute_standing_orders_for_rollover_day` | `world_state: Dictionary, day_tick: int, executed_events: Array, diary_memos: Array[String]` | `void` | Hydrates and executes recurring steps on subsequent days of a multi-day horizon |
+| `_apply_mandate_intervention_guard` | `world_state: Dictionary, directive: Dictionary, verb_token: String` | `void` | Enforces lock-window/assistance rules for direct interventions into delegated mandate scopes |
+| `_evaluate_active_mandates_and_collisions` | `world_state: Dictionary, current_day: int, horizon: String, is_month_close: bool, executed_events: Array, diary_memos: Array[String]` | `void` | Resolves dyadic mandate collisions and manager/ARMS_LENGTH reporting at horizon boundaries |
 
 ### `systems/standing_order_processor.gd`
 
@@ -26,6 +30,28 @@ included when they define a file's implementation contract.
 | `is_order_due_on_day` | `world_state: Dictionary, order: Dictionary, sim_day: int` | `bool` | Evaluates DAILY, WEEKDAYS, SPECIFIC_DAYS, or stock-threshold cadence |
 | `hydrate_for_day` | `world_state: Dictionary, sim_day: int, task_cloner: Callable, resident_filter: Variant = null` | `Array[Dictionary]` | Expands due recurring orders into canonical queued tasks |
 | `resolve_operative_shift_plan` | `world_state: Dictionary, resident_id: Variant, adhoc_tasks: Array, standing_tasks: Array` | `Dictionary` | Combines or resolves shift queues using capacity and OCEAN/cognitive traits |
+
+### `systems/economy/org_mandate_manager.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `create_mandate` | `world_state: Dictionary, params: Dictionary` | `Dictionary` | Creates and mirrors a 4-axis organization mandate |
+| `normalize_scope_filter` | `raw: Dictionary` | `Dictionary` | Normalizes spatial, premises, commodity, and verb axes |
+| `matches_scope` | `scope_filter: Dictionary, context: Dictionary` | `bool` | Tests an operation context against all mandate scope axes |
+| `detect_scope_overlap` | `scope_a: Dictionary, scope_b: Dictionary` | `Array[String]` | Returns overlapping mandate axes |
+| `grant_assistance_window` | `world_state: Dictionary, mandate_id: int, expires_day: int` | `void` | Opens a solicited direct-intervention window |
+| `evaluate_intervention_authorization` | `mandate: Dictionary, current_sim_day: int, is_arms_length_org: bool = false` | `Dictionary` | Resolves authorized, solicited, or unauthorized intervention |
+| `resolve_arms_length_macro_cycle` | `world_state: Dictionary, mandate: Dictionary, current_sim_day: int` | `Dictionary` | Calculates subsidiary skim/heat/remittance outcomes and settlement changes |
+
+### `systems/economy/manager_ai_resolver.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `get_rules` | none | `Dictionary` | Loads the active manager adaptation module |
+| `evaluate_standardization_policy` | `resident: Dictionary, mandate: Dictionary` | `Dictionary` | Produces RIGID_SOP, BALANCED_OVERSIGHT, or AUTONOMOUS_DELEGATION |
+| `evaluate_span_of_control` | `resident: Dictionary, subordinate_count: int` | `Dictionary` | Resolves effective span, overload efficiency, and mid-horizon churn |
+| `evaluate_reporting_and_escalation` | `world_state: Dictionary, resident: Dictionary, mandate: Dictionary, kpis: Dictionary` | `Dictionary` | Chooses report mode and whether assistance is requested |
+| `resolve_dyadic_mandate_collision` | `resident_a: Dictionary, mandate_a: Dictionary, resident_b: Dictionary, mandate_b: Dictionary` | `Dictionary` | Resolves overlapping mandates into a configured collision outcome |
 
 ### `systems/generation_telemetry.gd`
 
@@ -195,6 +221,25 @@ in the disk-scanned handlers under `systems/ui_commands/`.
 routes active crew residents to the `OPERATIVE_DOSSIER` projection with
 operational status and inventory; non-crew residents route to their home
 residential docket.
+
+### `systems/ui_commands/cmd_save_standing_order.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `execute` | `payload: Dictionary, view_host: ViewHost, _context_refs: Dictionary = {}` | `void` | Saves selected staged directives for one numeric resident as a SQLite standing order and stamps the resident flag in `world_state` |
+
+The command defaults to `DAILY` cadence and accepts an authored title,
+cadence rule, operative ID, and selected directives. It removes presentation
+only fields before serializing `steps_json`.
+
+### `systems/ui_commands/cmd_pause_standing_orders.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `execute` | `payload: Dictionary, view_host: ViewHost, _context_refs: Dictionary = {}` | `void` | Dispatches `PAUSE_STANDING_ORDERS` for the selected numeric operative |
+
+The command rejects no selected operative or a non-numeric operative ID and
+reports success/failure through the diary domain.
 
 ### `systems/multilayer_info_loop/intel_manager.gd`
 

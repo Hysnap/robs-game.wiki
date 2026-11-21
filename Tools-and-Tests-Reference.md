@@ -63,6 +63,8 @@ them.
 | `test_staff_cognition_docket.gd` | Runnable staff task selection and shift reporting |
 | `test_family_bible_view.gd` | Family Bible perception payload, generated binding, and snapshot reset |
 | `test_generation_telemetry.gd` | Generation-stage ranges, normalized EMA weights, and persisted telemetry samples |
+| `test_standing_orders_and_billy_issue.gd` | Standing-order cadence, exact-day pause, planning-fat queue resolution, and Billy/managerial escalation outcomes |
+| `test_mandates_and_manager_ai.gd` | Four-axis mandates, OCEAN policy, intervention authorization, dyadic collisions, staggered horizons, and ARMS_LENGTH reconciliation |
 | `test_ui_pipeline_cashbook.gd` | Generated cashbook view contract |
 | `test_ui_pipeline_diary.gd` | Generated diary view contract |
 | `test_ui_pipeline_nav.gd` | Generated navigation view contract |

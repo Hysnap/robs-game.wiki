@@ -175,6 +175,13 @@ all-operatives view is active. The queue's visible row indices are translated
 back to the shared underlying queue before reorder, remove, or selection
 operations.
 
+The action-planner schema also exposes `save_standing_order` and
+`pause_standing_orders`. Save converts the selected directives for the active
+numeric operative into a SQLite `standing_orders` row. Pause dispatches
+`PAUSE_STANDING_ORDERS` for that operative and stamps a one-day exact simulation
+day pause. Both commands require a selected single operative and route feedback
+through the diary/inbox contract.
+
 ## Sticky order pad and staged directives
 
 `StickyOrderPad` is the composer-facing form boundary. It obtains registered

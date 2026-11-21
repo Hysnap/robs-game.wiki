@@ -11,6 +11,7 @@ Choose the narrowest module directory:
 | Metric profile | `data_modules/core/impacts/` | Add `profile.json` for a metric handled by the universal sink |
 | Dialect | `data_modules/core/dialects/` | Add a replacement profile and select it in actor/scenario code |
 | Society module | `data_modules/core/spatial/society/` | Add JSON and register its `res://` path in the active manifest |
+| Manager adaptation rules | `data_modules/core/economy/manager_adaptation_rules.json` | Adjust standardization, span-of-control, reporting, assistance, and dyadic-collision rules |
 | Optional overlay | `data_modules/<variant>/` | Mount explicitly; core tests do not mount variants automatically |
 
 ## Shared conventions

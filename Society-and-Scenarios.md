@@ -1,6 +1,6 @@
 # Society and Scenarios
 
-**Last verified:** 20 November 2026 against the current society-generation,
+**Last verified:** 21 November 2026 against the current society-generation,
 SQLite-schema, and scenario-manifest implementation.
 
 The active scenario is selected by
@@ -60,11 +60,19 @@ The modular society builders are responsible for their own output:
 | `family_tree_weaver.gd` | Nuclear, sibling, and spatially bounded extended-family relationship edges |
 | `spatial_radius_index.gd` | Partitioned 2D spatial buckets for radius-cluster queries |
 | `society_generation_auditor.gd` | Tied-housing and education/job allocation diagnostics |
+| `generation_telemetry.gd` | EMA-calibrated global generation-progress stage ranges and persisted wall-clock samples |
+| `city_demographics_report_model.gd` | Expected-versus-actual demographic, personality, cognitive, behavioral-tag, education, ethnicity, and religion comparison payload |
 
 The family weaver reads `[spatial_influence] kinship_clan_radius_m` from
 `business_rules.cfg` and uses the configured distance mode. Its default is
 1,500 metres. Spatial-radius clustering is a generation optimisation and does
 not replace stored relationship or establishment truth in SQLite.
+
+Resident records now include IQ, mental agility, Machiavellianism, affective
+empathy, and power entitlement. Sparse neurodivergence and clinical profiles
+are stored in `resident_behavioral_tags` with severity and diagnosis state.
+The demographics report compares these generated SQLite values with the active
+authored population and personality rules.
 
 ## SQLite society model
 

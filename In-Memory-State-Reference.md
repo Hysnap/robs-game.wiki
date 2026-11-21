@@ -97,6 +97,7 @@ world_state: Dictionary = {
     "active_docket": Dictionary,
     "completed_task_ids": Array[String],
     "memo_backlog": Array[Dictionary],
+    "standing_orders": Array[Dictionary],
 }
 ```
 
@@ -105,7 +106,8 @@ world_state: Dictionary = {
 | Path | Type and schema | Lifecycle, access, and persistence |
 | --- | --- | --- |
 | `world_state["metadata"]` | `Dictionary`: `calendar_year: int`, `calendar_month: int` (scenario baseline), `current_sim_day: int` (canonical monotonic day), `current_week_tick: int`, `current_day_tick: int`, `current_day_of_week: int`, `active_seed: String`, `active_slot_id: String`, `time_horizon: String` (`"day"`, `"shift"`, or `"week"`). Unknown metadata keys are allowed. | Initialized from `startpoint.json` and `[starting_metadata]`; `GameState` overlays `business_rules.cfg`. `SimController` advances the day/week fields and `CityGenerationController` sets `active_seed`. `SaveManager` writes it to JSON and mirrors `current_sim_day` to SQLite `world_metadata`. |
-| `world_state["operations"]` | `Dictionary`: `fatigue: float`, `active_device: String`, `home_district_id: String`, `police_evidence_weight: float`, optional `crew_org_id: String` and `hq_establishment_id: int`, plus operational time/loyalty/intoxication fields when configured. | Initialized from `starting_operations`; `GameState.set_home_district()` writes the home ID, while `CrewScoutBootstrapper` records the active crew organization and headquarters establishment. Actions, sinks, and filing flows mutate operational metrics. |
+| `world_state["operations"]` | `Dictionary`: `fatigue: float`, `active_device: String`, `home_district_id: String`, `police_evidence_weight: float`, optional `crew_org_id: String`, `hq_establishment_id: int`, `paused_standing_orders_day: Dictionary`, and operational time/loyalty/intoxication fields. | Initialized from `starting_operations`; `GameState.set_home_district()` writes the home ID, while `CrewScoutBootstrapper` records the active crew organization and headquarters establishment. `StandingOrderProcessor` manages single-day pauses under `paused_standing_orders_day`. |
+| `world_state["standing_orders"]` | `Array<StandingOrderRecord>` containing `standing_order_id`, assigned/issuer resident IDs, optional organization ID, title, cadence rule and parameters, JSON steps, estimated hours, priority, and active state. | Runtime view of due/active recurring work. `StandingOrderProcessor` hydrates canonical steps and resolves shift conflicts; SQLite `standing_orders` remains authoritative. |
 | `world_state["debug_rules"]` | `Dictionary<String, Variant>`; active keys include `all_items_in_all_stores: bool`, `infinite_stock: bool`, `infinite_funds: bool`, and `crew_cognition: bool`. | Initialized from the scenario startpoint. `CommodityManager` reads stocking/debug flags. Debug behavior is explicit and should not be used as a production fallback. |
 | `world_state["selected_district_id"]` | `String`; empty until a district is selected. | `GameState.set_selected_district()` updates this and the node-level `selected_district_id` pointer. `CityView`, `OperationsController`, and dossier routing read it. Persisted in JSON. |
 | `world_state["inventory"]` | `Dictionary<String, InventoryEntry>`, normally `InventoryEntry = {"STOCK": float, ...}`. | Starts empty and is populated by catalog/world setup. Action-pipeline helpers, actions, and `UniversalMetricSink` resolve and mutate stock; save/load persists it. |

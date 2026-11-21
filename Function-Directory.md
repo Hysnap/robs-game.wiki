@@ -17,6 +17,32 @@ included when they define a file's implementation contract.
 | `process_turn_cycle` | `world_state: Dictionary, staged_directives: Array` | `Dictionary` | Executes staged directives, performs enabled operative returns to base, advances time, runs ambient effects, rolls the ledger, and saves a snapshot |
 | `_resolve_directive_author` | `world_state: Dictionary, directive: Dictionary` | `String` | Resolves the display name for a directive author |
 
+### `systems/standing_order_processor.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `is_paused_for_day` | `world_state: Dictionary, resident_id: Variant, sim_day: int` | `bool` | Checks a resident's single-day standing-order pause |
+| `set_paused_for_day` | `world_state: Dictionary, resident_id: Variant, sim_day: int, paused: bool` | `void` | Sets or clears a single-day pause |
+| `is_order_due_on_day` | `world_state: Dictionary, order: Dictionary, sim_day: int` | `bool` | Evaluates DAILY, WEEKDAYS, SPECIFIC_DAYS, or stock-threshold cadence |
+| `hydrate_for_day` | `world_state: Dictionary, sim_day: int, task_cloner: Callable, resident_filter: Variant = null` | `Array[Dictionary]` | Expands due recurring orders into canonical queued tasks |
+| `resolve_operative_shift_plan` | `world_state: Dictionary, resident_id: Variant, adhoc_tasks: Array, standing_tasks: Array` | `Dictionary` | Combines or resolves shift queues using capacity and OCEAN/cognitive traits |
+
+### `systems/generation_telemetry.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `load_baseline_config` | none | `Dictionary` | Loads stage weights and EMA alpha |
+| `load_active_weights` | none | `Dictionary` | Loads persisted stage shares or seeds baseline weights |
+| `compute_stage_ranges` | `weights: Dictionary = {}` | `Dictionary` | Builds cumulative 0–100% stage ranges |
+| `map_stage_progress` | `ranges: Dictionary, stage_id: String, local_fraction: float` | `float` | Maps stage-local progress onto global progress |
+| `record_run_durations` | `stage_durations_ms: Dictionary` | `Dictionary` | Updates persisted EMA weights from measured wall-clock duration |
+
+### `systems/dev_authoring/city_demographics_report_model.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `generate_report` | `custom_db_path: String = ""` | `Dictionary` | Compares authored expectations with living SQLite residents and household/trait distributions |
+
 ### `systems/economy/obligation_ledger.gd`
 
 | Function | Parameters | Returns | Process |

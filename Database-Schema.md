@@ -50,6 +50,8 @@ organizations 1 --- * establishments (owner)
 organizations 1 --- * livelihood_contracts (employer)
 organizations 1 --- * organization_members
 
+residents 1 --- * standing_orders
+
 calendar_events 1 --- * obligations 1 --- * pending_settlements
 obligations 1 --- * postal_mail
 pending_settlements 1 --- * postal_mail
@@ -210,10 +212,31 @@ The composite primary key is `(entity_type, entity_id, measure_id)`.
 | `local_pub_id` | INTEGER | Nullable; establishment reference, set NULL on delete |
 | `openness` / `conscientiousness` | REAL | NOT NULL, default `0.5` |
 | `extraversion` / `agreeableness` / `neuroticism` | REAL | NOT NULL, default `0.5` |
+| `iq_score` | REAL | NOT NULL, default `100.0` |
+| `mental_agility` | REAL | NOT NULL, default `0.5` |
+| `machiavellianism` | REAL | NOT NULL, default `0.35` |
+| `empathy_affective` | REAL | NOT NULL, default `0.5` |
+| `power_entitlement` | REAL | NOT NULL, default `0.35` |
 | `is_active_agent` | INTEGER | Default `0` |
 | `valid_from` | INTEGER | NOT NULL |
 | `valid_to` | INTEGER | Nullable |
 | `change_reason_id` | INTEGER | Nullable; label reference |
+
+#### `resident_behavioral_tags`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `tag_id` | INTEGER | Primary key, autoincrement |
+| `resident_id` | INTEGER | NOT NULL; FK to `residents.resident_id`, cascade delete |
+| `tag_label_id` | INTEGER | NOT NULL; label reference |
+| `severity` | REAL | NOT NULL, default `0.5` |
+| `is_diagnosed` | INTEGER | NOT NULL, default `0` |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | Nullable; label reference |
+
+Behavioral-tag rows are sparse: residents normally have no row for a profile
+that did not apply during generation.
 
 ### Work, relationships, and organizations
 
@@ -283,6 +306,29 @@ context_establishment_id)`.
 | `change_reason_id` | INTEGER | Nullable; label reference |
 
 Unique key: `(org_id, resident_id, role_code, valid_from)`.
+
+#### `standing_orders`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `standing_order_id` | INTEGER | Primary key, autoincrement |
+| `assigned_resident_id` | INTEGER | NOT NULL; FK to residents, cascade delete |
+| `issuer_resident_id` | INTEGER | Nullable; FK to residents, set NULL on delete |
+| `org_id` | TEXT | Nullable; FK to organizations, set NULL on delete |
+| `title` | TEXT | NOT NULL |
+| `cadence_rule` | TEXT | NOT NULL, default `DAILY` |
+| `cadence_params_json` | TEXT | NOT NULL, default `'{}'` |
+| `steps_json` | TEXT | NOT NULL, default `'[]'` |
+| `estimated_hours` | REAL | NOT NULL, default `2.0` |
+| `priority` | INTEGER | NOT NULL, default `50` |
+| `is_active` | INTEGER | NOT NULL, default `1` |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable |
+| `change_reason_id` | INTEGER | NOT NULL; label reference |
+
+The table stores ordered directive-template payloads as JSON rather than a
+separate `standing_order_steps` table. Runtime cadence support is
+`DAILY`, `WEEKDAYS`, `SPECIFIC_DAYS`, and `ON_STOCK_BELOW_THRESHOLD`.
 
 ### Events, finance, and mail
 

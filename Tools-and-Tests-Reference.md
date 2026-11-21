@@ -61,6 +61,8 @@ them.
 | `test_society_factory.gd` | Deterministic generated test-world fixtures |
 | `test_spatial_demand_resolver.gd` | Catchments, anchors, eligibility, and commute matching |
 | `test_staff_cognition_docket.gd` | Runnable staff task selection and shift reporting |
+| `test_family_bible_view.gd` | Family Bible perception payload, generated binding, and snapshot reset |
+| `test_generation_telemetry.gd` | Generation-stage ranges, normalized EMA weights, and persisted telemetry samples |
 | `test_ui_pipeline_cashbook.gd` | Generated cashbook view contract |
 | `test_ui_pipeline_diary.gd` | Generated diary view contract |
 | `test_ui_pipeline_nav.gd` | Generated navigation view contract |

@@ -38,6 +38,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | File | Responsibility | Progress involvement |
 | --- | --- | --- |
 | `systems/city_generation_controller.gd` | Coordinates the complete city-generation lifecycle and reports progress. | Generation: build spatial data, society records, relationships, and starting crew. |
+| `systems/generation_telemetry.gd` | Calibrates generation-stage progress with baseline and EMA weights; persists measured wall-clock stage shares. | Generation: report stable 0–100% progress across generation stages. |
 | `systems/city_spatial_adapter.gd` | Converts CityCrafter output into canonical world-state spatial data. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/social_network_generator.gd` | Coordinates database-backed society generation from authored configuration. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/parcel_civic_planner.gd` | Plans civic parcel allocation and district-level population cadence. | Generation: build spatial data, society records, relationships, and starting crew. |
@@ -68,6 +69,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/condition_evaluator.gd` | Evaluates action gates, inventory requirements, relational metrics, fuzzing, and statistics. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/verb_router.gd` | Loads verb implementations/mappings and dispatches directives to them. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
 | `systems/docket_manager.gd` | Manages staff task queues, scheduling, runnable checks, and shift execution. | Planning: resolve legal targets, gates, locations, estimates, dockets, and orders. |
+| `systems/standing_order_processor.gd` | Hydrates due recurring standing orders and resolves manual/standing task conflicts from cadence, shift capacity, and operative traits. | Planning/turn: recurring shift routines and queue composition. |
 
 ### 4. Turn execution and economic impacts
 
@@ -90,6 +92,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/dialogue_resolver.gd` | Renders action results into dialect-aware feedback text. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 | `systems/feedback_manager.gd` | Loads shared and verb-specific feedback configuration. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 | `systems/memo_generator.gd` | Converts shift reports into staff-facing diary/memo text. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
+| `systems/audio/tactile_sfx.gd` | Loads tactile cue metadata and synthesized or custom AudioStreamWAV cues; suppresses playback in headless mode. | Feedback: provide tactile UI and shell sound cues. |
 | `systems/multilayer_info_loop/district_perception_filter.gd` | Transforms raw district truth into player-perceived, delayed/fuzzed information. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 | `systems/game_state.gd` | Stores live canonical state and exposes district truth and player-facing projections. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 
@@ -100,6 +103,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/dev_authoring/dev_authoring_controller.gd` | Coordinates workbench catalogs, definition loading, validation, and persistence requests. | Verification: author and validate source data before runtime use. |
 | `systems/dev_authoring/dev_authoring_validator.gd` | Enforces domain schemas, registered whitelists, draft/live gates, and branch safety. | Verification: reject invalid or incomplete authored definitions. |
 | `systems/dev_authoring/dev_authoring_writer.gd` | Writes commodity, recipe, and macro-verb source files with explicit I/O errors. | Verification: persist WIP drafts or publishable live definitions. |
+| `systems/dev_authoring/city_demographics_report_model.gd` | Builds expected-versus-actual population, OCEAN, IQ, agility, dark-trait, clinical-tag, education, ethnicity, and religion report data. | Verification: diagnose generated society distributions. |
 | `systems/multilayer_info_loop/intel_manager.gd` | Applies saturating observer-to-target scores, clearance inheritance, disclosure-capped organization sharing, exposure thresholds, projection, and fuzz attenuation. | Turn/feedback: update knowledge and prepare information available to the player. |
 
 ### 7. Spatial demand and runtime society queries

@@ -78,6 +78,34 @@ owns final destruction when the city view exits. The action component is
 retrieved through `get_action_component()`; controllers must not look up shell
 slots such as `"ACTION"` directly.
 
+## Family Bible contract
+
+The navigation bar can route to the generated `FAMILY_BIBLE` domain. The
+source schema is `data_modules/core/ui_schemas/views/family_bible.json`;
+the pocketbook variant is under `data_modules/core/ui_schemas/views/pocketbooks/`.
+Do not edit the compiled scripts under `generated/ui/`.
+
+`SocietyQueries.get_family_bible_payload(player_context, current_sim_day)`
+prepares Fog-of-War-filtered lineage and vital-record data. The payload
+contains:
+
+```gdscript
+{
+	"document_title": "UI_HDR_FAMILY_BIBLE",
+	"document_subtitle": String,
+	"lineage_rows": Array[Dictionary],
+	"vital_record_rows": Array[Dictionary],
+	"total_lineage_rows": int,
+	"total_vital_records": int,
+	"fuzz_level": float,
+}
+```
+
+The view only renders prepared rows. Unknown or low-knowledge citizens must
+remain masked according to the same intelligence and perception rules used by
+the other dockets. `test_family_bible_view.gd` verifies the query payload,
+compiled view instantiation, binding, and snapshot reset.
+
 ## Roster docket contract
 
 The personnel view is the generated

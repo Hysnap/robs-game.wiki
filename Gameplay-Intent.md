@@ -123,13 +123,17 @@ _Goal: Expand tactical depth without bloating the root verb registry._
 
 _Goal: Eliminate early-game repetitive daily order entry and create the reusable operational unit for managers._
 
+The runtime foundation is now implemented:
+
 1. **SQLite & World-State Schema (`db_manager.gd` + `schema/`):**
-   - Add `standing_orders` and `standing_order_steps` tables (or JSON step payload per standing routine) keyed to `resident_id` / `org_id` and `cadence_rule`.
-2. **Routine Hydration & Fast-Resolution (`docket_manager.gd` + `sim_controller.gd`):**
-   - Update `DocketManager` to populate daily shift queues from active `standing_orders` unless manually overridden by a one-off directive.
-   - Update `SimController` so multi-day horizons (`week` / `month` / `quarter`) resolve recurring standing routines cleanly and aggregate results into summary slips.
-3. **UI Integration (`action_planner.json` + `ui_commands/`):**
-   - Add a `"Save Queue as Standing Order"` command (`cmd_save_standing_order.gd`) and standing-order toggle/viewer in the Action Planner / Operative Dossier.
+   - `standing_orders` is keyed by assigned resident, optional issuer resident and organization, cadence, ordered JSON steps, estimated hours, priority, and active period.
+   - `world_state["standing_orders"]` is the runtime-order view; `world_state["operations"]["paused_standing_orders_day"]` records single-day pauses.
+2. **Routine Hydration & Fast-Resolution (`standing_order_processor.gd`, `docket_manager.gd`, `sim_controller.gd`):**
+   - `DocketManager` delegates due-order hydration and operative shift-plan resolution.
+   - `StandingOrderProcessor` supports `DAILY`, `WEEKDAYS`, `SPECIFIC_DAYS`, and `ON_STOCK_BELOW_THRESHOLD` cadence rules.
+   - `SimController` combines or resolves due standing tasks with ad-hoc tasks using shift capacity and operative OCEAN/cognitive traits.
+3. **Remaining UI integration (`action_planner.json` + `ui_commands/`):**
+   - There is no current `"Save Queue as Standing Order"` command or dedicated standing-order editor. A future UI should reuse `StandingOrderProcessor` and the existing SQLite schema rather than inventing a parallel queue format.
 
 ### Phase 3: Interactive Point-and-Click Contextual Map Ordering
 

@@ -13,6 +13,32 @@ Generated views under `generated/ui/` expose stable contracts such as:
 Change the source schema under `data_modules/core/ui_schemas/` and regenerate.
 Never edit generated output directly.
 
+## Organization management docket
+
+The `MANAGEMENT` navigation route opens the generated
+`gen_org_management_docket.gd` view. Its source contract is
+`data_modules/core/ui_schemas/views/org_management_docket.json`.
+
+The view binds:
+
+```gdscript
+{
+	"enterprise_title": String,
+	"cycle_summary": String,
+	"active_mandate_count": int,
+	"arms_length_count": int,
+	"organization_nodes": Array[Dictionary],
+	"active_mandates": Array[Dictionary],
+	"dyadic_collisions": Array[Dictionary]
+}
+```
+
+Organization and mandate rows emit `item_selected`; action buttons emit
+`action_clicked` for `create_org_mandate`, `grant_mandate_assistance`, and
+`revoke_org_mandate`. `cmd_open_management.gd` prepares the payload from
+`world_state["organizations"]`, `world_state["org_mandates"]`, resident
+records, and `ManagerAIResolver`.
+
 ## Unified UI command flow
 
 Interactive generated controls do not call domain systems directly. Their

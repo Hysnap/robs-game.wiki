@@ -5,27 +5,38 @@ simulation. This wiki is the single source of truth for project guidance.
 
 ## Start here
 
-* [[Development-Workflow]] - setup, ownership rules, change workflow, and review
-* [[Architecture]] - runtime boundaries and major data flows
-* [[Process-Flows]] - core runtime process-flow diagrams and system hand-offs
-* [[Systems-Reference]] - system files, function contracts, mechanic groups, and game-progress involvement
-* [[Function-Directory]] - current functions, parameters, and process ownership by file
-* [[In-Memory-State-Reference]] - canonical world state, runtime caches, schemas, and persistence boundaries
-* [[Database-Schema]] - complete SQLite society database tables, views, indexes, and relationships
-* [[Testing-and-Verification]] - focused headless tests and completion checks
-* [[Tools-and-Tests-Reference]] - tool pipelines, test dependencies, inputs, outputs, and expected failures
-* [[Creating-New-UI-Elements]] - step-by-step UI authoring and verification
-* [[Data-Authoring]] - choose the right module and add authored content
-* [[Core-Configuration-and-System-Function-Library]] - indexed catalogue of core configuration files, runtime function folders, valid entries, and creation patterns
-* [[Actions-and-Impacts]] - verbs, impact definitions, and metric sinks
-* [[Standardised-Modular-Verb-System-Specification]] - verbs, impact definitions, and metric sinks
-* [[Fog-of-War]] - district intelligence and the raw-to-perceived boundary
-* [[Intelligence-and-Perception]] - reusable knowledge scores, exposure thresholds, and decay
-* [[Developer-Authoring-Workbench]] - WIP/live authoring workflow for commodities, recipes, and verbs
-* [[UI-Contracts]] - generated UI and the Filofax inbox contract
-* [[UI-Compiler-Process]] - schema-to-generated-view compilation lifecycle
-* [[UI-Widget-and-Binder-Reference]] - widget types, row properties, and payload binding
-* [[Society-and-Scenarios]] - manifests, city data, and optional overlays
+### Implement or review code
+
+* [[Development-Workflow]] - ownership rules and change workflow
+* [[Architecture]] - runtime boundaries and component relationships
+* [[Systems-Reference]] - system responsibilities aligned to game progress
+* [[Function-Directory]] - current callable signatures and process ownership
+* [[Core-Configuration-and-System-Function-Library]] - one index for configuration families and runtime function folders
+
+### Understand a runtime flow
+
+* [[Process-Flows]] - boot, generation, directives, turn, feedback, and mandate paths
+* [[Actions-and-Impacts]] - actions, primitives, impact routing, and metric mutation
+* [[Standardised-Modular-Verb-System-Specification]] - declarative verb contract
+* [[Fog-of-War]] - district masking and raw-to-perceived boundaries
+* [[Intelligence-and-Perception]] - knowledge, exposure, disclosure, and decay
+
+### Author data or UI
+
+* [[Data-Authoring]] - choose and add authored content
+* [[Developer-Authoring-Workbench]] - validated WIP/live authoring workflow
+* [[Creating-New-UI-Elements]] - schema-to-view authoring
+* [[UI-Contracts]] - generated controls and command contracts
+* [[UI-Compiler-Process]] - compilation lifecycle
+* [[UI-Widget-and-Binder-Reference]] - widget and binder contracts
+* [[Society-and-Scenarios]] - manifests, city data, and overlays
+
+### Inspect state and verify
+
+* [[In-Memory-State-Reference]] - canonical `world_state`, caches, and persistence
+* [[Database-Schema]] - SQLite tables, relationships, and indexes
+* [[Testing-and-Verification]] - completion checks and headless tests
+* [[Tools-and-Tests-Reference]] - compiler, audit, and test pipelines
 
 
 The [[Architecture]] page includes the current component relationship,

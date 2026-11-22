@@ -1,6 +1,13 @@
 # Systems Reference
 
-This page documents every runtime file under `systems/` and its subfolders. It is organized by mechanic and by the point in game progress where each service participates. Function signatures and declared return types below are taken from the current GDScript sources; `Variant` means the function does not declare a more specific return type.
+This page documents the runtime system groups under `systems/` and its
+subfolders. It is organized by mechanic and by the point in game progress
+where each service participates. It is not an exhaustively generated file
+listing: use [[Function-Directory]] for callable signatures and
+[[Core-Configuration-and-System-Function-Library]] for catalog/function
+discovery. Function signatures and declared return types below are taken from
+the current GDScript sources; `Variant` means the function does not declare a
+more specific return type.
 
 > **Maintenance rule:** When a system function is added, removed, or its contract changes, update this page in the same change. Keep presentation logic in scenes and authored rules in `data_modules/`.
 >
@@ -50,6 +57,7 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/society/family_tree_weaver.gd` | Writes nuclear and spatially bounded extended-family relationship edges using the configured radius horizon. | Generation: weave kinship relationships. |
 | `systems/society/spatial_radius_index.gd` | Provides partitioned in-memory radius queries for family and spatial generation; it is not authoritative persistence. | Generation: accelerate bounded spatial matching. |
 | `systems/society/society_generation_auditor.gd` | Reports tied-housing and education/job allocation generation diagnostics. | Verification: diagnose generation imbalances. |
+| `systems/society/social_group_query_helper.gd` | Provides named church, pub, and workplace resident-group queries used by society support code. | Query/support: reusable society grouping reads. |
 | `systems/society/borough_clusterer.gd` | Clusters districts into borough-level spatial groupings. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/dunbar_graph_weaver.gd` | Builds social, kinship, workplace, faith, and cultural graph ties. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/crew_scout_bootstrapper.gd` | Finds and binds starting crew, anchors contracts and inventory, and seeds personal and organization intelligence through configured disclosure and spatial-influence rules. | Generation: build spatial data, society records, relationships, and starting crew. |
@@ -72,6 +80,9 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | `systems/standing_order_processor.gd` | Hydrates due recurring standing orders and resolves manual/standing task conflicts from cadence, shift capacity, and operative traits. | Planning/turn: recurring shift routines and queue composition. |
 | `systems/economy/org_mandate_manager.gd` | Creates and mirrors four-axis mandates, matches operation scope, evaluates intervention authorization, and reconciles ARMS_LENGTH remittance cycles. | Planning/delegation and turn-boundary mandate governance. |
 | `systems/economy/manager_ai_resolver.gd` | Uses resident OCEAN/IQ/agility data plus authored adaptation rules to choose standardization, span of control, reporting, and dyadic collision outcomes. | Managerial AI and mandate reporting. |
+| `systems/action_pipeline/action_pipeline_runner.gd` | Runs a declarative verb pipeline in ordered primitive steps. | Planning/turn: execute registered action definitions. |
+| `systems/action_pipeline/action_pipeline_helpers.gd` | Normalizes entity keys and values, resolves actor/commodity state, and loads impact profiles for primitive execution. | Planning/turn: provide typed action-pipeline helpers. |
+| `systems/action_pipeline/action_primitives.gd` | Registers and executes require, move, and transfer/credit/deduct inventory primitives. | Turn: implement reusable primitive behavior. |
 
 ### 4. Turn execution and economic impacts
 
@@ -90,7 +101,8 @@ This page documents every runtime file under `systems/` and its subfolders. It i
 | File | Responsibility | Progress involvement |
 | --- | --- | --- |
 | `systems/operations_controller.gd` | Bridges staged UI orders to turn execution and feedback filing. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
-| `systems/ui_commands/` | Disk-scanned command handlers for navigation, domain projection, composer actions, shell changes, and feedback filing. | Feedback: translate generic UI commands into controller/view operations. |
+| `systems/ui_commands/` | Disk-scanned `cmd_*.gd` handlers for navigation, domain projection, composer actions, shell changes, feedback filing, standing orders, and management mandates. | Feedback: translate generic UI commands into controller/view operations. |
+| `systems/file_system_crawler.gd` | Recursively scans directories for runtime discovery with extension or basename filters. | Boot/discovery: index UI commands, resolvers, and schema/tool assets. |
 | `systems/dialogue_resolver.gd` | Renders action results into dialect-aware feedback text. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 | `systems/feedback_manager.gd` | Loads shared and verb-specific feedback configuration. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 | `systems/memo_generator.gd` | Converts shift reports into staff-facing diary/memo text. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |

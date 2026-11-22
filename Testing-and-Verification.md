@@ -1,5 +1,13 @@
 # Testing and Verification
 
+For organization mandate UI coverage, run the focused management pipeline test
+and the mandate/manager-AI tests:
+
+```powershell
+godot --headless --path . --script tests/test_ui_pipeline_management.gd
+godot --headless --path . --script tests/test_mandates_and_manager_ai.gd
+```
+
 Tests are headless Godot `SceneTree` scripts and should be run with Godot 4.7
 from the repository root:
 

@@ -155,6 +155,45 @@ resolvers from `systems/target_resolvers/`. Resolver scripts return normalized
 candidate dictionaries for catalog, obligation, obligation-type, and static
 domains; they do not execute actions or mutate simulation state.
 
+## Organization mandates and management UI
+
+```mermaid
+sequenceDiagram
+    participant Nav as Navigation bar
+    participant Host as ViewHost
+    participant Ops as OperationsController
+    participant Open as cmd_open_management
+    participant Create as create/grant/revoke handlers
+    participant Mandates as OrgMandateManager
+    participant AI as ManagerAIResolver
+    participant State as GameState.world_state
+    participant DB as SQLite org_mandates
+    participant Docket as Org management generated view
+
+    Nav->>Host: open_management
+    Host->>Ops: ROUTE_REQUEST
+    Ops->>Open: execute(payload)
+    Open->>State: read organizations, mandates, residents
+    Open->>AI: evaluate dyadic collisions
+    Open->>Docket: bind prepared management payload
+
+    Docket->>Host: create/grant/revoke action
+    Host->>Ops: ACTION_CLICKED command
+    Ops->>Create: execute(payload)
+    Create->>Mandates: create, assist, or revoke
+    Mandates->>State: mirror mandate record
+    Mandates->>DB: insert/update active mandate
+    Create->>Open: refresh management domain
+```
+
+A mandate has a four-axis scope filter: `spatial`, `premises`, `commodities`,
+and `verbs`. `*` is the wildcard for an axis. Planning horizons are `DAY`,
+`WEEK`, `MONTH`, or `QUARTER`. The management view is a presentation projection:
+it does not decide intervention authorization or mutate mandate state.
+`OrgMandateManager` owns mandate normalization, persistence, assistance
+windows, revocation, and remittance behavior. `ManagerAIResolver` owns
+managerial policy decisions based on the adaptation-rules catalog.
+
 ### Operative planning and return-to-base
 
 ```mermaid

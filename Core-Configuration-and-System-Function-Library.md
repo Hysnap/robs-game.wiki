@@ -28,6 +28,24 @@ detailed system contracts.
 | Containers | `data_modules/core/containers/` | [[Developer-Authoring-Workbench]], [[Data-Authoring]] |
 | Commodities | `data_modules/core/commodities/` | [[Developer-Authoring-Workbench]], [[Data-Authoring]] |
 
+## Feature cross-reference matrix
+
+Use this matrix to enter a feature at the right level, then follow the linked
+page for the complete process. `Structure` means the `world_state`/SQLite
+shape; `Catalog` means authored JSON or configuration; `UI` means the schema,
+command, or generated view; `Verification` means focused headless coverage.
+
+| Feature | Process | System/function | Catalog | Structure | UI | Verification |
+|---|---|---|---|---|---|---|
+| Scene setup and save/load | [[Process-Flows]] | `ScenarioManifestManager`, `SaveManager`, `DBManager` | Scenario manifest and `business_rules.cfg` | [[In-Memory-State-Reference]], [[Database-Schema]] | ShellRegistry/ViewHost | [[Testing-and-Verification]] |
+| City and society generation | [[Process-Flows]] | `CityGenerationController`, society passes, `CrewScoutBootstrapper` | Spatial modules and society manifest | `world_state.districts/residents`, society DB | Generation UI | Society/generation tests |
+| Directive planning and execution | [[Process-Flows]], [[Actions-and-Impacts]] | `DirectiveComposerController`, `TargetDomainRegistry`, `VerbRouter`, `ActionPipelineRunner` | Verbs, target scopes, impacts | Directive payload, `executed_events` | Action planner schemas | Verb/action pipeline tests |
+| Standing and recurring orders | [[Process-Flows]] | `StandingOrderProcessor`, `DocketManager`, `SimController` | Standing-order payloads and cadence params | `standing_orders`, resident pause stamp | Action planner/save/pause commands | `test_standing_orders_and_billy_issue.gd` |
+| Organization mandates | [[Process-Flows]], [[Systems-Reference]] | `OrgMandateManager`, `ManagerAIResolver`, management commands | `manager_adaptation_rules.json`, mandate scopes | `world_state.organizations/org_mandates`, `org_mandates` table | Navigation, management schema, four action handlers | `test_ui_pipeline_management.gd`, `test_mandates_and_manager_ai.gd` |
+| Intelligence and perception | [[Intelligence-and-Perception]], [[Fog-of-War]] | `IntelManager`, `DistrictPerceptionFilter` | Fog, exposure, and impact perception | `knowledge_pools`, perception payloads | Dockets and linked views | Intelligence/perception tests |
+| Economy and obligations | [[Actions-and-Impacts]], [[Database-Schema]] | `ObligationLedger`, settlement rails, impact processors | Obligation types, settlement rails, impact profiles | `obligations`, settlements, mail | Finance/diary views | Obligation and lifecycle tests |
+| UI compilation | [[UI-Compiler-Process]], [[UI-Contracts]] | `UICompiler`, widget emitters, binders | View and stationary schemas, themes | Generated script contract | ViewHost/generated views | UI pipeline tests |
+
 ## Discovery and validation rules
 
 The project uses several discovery mechanisms. Do not assume directory scanning

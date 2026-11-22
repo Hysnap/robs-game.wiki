@@ -166,6 +166,31 @@ sequenceDiagram
 active-docket refresh. A failed directive can halt later staged directives
 when `turn_execution.strict_fifo_halt_on_failure` is enabled.
 
+## Organization and management surface
+
+The navigation bar includes a `MANAGEMENT` route emitted by
+`cmd_open_management.gd`. The route opens
+`data_modules/core/ui_schemas/views/org_management_docket.json`, compiled to
+`generated/ui/core/gen_org_management_docket.gd`. The generated view exposes
+organization nodes, active four-axis mandates, dyadic collisions, and manager
+memos.
+
+The management UI is driven by disk-scanned command handlers:
+
+* `open_management` builds a perception-independent management summary from
+  `world_state["organizations"]`, `world_state["org_mandates"]`, and resident
+  records.
+* `create_org_mandate` delegates to `OrgMandateManager.create_mandate()`.
+* `grant_mandate_assistance` opens a bounded assistance window.
+* `revoke_org_mandate` deactivates and persists the mandate.
+
+`OrgMandateManager` mirrors active records to the SQLite `org_mandates` table
+when the database is mounted. `ManagerAIResolver` consumes
+`data_modules/core/economy/manager_adaptation_rules.json` to evaluate
+standardization, span of control, reporting, and dyadic collisions. These
+mechanics are tested by `test_ui_pipeline_management.gd` and
+`test_mandates_and_manager_ai.gd`.
+
 The staged queue is per `ViewHost`: selected directives are consumed for the
 cycle and unselected directives remain queued. `SimController` executes the
 consumed array in order, routes actor-scoped deltas to the directive author,

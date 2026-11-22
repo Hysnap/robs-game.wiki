@@ -20,6 +20,9 @@ included when they define a file's implementation contract.
 | `_execute_standing_orders_for_rollover_day` | `world_state: Dictionary, day_tick: int, executed_events: Array, diary_memos: Array[String]` | `void` | Hydrates and executes recurring steps on subsequent days of a multi-day horizon |
 | `_apply_mandate_intervention_guard` | `world_state: Dictionary, directive: Dictionary, verb_token: String` | `void` | Enforces lock-window/assistance rules for direct interventions into delegated mandate scopes |
 | `_evaluate_active_mandates_and_collisions` | `world_state: Dictionary, current_day: int, horizon: String, is_month_close: bool, executed_events: Array, diary_memos: Array[String]` | `void` | Resolves dyadic mandate collisions and manager/ARMS_LENGTH reporting at horizon boundaries |
+| `_resolve_horizon_step` | `meta: Dictionary, horizon: String` | `Dictionary` | Resolves the next configured time-horizon checkpoint |
+| `_partition_districts_by_horizon` | `world_state: Dictionary, staged_directives: Array` | `Dictionary` | Splits and associates district work for horizon processing |
+| `_append_ledger_rollover_events` | `world_state: Dictionary, current_day: int, executed_events: Array, diary_memos: Array[String]` | `void` | Appends obligation settlement/clearance rollover events |
 
 ### `systems/standing_order_processor.gd`
 
@@ -27,9 +30,11 @@ included when they define a file's implementation contract.
 | --- | --- | --- | --- |
 | `is_paused_for_day` | `world_state: Dictionary, resident_id: Variant, sim_day: int` | `bool` | Checks a resident's single-day standing-order pause |
 | `set_paused_for_day` | `world_state: Dictionary, resident_id: Variant, sim_day: int, paused: bool` | `void` | Sets or clears a single-day pause |
+| `has_standing_order_flag` | `world_state: Dictionary, resident_id: Variant` | `bool` | Reports whether a resident has any active standing-order assignment |
 | `is_order_due_on_day` | `world_state: Dictionary, order: Dictionary, sim_day: int` | `bool` | Evaluates DAILY, WEEKDAYS, SPECIFIC_DAYS, or stock-threshold cadence |
 | `hydrate_for_day` | `world_state: Dictionary, sim_day: int, task_cloner: Callable, resident_filter: Variant = null` | `Array[Dictionary]` | Expands due recurring orders into canonical queued tasks |
 | `resolve_operative_shift_plan` | `world_state: Dictionary, resident_id: Variant, adhoc_tasks: Array, standing_tasks: Array` | `Dictionary` | Combines or resolves shift queues using capacity and OCEAN/cognitive traits |
+| `_load_active_standing_orders` | `world_state: Dictionary, sim_day: int, resident_filter: Variant = null` | `Array` | Loads active in-memory/SQLite standing orders eligible for hydration |
 
 ### `systems/economy/org_mandate_manager.gd`
 
@@ -48,6 +53,8 @@ included when they define a file's implementation contract.
 | Function | Parameters | Returns | Process |
 | --- | --- | --- | --- |
 | `get_rules` | none | `Dictionary` | Loads the active manager adaptation module |
+| `reset_cache` | none | `void` | Clears the cached adaptation rules |
+| `get_manager_profile` | `resident: Dictionary` | `Dictionary` | Builds the cognitive/personality manager profile used by policy evaluation |
 | `evaluate_standardization_policy` | `resident: Dictionary, mandate: Dictionary` | `Dictionary` | Produces RIGID_SOP, BALANCED_OVERSIGHT, or AUTONOMOUS_DELEGATION |
 | `evaluate_span_of_control` | `resident: Dictionary, subordinate_count: int` | `Dictionary` | Resolves effective span, overload efficiency, and mid-horizon churn |
 | `evaluate_reporting_and_escalation` | `world_state: Dictionary, resident: Dictionary, mandate: Dictionary, kpis: Dictionary` | `Dictionary` | Chooses report mode and whether assistance is requested |
@@ -108,6 +115,8 @@ included when they define a file's implementation contract.
 | `day_to_year` | `day_offset: int` | `int` | Resolves the calendar year |
 | `day_to_calendar_date` | `day_offset: int` | `String` | Formats a human-readable date |
 | `format_day_localized` | `day_offset: int` | `String` | Formats a translated date |
+| `get_current_sim_day` | `world_state: Dictionary = {}` | `int` | Resolves the current simulation day from explicit state, mounted state, or SQLite metadata |
+| `get_month_grid_meta` | `base_day_offset: int, month_offset: int = 0` | `Dictionary` | Returns month title and grid bounds for diary/calendar presentation |
 
 Private holiday and Gregorian conversion helpers remain implementation
 details; their current names are `_load_jurisdiction_calendar_rules`,
@@ -117,6 +126,45 @@ details; their current names are `_load_jurisdiction_calendar_rules`,
 `_parse_iso_ymd`, `_ymd_to_day_offset`, `_day_offset_to_ymd`,
 `_gregorian_to_jdn`, `_jdn_to_gregorian`, and
 `_days_in_gregorian_month`.
+
+## Action pipeline and discovery
+
+### `systems/action_pipeline/action_pipeline_runner.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `run_action_pipeline` | `world_state: Dictionary, directive: Dictionary, verb_def: Dictionary, _impacts_dir: String = ""` | `Dictionary` | Executes an ordered declarative verb pipeline |
+| `_dispatch_primitive` | `world_state: Dictionary, directive: Dictionary, step_def: Dictionary` | `Dictionary` | Resolves one primitive step and delegates by registered token |
+
+### `systems/action_pipeline/action_pipeline_helpers.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `normalize_entity_key` | `raw_id: Variant` | `Variant` | Normalizes a scalar or scoped entity identifier |
+| `resolve_actor_id` | `directive: Dictionary` | `Variant` | Resolves the actor from canonical directive keys |
+| `resolve_param_value` | `raw_val: Variant, directive: Dictionary, _world_state: Dictionary` | `Variant` | Resolves literals and directive/entity references |
+| `evaluate_commodity_gate` | `world_state: Dictionary, entity_id: Variant, commodity_token: String, required_qty: float, op: String = ">="` | `bool` | Checks an inventory quantity against an operator |
+| `get_entity_inventory` | `world_state: Dictionary, entity_id: Variant` | `Dictionary` | Reads an entity inventory pool |
+| `mutate_inventory_pool` | `world_state: Dictionary, entity_id: Variant, item_id: String, delta: float` | `void` | Adds or removes inventory in canonical state |
+| `load_and_dispatch_profile` | `world_state: Dictionary, target_id: String, path: String` | `void` | Loads a JSON impact profile and dispatches it from primitive execution |
+
+### `systems/action_pipeline/action_primitives.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `register_primitive` | `token: String, fn: Callable` | `void` | Registers a reusable primitive implementation |
+| `dispatch` | `primitive_token: String, world_state: Dictionary, directive: Dictionary, params: Dictionary, step_id: String` | `Dictionary` | Dispatches a primitive by token |
+| `execute_require` | `world_state: Dictionary, directive: Dictionary, params: Dictionary, step_id: String` | `Dictionary` | Evaluates a requirement gate |
+| `execute_move_actor` | `world_state: Dictionary, directive: Dictionary, params: Dictionary, step_id: String` | `Dictionary` | Moves an actor or marks a movement event |
+| `execute_transfer_item` | `world_state: Dictionary, directive: Dictionary, params: Dictionary, step_id: String` | `Dictionary` | Transfers inventory between pools |
+| `execute_deduct_item` | `world_state: Dictionary, directive: Dictionary, params: Dictionary, step_id: String` | `Dictionary` | Deducts inventory from a pool |
+| `execute_credit_item` | `world_state: Dictionary, directive: Dictionary, params: Dictionary, step_id: String` | `Dictionary` | Credits inventory to a pool |
+
+### `systems/file_system_crawler.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `find_files_recursive` | `root_path: String, filter_name: String = "", extension: String = ""` | `Array[String]` | Recursively finds matching runtime assets or scripts |
 
 ### `systems/economy/diary_agenda_builder.gd`
 

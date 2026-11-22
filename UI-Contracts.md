@@ -29,7 +29,9 @@ The view binds:
 	"arms_length_count": int,
 	"organization_nodes": Array[Dictionary],
 	"active_mandates": Array[Dictionary],
-	"dyadic_collisions": Array[Dictionary]
+	"dyadic_collisions": Array[Dictionary],
+	"allocator_catalog": Dictionary,
+	"selected_mandate_review": Dictionary
 }
 ```
 
@@ -37,7 +39,32 @@ Organization and mandate rows emit `item_selected`; action buttons emit
 `action_clicked` for `create_org_mandate`, `grant_mandate_assistance`, and
 `revoke_org_mandate`. `cmd_open_management.gd` prepares the payload from
 `world_state["organizations"]`, `world_state["org_mandates"]`, resident
-records, and `ManagerAIResolver`.
+records, `ManagerAIResolver`, `HierarchyTreeProjector`, and
+`MandateCohortCatalog`.
+
+The management view now includes two prepared-data components:
+
+* `HierarchyNavigator` renders a normalized tree from
+  `HierarchyTreeProjector`. Nodes contain `node_id`, `parent_id`, `depth`,
+  `node_type`, entity scope/id, labels, optional metrics and feedback digests,
+  children, and an optional detail route. `KNOWN`, `STALE`, `TBC_BRIDGE`, and
+  `TBC_LEAF` are presentation states; unknown middle tiers are contracted
+  rather than exposed as raw hierarchy data. Drill-down emits
+  `item_selected(detail_route, entity_id)`, while bridge investigation emits
+  `action_clicked("INVESTIGATE_BRIDGE", node_data)`.
+* `MandateAllocatorPanel` consumes `allocator_catalog` and
+  `selected_mandate_review`. The catalog contains assignees, four scope axes
+  (`spatial`, `premises`, `commodities`, `verbs`), mandate modes, and planning
+  horizons. The composer emits `action_clicked("create_org_mandate", spec)`;
+  review actions emit assistance and revoke commands. Unscouted districts are
+  included in the catalog and flagged for reconnaissance rather than hidden.
+
+`HierarchyTreeProjector.project_player_org_tree()` builds the player's
+collated personnel/mandate tree. `project_external_org_tree()` applies
+organization intelligence and contracts unknown hierarchy tiers into
+`TBC_BRIDGE`/`TBC_LEAF` nodes. `MandateCohortCatalog.build_mandate_review_summary()`
+reports lock/assistance state, target metrics, heat ceiling, and whether
+reconnaissance is required.
 
 ## Unified UI command flow
 

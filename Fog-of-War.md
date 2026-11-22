@@ -35,6 +35,38 @@ boundary even when a score has unlocked a field; score storage belongs in
 Do not silently fall back when bucket or limit configuration is malformed:
 log or fail explicitly so an information boundary cannot be weakened.
 
+## Map overlays
+
+The city map overlay is a presentation projection over the same perceived
+district views used by indicators and dossiers. Overlay profiles are authored
+in `data_modules/core/spatial/districts/map_overlay_profiles.json` and
+registered by the active society manifest under `map_overlays`.
+
+`MapOverlayProjector` exposes the ordered selector profiles and projects a
+normalized payload:
+
+```gdscript
+{
+    "overlay_id": String,
+    "label_token": String,
+    "mode": String,
+    "districts": Dictionary,
+    "legend": Array[Dictionary]
+}
+```
+
+The current profiles are `NONE`, `INTEL_COVERAGE`, `POLICE_HEAT`,
+`ZONE_HEALTH`, `DISPOSABLE_INCOME`, `UNEMPLOYMENT`, and
+`ORG_JURISDICTION`. The projector applies perception thresholds, stale and
+unexplored visual states, bucket colors, and organization-mandate coverage;
+the renderer and HUD consume only this normalized projection. Selecting an
+overlay is persisted in `world_state["ui_state"]["active_map_overlay"]`.
+
+`ORG_JURISDICTION` is derived from active organization mandates and may
+display assigned, overlapping, and unassigned territory. The legend is
+generated from the profile plus any applicable stale, unexplored, or overlap
+modifiers, so it must not be reconstructed in a scene.
+
 ## Required checks
 
 * Unknown districts contain no census, income, unemployment, or establishment detail.
@@ -42,6 +74,8 @@ log or fail explicitly so an information boundary cannot be weakened.
   perception policy.
 * Stale boundaries are tested at exactly `N` and `N+1` days.
 * Map indicators and dossiers render the same projection.
+* Map overlays consume perceived views and never read raw district data in the
+  HUD or renderer.
 * Legacy views do not bypass the perception service.
 * Intelligence scores are compartmentalized by observer and target and never
   become a global visibility flag.

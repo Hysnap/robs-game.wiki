@@ -80,6 +80,7 @@ more specific return type.
 | `systems/standing_order_processor.gd` | Hydrates due recurring standing orders and resolves manual/standing task conflicts from cadence, shift capacity, and operative traits. | Planning/turn: recurring shift routines and queue composition. |
 | `systems/economy/org_mandate_manager.gd` | Creates and mirrors four-axis mandates, matches operation scope, evaluates intervention authorization, and reconciles ARMS_LENGTH remittance cycles. | Planning/delegation and turn-boundary mandate governance. |
 | `systems/economy/manager_ai_resolver.gd` | Uses resident OCEAN/IQ/agility data plus authored adaptation rules to choose standardization, span of control, reporting, and dyadic collision outcomes. | Managerial AI and mandate reporting. |
+| `systems/economy/mandate_cohort_catalog.gd` | Builds perception-aware assignees and four-axis mandate options, including unscouted planning targets, and prepares selected-mandate review data. | Planning/delegation UI and reconnaissance-aware mandate authoring. |
 | `systems/action_pipeline/action_pipeline_runner.gd` | Runs a declarative verb pipeline in ordered primitive steps. | Planning/turn: execute registered action definitions. |
 | `systems/action_pipeline/action_pipeline_helpers.gd` | Normalizes entity keys and values, resolves actor/commodity state, and loads impact profiles for primitive execution. | Planning/turn: provide typed action-pipeline helpers. |
 | `systems/action_pipeline/action_primitives.gd` | Registers and executes require, move, and transfer/credit/deduct inventory primitives. | Turn: implement reusable primitive behavior. |
@@ -109,6 +110,8 @@ more specific return type.
 | `systems/audio/tactile_sfx.gd` | Loads tactile cue metadata and synthesized or custom AudioStreamWAV cues; suppresses playback in headless mode. | Feedback: provide tactile UI and shell sound cues. |
 | `systems/multilayer_info_loop/district_perception_filter.gd` | Transforms raw district truth into player-perceived, delayed/fuzzed information. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
 | `systems/game_state.gd` | Stores live canonical state and exposes district truth and player-facing projections. | Feedback: prepare projections, perception-filtered views, dialogue, memos, and inbox updates. |
+| `systems/multilayer_info_loop/map_overlay_projector.gd` | Converts perceived district views and active mandates into normalized overlay colors, patterns, and legend entries from authored profiles. | Feedback: prepare map-overlay projections without bypassing perception. |
+| `systems/multilayer_info_loop/hierarchy_tree_projector.gd` | Builds player and external organization trees with stale, unknown, and contracted TBC hierarchy states plus aggregated personnel metrics. | Feedback: prepare intelligence-gated organization drill-down data. |
 
 ### 6. Authoring and intelligence
 

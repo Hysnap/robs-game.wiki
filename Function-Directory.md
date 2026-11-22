@@ -6,6 +6,32 @@ execution work. It is organized by process first and file second. Parameters
 are shown in declaration order, including defaults; private helpers are
 included when they define a file's implementation contract.
 
+## Perception projections
+
+### `systems/multilayer_info_loop/map_overlay_projector.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `reset_cache` | none | `void` | Clears cached overlay profiles for tests or manifest reload |
+| `get_config` | none | `Dictionary` | Loads and validates the manifest-registered `map_overlays` module |
+| `get_available_overlays` | none | `Array[Dictionary]` | Returns ordered selector descriptors |
+| `get_overlay_profile` | `overlay_id: String` | `Dictionary` | Resolves one authored overlay profile |
+| `project_city_overlay` | `overlay_id: String, perceived_district_views: Dictionary, world_state: Dictionary = {}` | `Dictionary` | Projects perceived districts and mandate coverage into render states and legend entries |
+
+### `systems/multilayer_info_loop/hierarchy_tree_projector.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `project_player_org_tree` | `world_state: Dictionary, player_context: Dictionary, root_org_id: String = "ORG:CREW_ENTERPRISE"` | `Dictionary` | Builds the player's organization/personnel roll-up tree |
+| `project_external_org_tree` | `world_state: Dictionary, player_context: Dictionary, org_id: String, hierarchy_records: Array[Dictionary]` | `Dictionary` | Builds an intelligence-gated external tree and contracts unknown tiers |
+
+### `systems/economy/mandate_cohort_catalog.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `build_allocator_catalog` | `ws: Dictionary` | `Dictionary` | Builds assignees, four scope axes, mandate modes, and planning horizons |
+| `build_mandate_review_summary` | `ws: Dictionary, mandate_id: int` | `Dictionary` | Prepares lock, assistance, metrics, and reconnaissance state for mandate review |
+
 ## Turn execution and obligation rollover
 
 ### `systems/sim_controller.gd`

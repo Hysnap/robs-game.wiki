@@ -16,6 +16,7 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Tools-and-Tests-Reference]] - tool pipelines, test dependencies, inputs, outputs, and expected failures
 * [[Creating-New-UI-Elements]] - step-by-step UI authoring and verification
 * [[Data-Authoring]] - choose the right module and add authored content
+* [[Core-Configuration-and-System-Function-Library]] - indexed catalogue of core configuration files, runtime function folders, valid entries, and creation patterns
 * [[Actions-and-Impacts]] - verbs, impact definitions, and metric sinks
 * [[Standardised-Modular-Verb-System-Specification]] - verbs, impact definitions, and metric sinks
 * [[Fog-of-War]] - district intelligence and the raw-to-perceived boundary

@@ -43,3 +43,12 @@ and optional `decay_modifiers` and `handling_attributes`.
 a `modules` dictionary. Society JSON is not discovered by directory scanning:
 register every file path, preserve the consumer's expected root shape, and
 validate the manifest after changes.
+
+## Core configuration library
+
+Use
+[[Core-Configuration-and-System-Function-Library]] as the navigation index for
+the complete set of core schemas, catalogs, manifests, and runtime function
+folders. It also documents discovery rules and the filename/class contracts
+used to add UI commands, target resolvers, crew strategies, compiler widgets,
+and binders.

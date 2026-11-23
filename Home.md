@@ -38,6 +38,16 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Testing-and-Verification]] - completion checks and headless tests
 * [[Tools-and-Tests-Reference]] - compiler, audit, and test pipelines
 
+### Recent implementation references
+
+* [[Society-and-Scenarios#street-addresses-and-residential-drill-down]] -
+  generated streets, residential units, and perception-filtered address views
+* [[UI-Contracts#street-residences-docket]] - source schema and prepared payload
+  for the street/building residential drill-down
+* [[Process-Flows#society-generation-passes]] - current generation order,
+  including workplace, housing, demographic, and anchor allocation
+* [[Testing-and-Verification#focused-validation]] - focused checks for the
+  latest hierarchy, cohort allocation, management, and street-residence work
 
 The [[Architecture]] page includes the current component relationship,
 generation sequence, and directive/feedback sequence diagrams.

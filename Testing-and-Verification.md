@@ -43,15 +43,16 @@ godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 | Family Bible, generation telemetry, or standing-order behavior | `test_family_bible_view.gd`, `test_generation_telemetry.gd`, and focused simulation/docket tests |
 | Standing orders, pause behavior, or planning-fat/Billy Issue resolution | `test_standing_orders_and_billy_issue.gd` |
 | Mandates, OCEAN managerial AI, assistance windows, or ARMS_LENGTH cycles | `test_mandates_and_manager_ai.gd` |
-| Organization hierarchy, mandate allocator, or mandate review UI | `test_ui_pipeline_management.gd`, `test_mandates_and_manager_ai.gd`, and the UI compiler |
+| Organization hierarchy, mandate allocator, or mandate review UI | `test_hierarchy_and_cohort_allocation.gd`, `test_ui_pipeline_management.gd`, `test_mandates_and_manager_ai.gd`, and the UI compiler |
 | Map overlays, stale/unexplored visual states, or overlay legends | Validate the manifest overlay module and localization tokens, then run fog-of-war/intelligence tests and the affected UI pipeline test |
-| New district or establishment pocketbook schema | Run `test_ui_compiler.gd` and `test_ui_preview.gd`; add a focused page/host test before treating the page as complete |
+| New district, establishment, or street-residence pocketbook schema | Run `test_ui_compiler.gd` and `test_ui_preview.gd`; verify the affected UI pipeline test and perception-filtered payload |
 | Directive composer, docket, or staged order flow | `test_directive_composer.gd`, `test_docket_priority_resolver.gd`, then `test_engine_harness.gd` |
 | Turn timing, save/load, or SQLite metadata | `test_calendar_sync.gd`, `test_game_lifecycle_persistence.gd`, then `test_save_slots.gd` |
 | Fog-of-war or information policy | `test_demographic_fuzzing.gd`; include unknown, known, stale, threshold, and malformed-config cases |
 | Intelligence score, exposure, or role clearance | `test_intel_saturation_engine.gd`, `test_crew_intel_and_fow.gd`, and `test_demographic_fuzzing.gd` |
 | Dev Workbench authoring or draft/live validation | `test_dev_authoring_backend.gd`, then `test_catalog_validator.gd`; add the affected live verb test for macro verbs |
 | Spatial demand or staff cognition | `test_spatial_demand_resolver.gd`, `test_staff_cognition_docket.gd` |
+| Street addresses, household hydration, workplace slots, or anchor allocation | `test_society_factory.gd`, `test_job_slots_allocation.gd`, and the affected residential/district UI pipeline test |
 | Transport catalog, stop deployment, route planning, or travel impacts | Add/extend a focused headless route-planner test covering invalid targets, era/fallback selection, stop-based legs, route policy, and route totals; then run `test_verbs_feedback_integration.gd` |
 
 The diary/calendar contract is covered by `test_ui_pipeline_diary.gd`:

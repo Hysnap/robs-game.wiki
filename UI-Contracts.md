@@ -235,6 +235,33 @@ numeric operative into a SQLite `standing_orders` row. Pause dispatches
 day pause. Both commands require a selected single operative and route feedback
 through the diary/inbox contract.
 
+## Street residences docket
+
+The `STREET_RESIDENCES` route is compiled from
+`data_modules/core/ui_schemas/views/street_residences_docket.json` (with the
+pocketbook variant under `views/pocketbooks/`). Its prepared payload is:
+
+```gdscript
+{
+    "district_id": String,
+    "district_name": String,
+    "street_name": String,
+    "units_summary": [{
+        "establishment_id": int,
+        "unit_door_number": String,
+        "occupant_summary": String
+    }]
+}
+```
+
+`cmd_open_street_residences.gd` accepts a district/street pair or the
+normalized `district_id::street_name` filter key, obtains the
+perception-filtered unit list from `SocietyQueries`, and switches to the
+generated domain. Empty or vacant units render localized summaries; the
+linked-list selection routes to the residential docket. The generated view
+only renders this prepared payload and must not read raw household/resident
+rows.
+
 ## Sticky order pad and staged directives
 
 `StickyOrderPad` is the composer-facing form boundary. It obtains registered

@@ -1,6 +1,6 @@
 # Society and Scenarios
 
-**Last verified:** 21 November 2026 against the current society-generation,
+**Last verified:** 23 November 2026 against the current society-generation,
 SQLite-schema, and scenario-manifest implementation.
 
 The active scenario is selected by
@@ -73,6 +73,30 @@ empathy, and power entitlement. Sparse neurodivergence and clinical profiles
 are stored in `resident_behavioral_tags` with severity and diagnosis state.
 The demographics report compares these generated SQLite values with the active
 authored population and personality rules.
+
+## Street addresses and residential drill-down
+
+`PremisesWorkplaceBuilder` generates a deterministic address model for each
+district: unique street names, bounded street property counts, residential
+building/unit names, and door numbers. Residential establishments are linked
+to households, while commercial and civic premises are expanded into
+organization-owned workplace slots from the authored building-class and job
+definitions.
+
+`CitizenDemographicsHydrator` then assigns household members to employment,
+education, church, pub, and other gravity-establishment anchors. Job matching
+uses the `UnifiedAnchorAllocator` spatial indexes and authored education,
+capacity, commute, and role constraints. Tied housing can relocate eligible
+households locally or accept external tied-housing inflow; the generation
+auditor reports these allocation outcomes.
+
+The district view exposes known residential streets through
+`SocietyQueries.get_district_residential_streets()`. Selecting a street routes
+through `cmd_open_street_residences.gd`, which calls
+`get_street_residential_units()` and binds only unit IDs, door numbers, and
+vacant/occupant summaries to the `STREET_RESIDENCES` generated docket.
+Household and resident detail remains behind the normal intelligence and
+perception checks; scenes do not query SQLite directly.
 
 ## SQLite society model
 

@@ -130,6 +130,31 @@ active slot. The lifecycle contract therefore covers state JSON, mounted
 SQLite contracts, and temporal metadata together rather than treating a save
 as a JSON-only operation.
 
+## Current city-generation performance path
+
+The active `[city_generation] pipeline_mode` is
+`REWORKED_DEFERRED_INDEX`. `SocialNetworkGenerator` executes the configured
+`stage_order` rather than the legacy monolithic ordering:
+
+1. districts and civic entities;
+2. residential premises and households;
+3. household/resident index wave;
+4. commercial and industrial premises/job slots;
+5. establishment/slot index wave;
+6. role and housing allocation;
+7. social/Dunbar graph construction;
+8. remaining index wave.
+
+`DBManager` defers secondary SQLite indexes while bulk records are inserted,
+then applies the named index waves. Districts, SQL statements, and household
+hydration are flushed in configured batches. `PremisesWorkplaceBuilder` retains
+`run()` as a legacy single-call entry point, but it delegates to the same
+phased builders; it is not a second implementation.
+
+`LEGACY_ORDER` remains an explicit diagnostic fallback selected only through
+configuration. New behavior and performance claims must be tested against the
+default deferred-index mode.
+
 ## Directive and feedback flow
 
 ```mermaid
@@ -235,6 +260,12 @@ commercial venues are seeded directly into the organization pool.
 `FamilyTreeWeaver` uses `SpatialRadiusIndex` to restrict extended-family
 matching to the configured kinship radius in `business_rules.cfg`. The index
 is an in-memory generation aid; SQLite relationship rows remain authoritative.
+
+`RouteRoundSeeder` is part of citizen hydration post-processing. It reads the
+manifest-registered `route_rounds` module, maps eligible contracted workers and
+depots to service definitions, and persists anti-collision district/day rounds
+in SQLite `service_routes`. It does not execute delivery or collection actions;
+it creates the scheduled route records consumed by later runtime work.
 
 ## Catalog and scenario loading
 

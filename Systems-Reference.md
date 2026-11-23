@@ -58,6 +58,7 @@ more specific return type.
 | `systems/society/spatial_radius_index.gd` | Provides partitioned in-memory radius queries for family and spatial generation; it is not authoritative persistence. | Generation: accelerate bounded spatial matching. |
 | `systems/society/society_generation_auditor.gd` | Reports tied-housing and education/job allocation generation diagnostics. | Verification: diagnose generation imbalances. |
 | `systems/society/social_group_query_helper.gd` | Provides named church, pub, and workplace resident-group queries used by society support code. | Query/support: reusable society grouping reads. |
+| `systems/society/route_round_seeder.gd` | Converts authored service-round rules and eligible livelihood contracts into anti-collision `service_routes` schedule rows. | Generation: seed recurring delivery and collection rounds. |
 | `systems/society/borough_clusterer.gd` | Clusters districts into borough-level spatial groupings. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/dunbar_graph_weaver.gd` | Builds social, kinship, workplace, faith, and cultural graph ties. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/crew_scout_bootstrapper.gd` | Finds and binds starting crew, anchors contracts and inventory, and seeds personal and organization intelligence through configured disclosure and spatial-influence rules. | Generation: build spatial data, society records, relationships, and starting crew. |
@@ -138,6 +139,14 @@ more specific return type.
 | `systems/city_auditor.gd` | Read-only post-generation audit that turns world/database checks into Markdown. | Verification: inspect catalogs, generated worlds, database health, and runtime diagnostics. |
 | `systems/system_auditor.gd` | Runs generation-health checks across world state and the society database. | Verification: inspect catalogs, generated worlds, database health, and runtime diagnostics. |
 | `systems/logger.gd` | Configures structured runtime logging and severity helpers. | Verification: inspect catalogs, generated worlds, database health, and runtime diagnostics. |
+
+### Generation performance contract
+
+`DBManager.get_city_generation_config()` exposes the active pipeline mode,
+batch sizes, deferred-index flag, and ordered stage list. The default is
+`REWORKED_DEFERRED_INDEX`; `SocialNetworkGenerator` owns stage dispatch and
+`DBManager.apply_index_wave()` owns deferred index creation. The
+`LEGACY_ORDER` branch remains for controlled comparison only.
 
 ## Per-file function contracts
 

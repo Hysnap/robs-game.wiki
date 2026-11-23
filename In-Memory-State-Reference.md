@@ -58,6 +58,8 @@ The society database owns:
 * livelihood contracts and social relationships
 * events, obligations, clearing settlements, and mail
 * standing orders and organization mandates
+* service-round schedules in `service_routes`, seeded from the active
+  `route_rounds` module
 * census and entity overview views
 
 Runtime society truth must not be duplicated into `world_state` as a competing
@@ -65,6 +67,13 @@ authoritative copy. `world_state["districts"]`, `["residents"]`, and
 `["establishments"]` may hold prepared/runtime projections or active-crew
 convenience records, but generated society identity and census data remain in
 SQLite and should be queried through `SocietyQueries` or the owning system.
+
+`world_state["staff"]` and `world_state["counterparties"]` are still
+initialized for legacy task/save compatibility and selected older systems.
+They are not alternate generated-society authorities: active crew identity,
+contracts, households, and resident records come from SQLite and are hydrated
+into `residents` when needed. New systems must not add another alias or copy
+of those records.
 
 ## Canonical `world_state` specification
 

@@ -101,6 +101,8 @@ flowchart TD
     Workplace --> Slots[workplace_job_slots]
     Slots --> Hydrate[CitizenDemographicsHydrator]
     Hydrate --> Contracts[livelihood_contracts]
+    Hydrate --> Routes[RouteRoundSeeder]
+    Routes --> ServiceRoutes[(service_routes)]
 ```
 
 `ParcelCivicPlanner` applies authored residential/commercial/industrial values
@@ -112,6 +114,27 @@ slots; `CitizenDemographicsHydrator` assigns residents and contracts.
 `kinship_clan_radius_m` through `SpatialRadiusIndex` when matching extended
 family members. This keeps surname/ethnicity matching spatially bounded while
 writing the resulting relationship edges to SQLite.
+
+### Deferred-index and batch boundaries
+
+The default reworked pipeline deliberately places secondary-index work between
+bulk generation stages. `district_batch_size`, `sql_flush_batch_size`, and
+`household_flush_batch_size` control transaction/queue boundaries; they do not
+change authored population rules. `INDEX_WAVE_HOUSEHOLDS_RESIDENTS`,
+`INDEX_WAVE_ESTABS_SLOTS`, and `INDEX_WAVE_REMAINING` are explicit
+`DBManager.apply_index_wave()` calls. A missing or unknown stage is a
+configuration error, not a request to silently use the legacy order.
+
+### Service-route round seeding
+
+After residents and livelihood contracts exist, `RouteRoundSeeder` identifies
+roundsmen, insurance collectors, rent collectors, and eligible depot
+establishments. The manifest's `route_rounds.json` defines delivery/collection
+windows, fixed versus rotating patches, districts per worker, seasonal
+multipliers, absence coverage, and anti-collision penalties. The seeder writes
+`service_routes` rows keyed by worker, service, district, and day; it skips
+when no eligible workers or residential districts exist. This is schedule
+seeding only and is separate from turn-time route execution.
 
 ## Directive execution and impacts
 

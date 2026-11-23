@@ -24,6 +24,20 @@ The UI compiler is validated separately:
 godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 ```
 
+## City-generation performance
+
+Run the isolated benchmark from the repository root when changing generation
+batching, deferred indexes, spatial allocation, or large-population hydration:
+
+```powershell
+godot --headless --path . --script res://tests/test_benchmark_city_r10.gd
+```
+
+The benchmark must complete successfully, print the active pipeline mode,
+report all generation stages and final entity counts, and close its isolated
+database. Compare wall-clock and memory results across changes; do not turn a
+machine-specific timing into a hard test threshold.
+
 ## Focused validation
 
 | Change | Validation |
@@ -53,6 +67,7 @@ godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 | Dev Workbench authoring or draft/live validation | `test_dev_authoring_backend.gd`, then `test_catalog_validator.gd`; add the affected live verb test for macro verbs |
 | Spatial demand or staff cognition | `test_spatial_demand_resolver.gd`, `test_staff_cognition_docket.gd` |
 | Street addresses, household hydration, workplace slots, or anchor allocation | `test_society_factory.gd`, `test_job_slots_allocation.gd`, and the affected residential/district UI pipeline test |
+| Service-round configuration or route seeding | `test_society_factory.gd` or a focused route-seeding test; verify `service_routes` rows, worker/day uniqueness, fixed/rotating patch behavior, and no-worker/no-district handling |
 | Transport catalog, stop deployment, route planning, or travel impacts | Add/extend a focused headless route-planner test covering invalid targets, era/fallback selection, stop-based legs, route policy, and route totals; then run `test_verbs_feedback_integration.gd` |
 
 The diary/calendar contract is covered by `test_ui_pipeline_diary.gd`:

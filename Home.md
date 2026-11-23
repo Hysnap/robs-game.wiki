@@ -48,6 +48,11 @@ simulation. This wiki is the single source of truth for project guidance.
   including workplace, housing, demographic, and anchor allocation
 * [[Testing-and-Verification#focused-validation]] - focused checks for the
   latest hierarchy, cohort allocation, management, and street-residence work
+* [[Society-and-Scenarios#generation-performance-and-service-rounds]] -
+  deferred-index generation, phased batching, benchmark coverage, and
+  route-round seeding
+* [[Testing-and-Verification#city-generation-performance]] - the radius-10
+  headless benchmark and generation-pipeline checks
 
 The [[Architecture]] page includes the current component relationship,
 generation sequence, and directive/feedback sequence diagrams.
@@ -70,3 +75,15 @@ must not contain replacement README or HOWTO guides.
 | `tests/` | Headless SceneTree verification |
 | `tools/` | Build, generation, and validation utilities |
 | `reports/`, `refactored/` | Investigation and migration work, not production dependencies |
+
+## Code status and obsolete material
+
+The `refactored/` tree is archived migration material. Its duplicate
+controllers, actions, views, sinks, tests, and copied source files are not
+runtime dependencies and must not be used as implementation examples.
+
+The pocketbook street-residence source and generated files retain the
+historical `streed_residences` spelling, while the primary route uses
+`street_residences`. Treat the misspelled pocketbook pair as compatibility
+debt; do not add new references to it until it is deliberately migrated and
+the compiler output is regenerated.

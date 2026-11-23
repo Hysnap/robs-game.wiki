@@ -49,6 +49,26 @@ The current passes are:
    and seed personal/organization intelligence.
 8. Run post-generation job and city-health audits.
 
+### Generation performance and service rounds
+
+The active pipeline is `REWORKED_DEFERRED_INDEX`, configured in
+`data_modules/core/business_rules.cfg`. It processes districts in batches,
+buffers SQL writes, and postpones secondary indexes until three explicit waves.
+This reduces write overhead while preserving the same SQLite authority and
+stage contracts. `tests/test_benchmark_city_r10.gd` runs an isolated radius-10
+headless generation and reports street, ingestion, premises, citizen, Dunbar,
+total wall-clock, memory, and final entity counts. It is a measurement tool,
+not a gameplay test or a fixed performance threshold.
+
+`RouteRoundSeeder` runs during resident hydration after livelihood contracts
+are available. `route_rounds.json` currently defines milk, soft-drinks, coal,
+insurance, and rent/check rounds. Staffing coverage accounts for absences and
+bank holidays; fixed milk territories and rotating service patches are
+allocated across residential districts while penalizing same-day collisions.
+The result is persisted in the `service_routes` table. Route rows represent
+planned service coverage and do not themselves transfer stock, collect cash,
+or advance simulation time.
+
 The modular society builders are responsible for their own output:
 
 | Builder | Responsibility |
@@ -67,6 +87,22 @@ The family weaver reads `[spatial_influence] kinship_clan_radius_m` from
 `business_rules.cfg` and uses the configured distance mode. Its default is
 1,500 metres. Spatial-radius clustering is a generation optimisation and does
 not replace stored relationship or establishment truth in SQLite.
+
+## Current code-audit findings
+
+These are documentation and migration findings, not approved deletion work:
+
+* `refactored/` contains archived copies of former runtime architecture,
+  including `social_network_generator copy.gd`, `city_view_old.gd`, old action
+  implementations, and duplicate tests. It is intentionally outside the
+  production dependency graph.
+* `PremisesWorkplaceBuilder.run()` is a compatibility entry point that
+  delegates to the three phased builders; callers should prefer the phased
+  pipeline and it should not acquire separate logic.
+* The pocketbook schema/generated pair named
+  `streed_residences_docket` duplicates the correctly spelled
+  `street_residences_docket` route. It is compiler output/legacy naming debt,
+  not a second residential feature.
 
 Resident records now include IQ, mental agility, Machiavellianism, affective
 empathy, and power entitlement. Sparse neurodivergence and clinical profiles

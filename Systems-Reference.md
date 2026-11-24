@@ -95,6 +95,8 @@ more specific return type.
 | `systems/impacts/impact_calculator.gd` | Calculates reusable numeric impact operations. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
 | `systems/impacts/universal_metric_sink.gd` | Applies profile-driven metric deltas to canonical state and ambient behavior. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
 | `systems/impacts/ambient_decay_processor.gd` | Applies inventory decay during ambient simulation ticks. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
+| `systems/economy/fiscal_calculator.gd` | Resolves the active year-specific UK regime and calculates payroll, benefits, housing, VAT/excise, liquidity splits, and crime-victimization effects. | Turn/boundary: apply era-specific taxes, welfare, housing, and household cash rules. |
+| `systems/economy/macro_economy_processor.gd` | Processes district cohorts and active residents on weekly rollovers, including pocket, household-cache, bank-deposit, behavioural-drain, and informal-debt flows. | Turn/boundary: update district and resident economic liquidity. |
 | `systems/economy/obligation_ledger.gd` | Owns SQLite obligation creation, balance changes, settlement rails, mail, and daily rollover. | Turn: dispatch directives, settle obligations, advance clearance, and report overdue balances. |
 | `systems/engine_result.gd` | Standardizes success/failure results returned by runtime actions. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
 

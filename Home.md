@@ -5,6 +5,11 @@ simulation. This wiki is the single source of truth for project guidance.
 
 ## Start here
 
+### Play the game
+
+* [[How-to-Play]] - a plain-language introduction to the city, your crew, orders,
+  turns, money, and the information available to you
+
 ### Implement or review code
 
 * [[Development-Workflow]] - ownership rules and change workflow
@@ -40,6 +45,15 @@ simulation. This wiki is the single source of truth for project guidance.
 
 ### Recent implementation references
 
+* [[How-to-Play]] - player guide for operating a crew and reading the city's
+  changing economic and social conditions
+* [[Society-and-Scenarios#historical-economy-liquidity-and-behavioural-profiles]] -
+  historical UK tax and benefit regimes, resident cash, household caches,
+  and individual behavioural drains
+* [[Process-Flows#weekly-economy-rollover]] - week-boundary wage, benefit,
+  housing, district liquidity, and idiosyncratic behaviour processing
+* [[Testing-and-Verification#focused-validation]] - macro-economic liquidity
+  and historical fiscal-regime headless verification
 * [[Society-and-Scenarios#street-addresses-and-residential-drill-down]] -
   generated streets, residential units, and perception-filtered address views
 * [[UI-Contracts#street-residences-docket]] - source schema and prepared payload

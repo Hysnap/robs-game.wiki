@@ -243,6 +243,14 @@ The composite primary key is `(entity_type, entity_id, measure_id)`.
 Behavioral-tag rows are sparse: residents normally have no row for a profile
 that did not apply during generation.
 
+Behavioural tags are resolved against `system_labels` using the
+`BEHAVIORAL_TAG` domain. The core label registry now includes neurodivergent,
+clinical, youth, addiction, covert-leverage, and idiosyncratic-economic tags
+from the active personality rules. Player-facing names are paired with
+`UI_BEHAVIORAL_TAG_*` localization keys in `ui_strings.csv`, while the database
+keeps canonical uppercase codes and descriptions. The two sources must remain
+complete: every personality-rule tag needs a DB label and a UI localization key.
+
 ### Work, relationships, and organizations
 
 #### `workplace_job_slots`

@@ -110,6 +110,35 @@ are stored in `resident_behavioral_tags` with severity and diagnosis state.
 The demographics report compares these generated SQLite values with the active
 authored population and personality rules.
 
+## Historical economy, liquidity, and behavioural profiles
+
+The active 1980s scenario is governed by time-indexed UK fiscal regimes. The
+fiscal data covers PAYE income tax, employee and employer National Insurance,
+VAT, excise duties, state pensions, welfare, Child Benefit, housing costs, and
+historical domestic-rates or rent treatment. The city moves through configured
+1970-1978, 1979-1990, 1991-2009, and 2010-present rules as the simulation year
+changes.
+
+At a weekly rollover, the economy calculates district-level wages and benefits,
+housing outflow, usable spending capacity, and a wealth-profile liquidity split.
+Active residents receive take-home pay or benefits as:
+
+* pocket `CASH` carried by the resident;
+* a household `HOUSEHOLD_<id>` cash cache; and
+* a formal demand-deposit obligation for residents who use banking.
+
+Unbanked residents keep the appropriate pocket and household portions rather
+than creating a bank deposit. Cash is therefore not just an abstract district
+total: it is held by residents and households in the same live world state.
+
+Residents may also carry sparse behavioural tags. These are displayed through
+database labels and localized UI keys, and economic tags can drain a resident's
+pocket, household stash, or bank deposit during weekly or monthly rollovers.
+The current profiles include compulsive gambling, alcohol or opiate dependence,
+secret affairs, corrupt officials, and historically sensitive hidden-sexuality
+profiles. A tag is a simulation profile with a severity and category, not a
+diagnosis or a deterministic statement about a person's real-life behaviour.
+
 ## Street addresses and residential drill-down
 
 `PremisesWorkplaceBuilder` generates a deterministic address model for each

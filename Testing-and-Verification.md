@@ -56,6 +56,7 @@ machine-specific timing into a hard test threshold.
 | Roster, residential, diary, cashbook, or navigation view | `test_ui_pipeline_roster.gd`, `test_ui_pipeline_residential.gd`, `test_ui_pipeline_diary.gd`, `test_ui_pipeline_cashbook.gd`, or `test_ui_pipeline_nav.gd` |
 | Family Bible, generation telemetry, or standing-order behavior | `test_family_bible_view.gd`, `test_generation_telemetry.gd`, and focused simulation/docket tests |
 | Standing orders, pause behavior, or planning-fat/Billy Issue resolution | `test_standing_orders_and_billy_issue.gd` |
+| Historical fiscal regimes, household benefits, macro liquidity, or idiosyncratic behavioural drains | `test_macro_economy_liquidity.gd` |
 | Mandates, OCEAN managerial AI, assistance windows, or ARMS_LENGTH cycles | `test_mandates_and_manager_ai.gd` |
 | Organization hierarchy, mandate allocator, or mandate review UI | `test_hierarchy_and_cohort_allocation.gd`, `test_ui_pipeline_management.gd`, `test_mandates_and_manager_ai.gd`, and the UI compiler |
 | Map overlays, stale/unexplored visual states, or overlay legends | Validate the manifest overlay module and localization tokens, then run fog-of-war/intelligence tests and the affected UI pipeline test |

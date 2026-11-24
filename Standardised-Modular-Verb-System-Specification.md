@@ -16,11 +16,18 @@ directive
 ```
 
 `VerbRouter` mounts core definitions recursively from
-`data_modules/core/verbs/`, then applies an optional variant overlay and
-`verb_mappings.json` aliases. The active runtime registry is declarative:
-definitions are executed through `ActionPipelineRunner` and
-`ActionPrimitives`. Archived action scripts under `refactored/` are not
-discovered by the production router.
+`data_modules/core/verbs/`, then mounts each selected flavour in order and
+loads each module's `verb_mappings.json`. A matching flavour definition
+overlays the existing definition by default; `_meta.replace_core: true`
+replaces it instead. Flavour overlays can add or update parameters and steps,
+and their impact directories are accumulated. Later alias mappings override
+earlier mappings with the same key.
+
+The active runtime registry is declarative: definitions are executed through
+`ActionPipelineRunner` and `ActionPrimitives`. Archived action scripts under
+`refactored/` are not discovered by the production router. The map menu warns
+when more than one flavour is selected because combinations are not currently
+verified; see [[Creating-a-New-Environment-City]].
 
 `SimController.execute_directive()` is the simulation entry point. It dispatches
 the result's impact deltas through `ImpactRouter`; the router and universal

@@ -26,6 +26,11 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Fog-of-War]] - district masking and raw-to-perceived boundaries
 * [[Intelligence-and-Perception]] - knowledge, exposure, disclosure, and decay
 
+### Start a new environment
+
+* [[Creating-a-New-Environment-City]] - generate a new city from the map menu,
+  choose its layout inputs, and understand the resulting save
+
 ### Author data or UI
 
 * [[Data-Authoring]] - choose and add authored content

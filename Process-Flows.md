@@ -31,7 +31,8 @@ metadata into runtime services; `GameState` owns the in-memory canonical state.
 
 ```mermaid
 sequenceDiagram
-    participant UI as Map / generation UI
+    participant Map as MapMenu
+    participant Loader as CityGeneratorLoader
     participant Gen as CityGenerationController
     participant Save as SaveManager
     participant Crafter as CustomCityCrafter
@@ -41,9 +42,12 @@ sequenceDiagram
     participant DB as DBManager / SQLite
     participant Crew as CrewScoutBootstrapper
 
-    UI->>Gen: run_pipeline(seed, slot, overrides)
+    Map->>Save: write city settings under user://cities/
+    Map->>Loader: pending_city_settings
+    Loader->>Gen: run_pipeline(seed, next slot, settings)
     Gen->>Save: prepare_new_slot(slot)
     Gen->>Crafter: generate_city_async(seed)
+    Gen->>Crafter: apply settings matching CityConfiguration properties
     Crafter-->>Gen: generated streets and wards
     Gen->>State: initialize_fresh_state()
     Gen->>Adapter: ingest_citycrafter_generation()
@@ -59,13 +63,19 @@ sequenceDiagram
     Intel->>State: persist knowledge_pools and crew affiliations
     Crew->>DB: bind operative contracts
     Gen->>Save: save_game(slot, city layout)
-    Save-->>UI: completed or failed
+    Save-->>Loader: completed or failed
+    Loader->>Loader: open city view on success
 ```
 
 Progress callbacks are emitted by `CityGenerationController`; society
 generation supplies nested progress for its population stages. The temporary
 city-crafter node is attached to the scene tree only while asynchronous
 generation requires it and is removed before completion.
+
+The map-menu settings and the generated save are separate: settings are
+written before generation starts, while the loader chooses the next available
+save slot. See [[Creating-a-New-Environment-City]] for the current controls,
+validation, and save-name limitation.
 
 ## Society-generation passes
 

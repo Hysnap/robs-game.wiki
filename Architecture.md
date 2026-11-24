@@ -120,8 +120,12 @@ sequenceDiagram
 
 `SaveManager` stores `game_state.json`, `meta.json`, `city_layout.json`, and
 the slot's `society.db` under `user://saves/<slot>`. Loading restores the
-state/layout and mounts the slot database. `MapMenu` also persists reusable
-city settings under `user://cities/`.
+state/layout and mounts the slot database. `MapMenu` writes the submitted city
+settings under `user://cities/` and to `last_generated.json`; the current menu
+does not provide a preset-loading control. The city-name input is saved in
+those settings but is not currently copied into world metadata, so save-list
+display names come from world metadata or fall back to the slot ID. See
+[[Creating-a-New-Environment-City]] for the player workflow.
 
 Each completed `SimController.process_turn_cycle()` advances the canonical
 simulation day, updates the in-memory metadata, synchronizes

@@ -1,14 +1,32 @@
 # Society and Scenarios
 
-**Last verified:** 23 November 2026 against the current society-generation,
+**Last verified:** 24 November 2026 against the current society-generation,
 SQLite-schema, and scenario-manifest implementation.
 
 The active scenario is selected by
 `data_modules/core/business_rules.cfg`. Its `[society] manifest_path` points
 to `data_modules/core/spatial/society/society_manifest_1980s_midlands.json`.
-That manifest currently selects the 1980s West Midlands scenario and registers
-the `startpoint` from `data_modules/crime/`, plus core spatial, demographic,
-label, job, personality, schema, and city-configuration modules.
+That manifest identifies the setting as 1980s West Midlands and registers the
+`startpoint` from `data_modules/crime/`, plus core spatial, demographic,
+label, job, personality, schema, and city-configuration modules. The selected
+startpoint, `street_crew_1980.json`, currently initializes the simulation in
+January 1975. The manifest's 1980s era metadata and the startpoint's 1975
+calendar therefore do not agree; use the startpoint/calendar values as the
+current in-game start date.
+
+## Creating a city from the map menu
+
+The main-menu **New City** route opens `scenes/menus/map_menu/map_menu.tscn`.
+The map menu collects a city name, seed ID, radius, vacancy chance, zoning
+weights, residential-density profile, and optional installed flavour packs.
+It writes these settings under `user://cities/`, then hands them to
+`CityGeneratorLoader` and `CityGenerationController`. The loader chooses the
+next available save slot; the generation pipeline builds the layout and
+society database, seeds the starting crew, saves the slot, and opens the city.
+
+The map menu changes generation inputs, not the active scenario or its
+authored population rules. For the control-by-control instructions and known
+save-name behavior, see [[Creating-a-New-Environment-City]].
 
 The manifest's `db_schema` entry is a directory, not a monolithic SQL file.
 `DBManager` collects all `.sql` files from the core and optional
@@ -112,12 +130,13 @@ authored population and personality rules.
 
 ## Historical economy, liquidity, and behavioural profiles
 
-The active 1980s scenario is governed by time-indexed UK fiscal regimes. The
+The active scenario is governed by time-indexed UK fiscal regimes. Its current
+startpoint begins in 1975, so the 1970-1978 rules apply at game start. The
 fiscal data covers PAYE income tax, employee and employer National Insurance,
 VAT, excise duties, state pensions, welfare, Child Benefit, housing costs, and
-historical domestic-rates or rent treatment. The city moves through configured
-1970-1978, 1979-1990, 1991-2009, and 2010-present rules as the simulation year
-changes.
+historical domestic-rates or rent treatment. As the simulation year changes,
+the city moves through the configured 1970-1978, 1979-1990, 1991-2009, and
+2010-present rules.
 
 At a weekly rollover, the economy calculates district-level wages and benefits,
 housing outflow, usable spending capacity, and a wealth-profile liquidity split.

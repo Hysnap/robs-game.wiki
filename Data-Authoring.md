@@ -25,6 +25,27 @@ For commodities, recipes, and macro verbs, prefer the
 enforces registered metric/primitive whitelists and distinguishes saveable WIP
 drafts from live composer definitions.
 
+For additive bulk creation of commodity profiles or verb definitions, use
+`tools/importers/csv_bulk_importer.gd`:
+
+```powershell
+godot --headless --path . --script res://tools/importers/csv_bulk_importer.gd -- --commodities=res://path/to/commodities.csv --verbs=res://path/to/verbs.csv
+```
+
+Either input is optional; provide at least one. Commodity CSVs require
+`id,module,category,display_name_token,base_cost`; verb CSVs require
+`verb_token,module,label_token,allowed_scopes`. The importer validates IDs,
+scopes, impact models, primitives, categories, and localization tokens against
+the current registries. It appends missing properties/modes to existing
+definitions but never overwrites conflicting values; `--overwrite` is
+rejected. Failed validation aborts before any staged file writes. New
+localization tokens are appended to `ui_strings.csv`; run the UI compiler
+afterward to regenerate the translation resources.
+
+The committed batch files under `tools/importers/batches/` are examples of the
+accepted CSV shape. Run `tests/test_crime_impacts_and_bulk_importer.gd` when
+changing the importer or its additive/conflict behavior.
+
 ## Catalog profiles
 
 The loader supports `_base.json` inheritance, directory leaves with

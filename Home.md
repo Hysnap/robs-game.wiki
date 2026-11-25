@@ -17,10 +17,12 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Systems-Reference]] - system responsibilities aligned to game progress
 * [[Function-Directory]] - current callable signatures and process ownership
 * [[Core-Configuration-and-System-Function-Library]] - one index for configuration families and runtime function folders
+* [[Business-Rules-Configuration]] - each active config key, its current value, and supported entries
+* [[Scenario-Flavour-and-Module-Loading]] - flavour selection, module layering, and save behavior
 
 ### Understand a runtime flow
 
-* [[Process-Flows]] - boot, generation, directives, turn, feedback, and mandate paths
+* [[Process-Flows]] - index of focused, individual process-flow pages
 * [[Actions-and-Impacts]] - actions, primitives, impact routing, and metric mutation
 * [[Standardised-Modular-Verb-System-Specification]] - declarative verb contract
 * [[Fog-of-War]] - district masking and raw-to-perceived boundaries
@@ -55,15 +57,15 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Society-and-Scenarios#historical-economy-liquidity-and-behavioural-profiles]] -
   historical UK tax and benefit regimes, resident cash, household caches,
   and individual behavioural drains
-* [[Process-Flows#weekly-economy-rollover]] - week-boundary wage, benefit,
-  housing, district liquidity, and idiosyncratic behaviour processing
+* [[Weekly-Economy-Rollover]] - week-boundary wage, benefit, housing, district
+  liquidity, and idiosyncratic behaviour processing
 * [[Testing-and-Verification#focused-validation]] - macro-economic liquidity
   and historical fiscal-regime headless verification
 * [[Society-and-Scenarios#street-addresses-and-residential-drill-down]] -
   generated streets, residential units, and perception-filtered address views
 * [[UI-Contracts#street-residences-docket]] - source schema and prepared payload
   for the street/building residential drill-down
-* [[Process-Flows#society-generation-passes]] - current generation order,
+* [[Society-Generation-Flow]] - current generation order,
   including workplace, housing, demographic, and anchor allocation
 * [[Testing-and-Verification#focused-validation]] - focused checks for the
   latest hierarchy, cohort allocation, management, and street-residence work

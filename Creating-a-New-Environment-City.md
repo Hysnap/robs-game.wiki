@@ -53,6 +53,8 @@ If installed flavour directories are present under `data_modules/`, the menu
 lists them as checkboxes, excluding `core` and `shared`. Selected flavours are
 loaded with the core data for this new game. Selecting more than one displays
 a warning because combined flavour packs are not currently verified.
+See [[Scenario-Flavour-and-Module-Loading]] for the module families, merge
+behavior, save metadata, and current multi-pack limitation.
 
 ## 5. Generate and open the city
 

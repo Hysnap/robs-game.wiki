@@ -19,6 +19,9 @@ detailed system contracts.
 | Stationery definitions | `data_modules/core/ui_schemas/stationary/definitions/` | [[UI-Contracts]] |
 | Stationery manifests | `data_modules/core/ui_schemas/stationary/manifests/` | [[UI-Contracts]], [[Society-and-Scenarios]] |
 | Themes | `data_modules/core/theme_profiles/` | [[UI-Contracts]] |
+| Business rules | `data_modules/core/business_rules.cfg` | [[Business-Rules-Configuration]] |
+| Verb aliases | `data_modules/core/verb_mappings.json` | [[Business-Rules-Configuration]] |
+| Optional flavour modules | `data_modules/<flavour>/` | [[Scenario-Flavour-and-Module-Loading]], [[Society-and-Scenarios]] |
 | Spatial data | `data_modules/core/spatial/{districts,society,transport}/` | [[Society-and-Scenarios]], [[Fog-of-War]] |
 | Recipes | `data_modules/core/recipes/` | [[Developer-Authoring-Workbench]], [[Data-Authoring]] |
 | Feedback | `data_modules/core/feedback/`, `data_modules/*/feedback/` | [[Actions-and-Impacts]], [[UI-Contracts]] |
@@ -37,11 +40,11 @@ command, or generated view; `Verification` means focused headless coverage.
 
 | Feature | Process | System/function | Catalog | Structure | UI | Verification |
 |---|---|---|---|---|---|---|
-| Scene setup and save/load | [[Process-Flows]] | `ScenarioManifestManager`, `SaveManager`, `DBManager` | Scenario manifest and `business_rules.cfg` | [[In-Memory-State-Reference]], [[Database-Schema]] | ShellRegistry/ViewHost | [[Testing-and-Verification]] |
-| City and society generation | [[Process-Flows]], [[Creating-a-New-Environment-City]] | `MapMenu`, `CityGeneratorLoader`, `CityGenerationController`, society passes, `CrewScoutBootstrapper` | Spatial modules and society manifest | `world_state.districts/residents`, society DB | Map menu and generation progress screen | Society/generation tests |
-| Directive planning and execution | [[Process-Flows]], [[Actions-and-Impacts]] | `DirectiveComposerController`, `TargetDomainRegistry`, `VerbRouter`, `ActionPipelineRunner` | Verbs, target scopes, impacts | Directive payload, `executed_events` | Action planner schemas | Verb/action pipeline tests |
-| Standing and recurring orders | [[Process-Flows]] | `StandingOrderProcessor`, `DocketManager`, `SimController` | Standing-order payloads and cadence params | `standing_orders`, resident pause stamp | Action planner/save/pause commands | `test_standing_orders_and_billy_issue.gd` |
-| Organization mandates | [[Process-Flows]], [[Systems-Reference]] | `OrgMandateManager`, `ManagerAIResolver`, management commands | `manager_adaptation_rules.json`, mandate scopes | `world_state.organizations/org_mandates`, `org_mandates` table | Navigation, management schema, four action handlers | `test_ui_pipeline_management.gd`, `test_mandates_and_manager_ai.gd` |
+| Scene setup and save/load | [[Boot-and-State-Initialization]], [[Persistence-and-Audit-Flow]] | `ScenarioManifestManager`, `SaveManager`, `DBManager` | Scenario manifest and `business_rules.cfg` | [[In-Memory-State-Reference]], [[Database-Schema]] | ShellRegistry/ViewHost | [[Testing-and-Verification]] |
+| City and society generation | [[City-Generation-Flow]], [[Society-Generation-Flow]], [[Creating-a-New-Environment-City]] | `MapMenu`, `CityGeneratorLoader`, `CityGenerationController`, society passes, `CrewScoutBootstrapper` | Spatial modules and society manifest | `world_state.districts/residents`, society DB | Map menu and generation progress screen | Society/generation tests |
+| Directive planning and execution | [[Directive-Execution-and-Impacts]], [[Actions-and-Impacts]] | `DirectiveComposerController`, `TargetDomainRegistry`, `VerbRouter`, `ActionPipelineRunner` | Verbs, target scopes, impacts | Directive payload, `executed_events` | Action planner schemas | Verb/action pipeline tests |
+| Standing and recurring orders | [[Standing-Order-Hydration-and-Queue-Conflict]] | `StandingOrderProcessor`, `DocketManager`, `SimController` | Standing-order payloads and cadence params | `standing_orders`, resident pause stamp | Action planner/save/pause commands | `test_standing_orders_and_billy_issue.gd` |
+| Organization mandates | [[Organization-Mandates-and-Management-UI]], [[Mandate-and-Managerial-AI-Cycle]], [[Systems-Reference]] | `OrgMandateManager`, `ManagerAIResolver`, management commands | `manager_adaptation_rules.json`, mandate scopes | `world_state.organizations/org_mandates`, `org_mandates` table | Navigation, management schema, four action handlers | `test_ui_pipeline_management.gd`, `test_mandates_and_manager_ai.gd` |
 | Intelligence and perception | [[Intelligence-and-Perception]], [[Fog-of-War]] | `IntelManager`, `DistrictPerceptionFilter` | Fog, exposure, and impact perception | `knowledge_pools`, perception payloads | Dockets and linked views | Intelligence/perception tests |
 | Economy and obligations | [[Actions-and-Impacts]], [[Database-Schema]] | `ObligationLedger`, settlement rails, impact processors | Obligation types, settlement rails, impact profiles | `obligations`, settlements, mail | Finance/diary views | Obligation and lifecycle tests |
 | UI compilation | [[UI-Compiler-Process]], [[UI-Contracts]] | `UICompiler`, widget emitters, binders | View and stationary schemas, themes | Generated script contract | ViewHost/generated views | UI pipeline tests |
@@ -66,6 +69,16 @@ means every JSON file is active:
 Use uppercase underscore IDs for catalog keys and lowercase underscore paths
 and filenames. Put explanatory metadata in `_meta`; runtime loaders normally
 ignore it. Required fields are enforced by their loader or test.
+
+## Flavour module loading
+
+The scenario manifest selected through `business_rules.cfg` defines the base
+scenario; optional flavour directories add catalog, verb, impact, and feedback
+content. Selected flavour slugs are saved with the game and reused when its
+module chain is restored. The map menu warns that combinations are unverified,
+so prefer one flavour pack per game. See
+[[Scenario-Flavour-and-Module-Loading]] for discovery, merge rules, and loader
+caveats.
 
 ## Runtime function folders
 

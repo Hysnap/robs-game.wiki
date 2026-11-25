@@ -69,6 +69,11 @@ simulation. This wiki is the single source of truth for project guidance.
   including workplace, housing, demographic, and anchor allocation
 * [[Testing-and-Verification#focused-validation]] - focused checks for the
   latest hierarchy, cohort allocation, management, and street-residence work
+* [[Society-Generation-Flow#service-route-round-seeding]] and
+  [[Diary-Calendar-Flow#turn-task-timing-and-feedback-visibility]] - current
+  route territory options, continuous day scheduling, and feedback visibility
+* [[Testing-and-Verification#focused-validation]] - crime route overlay,
+  timeline spillover, and witness-filter regression test
 * [[Society-and-Scenarios#generation-performance-and-service-rounds]] -
   deferred-index generation, phased batching, benchmark coverage, and
   route-round seeding

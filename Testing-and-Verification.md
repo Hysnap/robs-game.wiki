@@ -70,6 +70,7 @@ machine-specific timing into a hard test threshold.
 | Spatial demand or staff cognition | `test_spatial_demand_resolver.gd`, `test_staff_cognition_docket.gd` |
 | Street addresses, household hydration, workplace slots, or anchor allocation | `test_society_factory.gd`, `test_job_slots_allocation.gd`, and the affected residential/district UI pipeline test |
 | Service-round configuration or route seeding | `test_society_factory.gd` or a focused route-seeding test; verify `service_routes` rows, worker/day uniqueness, fixed/rotating patch behavior, and no-worker/no-district handling |
+| Crime route overlays, un-premised operators, day-queue timing, or witness-filtered feedback | `godot --headless --path . --script res://tests/test_crime_routes_and_timeline.gd`; verify core and crime rounds coexist, `SHARED_MARKETPLACE` routes can be un-premised, task duration spills into later window anchors, and only relevant/witnessed feedback slips surface |
 | Transport catalog, stop deployment, route planning, or travel impacts | Add/extend a focused headless route-planner test covering invalid targets, era/fallback selection, stop-based legs, route policy, and route totals; then run `test_verbs_feedback_integration.gd` |
 
 The diary/calendar contract is covered by `test_ui_pipeline_diary.gd`:

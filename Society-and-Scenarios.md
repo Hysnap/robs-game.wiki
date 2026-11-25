@@ -80,12 +80,14 @@ not a gameplay test or a fixed performance threshold.
 
 `RouteRoundSeeder` runs during resident hydration after livelihood contracts
 are available. `route_rounds.json` currently defines milk, soft-drinks, coal,
-insurance, and rent/check rounds. Staffing coverage accounts for absences and
-bank holidays; fixed milk territories and rotating service patches are
-allocated across residential districts while penalizing same-day collisions.
-The result is persisted in the `service_routes` table. Route rows represent
-planned service coverage and do not themselves transfer stock, collect cash,
-or advance simulation time.
+insurance, and rent/check rounds in core, with additional crime-flavour rounds
+when that flavour is active. The seeder persists scheduled rows in
+`service_routes`; the schedules do not themselves transfer stock, collect
+cash, or advance simulation time. See
+[[Society-Generation-Flow#service-route-round-seeding]] for the supported
+territory, patch, and un-premised-operator settings. Although the data includes
+staffing-coverage, part-time-ratio, and seasonal-multiplier fields, the current
+seeding path does not use them to calculate route staffing or seasonal demand.
 
 The modular society builders are responsible for their own output:
 

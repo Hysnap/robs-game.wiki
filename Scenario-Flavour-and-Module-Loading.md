@@ -24,7 +24,7 @@ replace that manifest.
 
 Current loaders can read these optional module-relative directories/files:
 
-| Pack path | Runtime behavior |
+| Pack path or module | Runtime behavior |
 |---|---|
 | `commodities/` | Loads commodity profiles after core; a duplicate ID replaces the prior registry entry |
 | `recipes/` | Loads recipe profiles after core; a duplicate ID replaces the prior registry entry |
@@ -35,11 +35,14 @@ Current loaders can read these optional module-relative directories/files:
 | `verbs/**/target_scope.json` | Adds or merges target categories/scopes alongside the verb overlay |
 | `verbs/**/feedback.json` | Supplies verb-specific feedback |
 | `feedback/` | Supplies shared feedback outcomes |
+| `route_rounds` module | Adds or deep-merges service-round definitions from the scenario/flavour manifest; matching round keys are recursively overlaid |
 
 Commodity, recipe, and transport registries are merged in module order, with
 later IDs replacing earlier definitions. Verb and target-scope overlay
 contracts are documented in [[Standardised-Modular-Verb-System-Specification]]
-and [[Systems-Reference]].
+and [[Systems-Reference]]. The core scenario registers `route_rounds`; the
+crime flavour registers an overlay for that same module, so its crime rounds
+are added while core rounds such as `MILK_ROUND` remain available.
 
 ## Mounting caveats
 

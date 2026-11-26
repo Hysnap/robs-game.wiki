@@ -26,10 +26,13 @@ SQLite integers (`0` or `1`).
 | 201 | `data_modules/core/schema/201_performance_indexes.sql` | Lookup and query indexes |
 
 `DBManager.initialize_database(true, ...)` drops existing views and tables,
-then rebuilds this sequence. Core labels are loaded from the scenario's
-`db_labels` module and scenario taxonomies are harvested into
-`system_labels` after DDL execution. Temporal values such as
-`current_sim_day` and `epoch_date` are stored in `world_metadata`.
+then rebuilds this sequence. After DDL execution, `DBManager` loads the
+scenario's `db_labels` dictionary and matching active-flavour label overlays
+into `system_labels`, updating titles on `(domain, code)` conflicts. Runtime
+initialization does not harvest taxonomies; `TaxonomyHarvester` is used by the
+offline `tools/sync_db_labels.gd` authoring utility to synchronize authored
+label files. Temporal values such as `current_sim_day` and `epoch_date` are
+stored in `world_metadata`.
 
 ## Entity relationship summary
 

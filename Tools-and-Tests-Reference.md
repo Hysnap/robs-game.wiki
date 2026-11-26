@@ -1,10 +1,12 @@
 # Tools and Tests Reference
 
-## UI compiler
+## Authoring tools
 
-The only production tool directory is `tools/ui_compiler/`. It consumes view
-schemas from `data_modules/core/ui_schemas/views/` and emits generated scripts
-under `generated/ui/`.
+### UI compiler
+
+`tools/ui_compiler/` consumes view schemas from
+`data_modules/core/ui_schemas/views/` and emits generated scripts under
+`generated/ui/`.
 
 Detailed guidance is split across [[UI-Compiler-Process]],
 [[UI-Widget-and-Binder-Reference]], and [[Creating-New-UI-Elements]].
@@ -26,6 +28,27 @@ godot --headless --path . --script res://tools/ui_compiler/compile_all.gd
 
 Generated files are compiler output. Change the source schema or localization
 source, then regenerate; do not edit `generated/ui/` directly.
+
+### Database-label synchronization
+
+`tools/sync_db_labels.gd` harvests taxonomies from registered JSON modules,
+normalizes and sorts the active `db_labels` files, adds missing matching
+`UI_<DOMAIN>_<CODE>` keys to `ui_strings.csv`, and warns about labels no longer
+referenced by the selected modules. Warnings do not delete labels.
+
+Run it from the repository root; the default target is the core labels file:
+
+```powershell
+godot --headless --path . --script res://tools/sync_db_labels.gd
+```
+
+To include a flavour while harvesting, pass `--flavours=<slug>` after `--`.
+To write the synchronized labels to that flavour's localization directory,
+also pass `--target-flavour=<slug>`:
+
+```powershell
+godot --headless --path . --script res://tools/sync_db_labels.gd -- --flavours=crime --target-flavour=crime
+```
 
 ## Test dependency map
 

@@ -1,6 +1,6 @@
 # Society and Scenarios
 
-**Last verified:** 24 November 2026 against the current society-generation,
+**Last verified:** 26 November 2026 against the current society-generation,
 SQLite-schema, and scenario-manifest implementation.
 
 The active scenario is selected by
@@ -43,8 +43,11 @@ extra schema directory.
 4. Run the manifest loader and full system audit.
 
 The loader fails for missing files, malformed JSON, a missing `modules` object,
-or an unregistered module key. `TaxonomyHarvester` normalizes manifest content;
-the society builders persist generated records through `DBManager`.
+or an unregistered module key. Runtime labels come from the manifest's
+`db_labels` module and matching active-flavour localization overlays.
+`TaxonomyHarvester` is called by `tools/sync_db_labels.gd` to help author those
+label files; it is not part of runtime database initialization. The society
+builders persist generated records through `DBManager`.
 
 ## Society generation pipeline
 
@@ -80,28 +83,36 @@ not a gameplay test or a fixed performance threshold.
 
 `RouteRoundSeeder` runs during resident hydration after livelihood contracts
 are available. `route_rounds.json` currently defines milk, soft-drinks, coal,
-insurance, and rent/check rounds in core, with additional crime-flavour rounds
-when that flavour is active. The seeder persists scheduled rows in
-`service_routes`; the schedules do not themselves transfer stock, collect
-cash, or advance simulation time. See
+insurance, rent/check, and depot-backed paper rounds in core, plus un-premised
+Avon/catalogue representative and pools routes; the crime flavour adds its own
+overlay rounds. The
+seeder persists scheduled rows in `service_routes`; the schedules do not
+themselves transfer stock, collect cash, or advance simulation time. See
 [[Society-Generation-Flow#service-route-round-seeding]] for the supported
-territory, patch, and un-premised-operator settings. Although the data includes
-staffing-coverage, part-time-ratio, and seasonal-multiplier fields, the current
-seeding path does not use them to calculate route staffing or seasonal demand.
+territory, patch, depot-catchment, and un-premised-operator settings. Although
+the data includes staffing-coverage, part-time-ratio, and seasonal-multiplier
+fields, the current seeding path does not use them to calculate route staffing
+or seasonal demand.
+
+Household composition uses a generation-local cohort tracker initialized from
+the authored population pyramid. It tracks generated age/sex counts and
+modestly reweights later age, sex, household-type, and fertility sampling when
+cohorts are underrepresented; it is a balancing heuristic, not an exact
+population quota or persisted runtime state.
 
 The modular society builders are responsible for their own output:
 
 | Builder | Responsibility |
 |---|---|
 | `premises_workplace_builder.gd` | Premises, housing, establishment, workplace slot, and tied-housing records |
-| `household_composition_generator.gd` | Household archetypes, age/sex composition, education, and name selection |
+| `household_composition_generator.gd` | Household archetypes, age/sex composition, transient cohort balancing, education, and name selection |
 | `unified_anchor_allocator.gd` | Job, school/enclave, church, pub, and gravity-establishment matching |
 | `citizen_personality_hydrator.gd` | OCEAN trait rolls, spouse convergence, child inheritance, and job affinity |
 | `family_tree_weaver.gd` | Nuclear, sibling, and spatially bounded extended-family relationship edges |
 | `spatial_radius_index.gd` | Partitioned 2D spatial buckets for radius-cluster queries |
 | `society_generation_auditor.gd` | Tied-housing and education/job allocation diagnostics |
 | `generation_telemetry.gd` | EMA-calibrated global generation-progress stage ranges and persisted wall-clock samples |
-| `city_demographics_report_model.gd` | Expected-versus-actual demographic, personality, cognitive, behavioral-tag, education, ethnicity, and religion comparison payload |
+| `city_demographics_report_model.gd` | Population and household-size metrics plus expected-versus-actual age/sex, continuous-trait, behavioral-tag, education, ethnicity, and religion comparisons, including distributions and age/sex breakdowns |
 
 The family weaver reads `[spatial_influence] kinship_clan_radius_m` from
 `business_rules.cfg` and uses the configured distance mode. Its default is
@@ -127,8 +138,11 @@ These are documentation and migration findings, not approved deletion work:
 Resident records now include IQ, mental agility, Machiavellianism, affective
 empathy, and power entitlement. Sparse neurodivergence and clinical profiles
 are stored in `resident_behavioral_tags` with severity and diagnosis state.
-The demographics report compares these generated SQLite values with the active
-authored population and personality rules.
+The demographics report compares living SQLite residents with active authored
+population, personality, behavioral-tag, education, and cultural rules. It
+reports population and household-size summaries, population-pyramid bands,
+20-bin continuous-trait curves, age/sex trait means, tag prevalence/severity
+and age/sex prevalence, and education, ethnicity, and religion percentages.
 
 ## Historical economy, liquidity, and behavioural profiles
 

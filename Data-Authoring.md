@@ -65,6 +65,28 @@ a `modules` dictionary. Society JSON is not discovered by directory scanning:
 register every file path, preserve the consumer's expected root shape, and
 validate the manifest after changes.
 
+### Database labels and localization keys
+
+Runtime `system_labels` are loaded from the active manifest's `db_labels`
+dictionary and matching active-flavour localization overlays. They are not
+harvested from taxonomy modules during database initialization. After adding or
+changing taxonomy values, run `tools/sync_db_labels.gd` to normalize and sort
+the label files, add missing `UI_<DOMAIN>_<CODE>` rows to the corresponding
+`ui_strings.csv`, and report labels no longer referenced by selected modules.
+The obsolete-label report is warning-only; review and remove obsolete entries
+from source label files deliberately.
+
+```powershell
+# Sync the current core manifest into its configured db_labels file.
+godot --headless --path . --script res://tools/sync_db_labels.gd
+
+# Include a flavour and write its labels to its own localization directory.
+godot --headless --path . --script res://tools/sync_db_labels.gd -- --flavours=crime --target-flavour=crime
+```
+
+Run the UI compiler afterward to regenerate translation resources for new UI
+keys.
+
 ## Core configuration library
 
 Use

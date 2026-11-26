@@ -266,10 +266,11 @@ matching to the configured kinship radius in `business_rules.cfg`. The index
 is an in-memory generation aid; SQLite relationship rows remain authoritative.
 
 `RouteRoundSeeder` is part of citizen hydration post-processing. It reads the
-manifest-registered `route_rounds` module, maps eligible contracted workers and
-depots to service definitions, and persists anti-collision district/day rounds
-in SQLite `service_routes`. It does not execute delivery or collection actions;
-it creates the scheduled route records consumed by later runtime work.
+manifest-registered `route_rounds` module and seeds contract-backed depot
+rounds, depot-catchment secondary rounds, and un-premised operators into
+`service_routes`. Pool-round configuration can also seed concessionaire
+organization memberships. It does not execute delivery or collection actions;
+it creates schedules consumed by later runtime work.
 
 ## Catalog and scenario loading
 
@@ -277,5 +278,7 @@ it creates the scheduled route records consumed by later runtime work.
 registries through `CommodityManager`. `ScenarioManifestManager` reads the
 manifest selected by `business_rules.cfg`, validates registered paths, parses
 JSON (and the city configuration resource), and caches modules.
-`TaxonomyHarvester` and the society builders consume those modules before
-`DBManager` stores generated society data in the active save slot database.
+At runtime, catalog loaders and society builders consume registered modules;
+`DBManager` loads authored `db_labels` dictionaries and stores generated
+society data in the active save slot database. `TaxonomyHarvester` is used by
+the offline label-synchronization tool, not by runtime database initialization.

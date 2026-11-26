@@ -37,7 +37,7 @@ more specific return type.
 | `systems/calendar_helper.gd` | Central calendar and simulation-time conversion service. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
 | `systems/db_manager.gd` | Owns SQLite lifecycle, society schema, labels, metadata, and query execution. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
 | `systems/save_manager.gd` | Creates, saves, loads, snapshots, and enumerates game slots. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
-| `systems/taxonomy_harvester.gd` | Harvests canonical taxonomy labels from scenario modules. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
+| `systems/taxonomy_harvester.gd` | Extracts taxonomy labels from registered JSON modules for the offline label-sync tool. | Authoring: synchronize `db_labels` dictionaries and localization keys. |
 | `systems/commodity_manager.gd` | Loads hierarchical commodity, recipe, and transport catalogs and resolves venue availability and verb activations. | Boot/load: resolve scenario modules, time, labels, catalogs, and save/database services. |
 
 ### 2. City generation and society construction
@@ -51,14 +51,14 @@ more specific return type.
 | `systems/society/parcel_civic_planner.gd` | Plans civic parcel allocation and district-level population cadence. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/premises_workplace_builder.gd` | Builds premises, housing, workplace slots, tenancies, and establishment indexes. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/citizen_demographics_hydrator.gd` | Generates household, demographic, education, employment, and culture assignments. | Generation: build spatial data, society records, relationships, and starting crew. |
-| `systems/society/household_composition_generator.gd` | Generates head/spouse/child/peer compositions and config-driven education/name selections. | Generation: compose households and residents. |
+| `systems/society/household_composition_generator.gd` | Generates head/spouse/child/peer compositions, tracks transient age/sex cohort counts, and resolves config-driven education/name selections. | Generation: compose households and residents. |
 | `systems/society/unified_anchor_allocator.gd` | Matches residents to jobs, schools/enclaves, churches, pubs, and gravity establishments. | Generation: bind citizens to spatial and institutional anchors. |
 | `systems/society/citizen_personality_hydrator.gd` | Generates OCEAN traits and role affinity multipliers from district, education, and inheritance rules. | Generation: add personality and job-fit data to residents. |
 | `systems/society/family_tree_weaver.gd` | Writes nuclear and spatially bounded extended-family relationship edges using the configured radius horizon. | Generation: weave kinship relationships. |
 | `systems/society/spatial_radius_index.gd` | Provides partitioned in-memory radius queries for family and spatial generation; it is not authoritative persistence. | Generation: accelerate bounded spatial matching. |
 | `systems/society/society_generation_auditor.gd` | Reports tied-housing and education/job allocation generation diagnostics. | Verification: diagnose generation imbalances. |
 | `systems/society/social_group_query_helper.gd` | Provides named church, pub, and workplace resident-group queries used by society support code. | Query/support: reusable society grouping reads. |
-| `systems/society/route_round_seeder.gd` | Converts authored service-round rules and eligible livelihood contracts into anti-collision `service_routes` schedule rows. | Generation: seed recurring delivery and collection rounds. |
+| `systems/society/route_round_seeder.gd` | Seeds contract-backed depot routes, depot-catchment secondary rounds, and un-premised operators or concessionaires from authored service-round rules. | Generation: seed recurring delivery and collection schedules. |
 | `systems/society/borough_clusterer.gd` | Clusters districts into borough-level spatial groupings. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/dunbar_graph_weaver.gd` | Builds social, kinship, workplace, faith, and cultural graph ties. | Generation: build spatial data, society records, relationships, and starting crew. |
 | `systems/society/crew_scout_bootstrapper.gd` | Finds and binds starting crew, anchors contracts and inventory, and seeds personal and organization intelligence through configured disclosure and spatial-influence rules. | Generation: build spatial data, society records, relationships, and starting crew. |
@@ -123,7 +123,7 @@ more specific return type.
 | `systems/dev_authoring/dev_authoring_controller.gd` | Coordinates workbench catalogs, definition loading, validation, and persistence requests. | Verification: author and validate source data before runtime use. |
 | `systems/dev_authoring/dev_authoring_validator.gd` | Enforces domain schemas, registered whitelists, draft/live gates, and branch safety. | Verification: reject invalid or incomplete authored definitions. |
 | `systems/dev_authoring/dev_authoring_writer.gd` | Writes commodity, recipe, and macro-verb source files with explicit I/O errors. | Verification: persist WIP drafts or publishable live definitions. |
-| `systems/dev_authoring/city_demographics_report_model.gd` | Builds expected-versus-actual population, OCEAN, IQ, agility, dark-trait, clinical-tag, education, ethnicity, and religion report data. | Verification: diagnose generated society distributions. |
+| `systems/dev_authoring/city_demographics_report_model.gd` | Builds population/household summaries and expected-versus-actual age/sex, continuous-trait distributions, behavioral-tag prevalence, education, ethnicity, and religion report data. | Verification: diagnose generated society distributions. |
 | `systems/multilayer_info_loop/intel_manager.gd` | Applies saturating observer-to-target scores, clearance inheritance, disclosure-capped organization sharing, exposure thresholds, projection, and fuzz attenuation. | Turn/feedback: update knowledge and prepare information available to the player. |
 
 ### 7. Spatial demand and runtime society queries
@@ -197,23 +197,21 @@ Owns SQLite lifecycle, society schema, labels, metadata, and query execution.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `initialize_database` (L15) | `reset_existing: bool = false, custom_path: String = ""` | `bool` | Initializes connection and builds the relational society schema |
-| `_drop_society_schema` (L71) | `none` | `void` | Drops existing tables if resetting a seed |
-| `_create_society_schema` (L95) | `none` | `void` | Collects, tier-sorts, and executes modular core and scenario-overlay SQL schema files |
-| `populate_core_system_labels` (L708) | `custom_labels_path: String = ""` | `void` | 1. Populates core engine labels from external localized JSON dictionary |
-| `harvest_scenario_taxonomies` (L746) | `none` | `void` | 2. Ingests scenario-specific taxonomies extracted by TaxonomyHarvester |
-| `_append_label_sql` (L765) | `out_array: Array[String], domain: String, code: String, title: String` | `void` | Implements `_append_label_sql` within this file's responsibility. |
-| `_init_temporal_metadata` (L773) | `none` | `void` | Follows the Single Source of Truth Chain to seed epoch, temporal, and demographic metadata |
-| `_rebuild_label_cache` (L810) | `none` | `void` | Fast RAM cache for label IDs to avoid recurring SELECT queries during generation |
-| `get_label_id` (L818) | `domain: String, code: String` | `int` | Returns the cached integer label_id for any domain/code pairing, strictly failing if absent |
-| `query_rows` (L836) | `sql: String` | `Array` | Universal Query Runner |
-| `execute_batch` (L843) | `sql_statements: Array[String]` | `bool` | High-Performance Transaction Batch Runner (Wraps thousands of inserts into 1 commit) |
-| `is_society_populated` (L868) | `expected_seed: String = ""` | `bool` | Checks if society exists AND matches the requested seed |
-| `set_metadata` (L892) | `key: String, value: String` | `void` | Stores arbitrary system metadata key-value pairs (seed, epoch_date, sim_start_date) |
-| `get_metadata` (L900) | `key: String, default_value: String = ""` | `String` | Retrieves metadata values dynamically |
-| `record_active_seed` (L907) | `seed_id: String` | `void` | Stashes the active seed in metadata |
-| `close_database` (L911) | `none` | `void` | Clean shutdown of the open database channel |
-| `is_database_open` (L919) | `none` | `bool` | Returns true if the internal SQLite instance exists and has an open connection |
+| `initialize_database` (L54) | `reset_existing: bool = false, custom_path: String = ""` | `bool` | Initializes connection and builds the relational society schema |
+| `_drop_society_schema` (L110) | `none` | `void` | Drops existing tables if resetting a seed |
+| `_create_society_schema` (L132) | `none` | `void` | Collects, tier-sorts, and executes modular core and scenario-overlay SQL schema files |
+| `populate_core_system_labels` (L276) | `custom_labels_path: String = ""` | `void` | Loads the manifest's `db_labels` dictionary and matching active-flavour label overlays |
+| `_init_temporal_metadata` (L324) | `none` | `void` | Seeds epoch, simulation start, and demographic-threshold metadata |
+| `_rebuild_label_cache` (L359) | `none` | `void` | Rebuilds the in-memory label-ID cache after label dictionaries are loaded |
+| `get_label_id` (L367) | `domain: String, code: String` | `int` | Returns the cached integer label_id for a domain/code pairing, failing if absent |
+| `query_rows` (L384) | `sql: String` | `Array` | Executes a read query |
+| `execute_batch` (L391) | `sql_statements: Array[String]` | `bool` | Executes a transaction batch |
+| `is_society_populated` (L416) | `expected_seed: String = ""` | `bool` | Checks if society exists and matches the requested seed |
+| `set_metadata` (L440) | `key: String, value: String` | `void` | Stores arbitrary system metadata key-value pairs |
+| `get_metadata` (L449) | `key: String, default_value: String = ""` | `String` | Retrieves metadata values dynamically |
+| `record_active_seed` (L456) | `seed_id: String` | `void` | Stashes the active seed in metadata |
+| `close_database` (L460) | `none` | `void` | Clean shutdown of the open database channel |
+| `is_database_open` (L469) | `none` | `bool` | Returns true if the internal SQLite instance exists and has an open connection |
 
 #### `systems/save_manager.gd`
 
@@ -237,17 +235,16 @@ Creates, saves, loads, snapshots, and enumerates game slots.
 
 #### `systems/taxonomy_harvester.gd`
 
-Harvests canonical taxonomy labels from scenario modules.
+Authoring-time helper used by `tools/sync_db_labels.gd`; it is not called during
+runtime database initialization. It recursively scans eligible JSON modules
+registered in the active manifest, skips localization/schema/routing modules,
+and deduplicates normalized domain/code pairs.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `harvest_all_taxonomies` (L10) | `none` | `Array[Dictionary]` | Harvests all domain taxonomies from active scenario files into a normalized array of dictionaries: Returns: Array[Dictionary] where each element is: { "domain": String, "code": String, "title": String } |
-| `_harvest_archetypes` (L22) | `out_list: Array[Dictionary], seen: Dictionary` | `void` | Implements `_harvest_archetypes` within this file's responsibility. |
-| `_harvest_cultural_demographics` (L72) | `out_list: Array[Dictionary], seen: Dictionary` | `void` | Implements `_harvest_cultural_demographics` within this file's responsibility. |
-| `_harvest_civic_hierarchy` (L85) | `out_list: Array[Dictionary], seen: Dictionary` | `void` | Implements `_harvest_civic_hierarchy` within this file's responsibility. |
-| `_harvest_demographics` (L106) | `out_list: Array[Dictionary], seen: Dictionary` | `void` | Implements `_harvest_demographics` within this file's responsibility. |
-| `_add_token` (L132) | `out_list: Array[Dictionary], seen: Dictionary, domain: String, code: String, title: String` | `void` | Implements `_add_token` within this file's responsibility. |
-| `_harvest_building_classes` (L149) | `out_list: Array[Dictionary], seen: Dictionary` | `void` | Implements `_harvest_building_classes` within this file's responsibility. |
+| `harvest_all_taxonomies` (L27) | `none` | `Array[Dictionary]` | Returns normalized `{domain, code, title}` entries from eligible registered JSON modules |
+| `_harvest_module_node` (L48) | `node: Variant, parent_key: String, out_list: Array[Dictionary], seen: Dictionary` | `void` | Recursively extracts recognized taxonomy fields and nested domain maps |
+| `_add_token` (L173) | `out_list: Array[Dictionary], seen: Dictionary, domain: String, code: String, title: String` | `void` | Normalizes and deduplicates a domain/code label |
 
 #### `systems/commodity_manager.gd`
 
@@ -326,25 +323,27 @@ Builds premises, housing, workplace slots, tenancies, and establishment indexes.
 | `_register_est_cat` (L634) | `by_cat: Dictionary, cat_name: String, est_id: int, dist_id: String` | `void` | Implements `_register_est_cat` within this file's responsibility. |
 | `roll_household_culture` (L639) | `cultural: Dictionary, rng: RandomNumberGenerator, district_type: String` | `Dictionary` | Implements `roll_household_culture` within this file's responsibility. |
 
+#### `systems/society/household_composition_generator.gd`
+
+Generates household members from authored demographic and household models,
+using generation-local age/sex cohort counts to reduce sampling drift.
+
+| Function | Inputs | Output | Function role |
+| --- | --- | --- | --- |
+| `create_cohort_tracker` | `demographics: Dictionary` | `Dictionary` | Initializes transient bracket and sex target/count data from `population_pyramid` |
+| `generate_household_composition` | `demographics: Dictionary, rng: RandomNumberGenerator, cohort_tracker: Dictionary = {}` | `Array[Dictionary]` | Samples one household and records its generated members in the tracker |
+| `resolve_citizen_education` | `demographics: Dictionary, rng: RandomNumberGenerator, age_years: int, is_male: bool, is_high_density: bool` | `String` | Resolves education attainment using the authored tier ranks and cohort rates |
+| `resolve_citizen_demographics` | `demographics: Dictionary, rng: RandomNumberGenerator, age_years: int, is_male: bool, unemp_rate: float, edu_code: String, is_married: bool, has_child_under_5: bool, has_child_5_to_15: bool` | `Dictionary` | Resolves a resident's authored demographic, education, and contract profile |
+
 #### `systems/society/citizen_demographics_hydrator.gd`
 
 Generates household, demographic, education, employment, and culture assignments.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `run` (L10) | `physical_state: Dictionary, demographics: Dictionary, lexicon: Dictionary, job_definitions: Dictionary, cultural: Dictionary, rng: RandomNumberGenerator, on_progress: Callable` | `void` | Pass 3: Generates realistic family structures, allocates labor, and populates tied accommodation |
-| `_log_tied_housing_audit` (L473) | `available_tied: Dictionary, local_count: int, external_count: int` | `void` | Logs an audit breakdown of tied accommodation occupancy |
-| `_generate_household_composition` (L490) | `demographics: Dictionary, rng: RandomNumberGenerator` | `Array[Dictionary]` | ----------------------------------------------------------------------------- GENERATIVE HOUSEHOLD COMPOSITION ENGINE ----------------------------------------------------------------------------- |
-| `_sample_from_population_pyramid` (L574) | `demographics: Dictionary, rng: RandomNumberGenerator, min_allowed_age: int = 0` | `Dictionary` | Implements `_sample_from_population_pyramid` within this file's responsibility. |
-| `_sample_typology` (L610) | `typology_model: Dictionary, head_age: int, rng: RandomNumberGenerator` | `String` | Implements `_sample_typology` within this file's responsibility. |
-| `_sample_marital_status` (L636) | `typology_model: Dictionary, head_age: int, rng: RandomNumberGenerator` | `String` | Implements `_sample_marital_status` within this file's responsibility. |
-| `_calculate_spouse_age` (L654) | `typology_model: Dictionary, head_age: int, head_is_male: bool, rng: RandomNumberGenerator` | `int` | Implements `_calculate_spouse_age` within this file's responsibility. |
-| `_generate_children` (L672) | `demographics: Dictionary, mother_age: int, rng: RandomNumberGenerator` | `Array[Dictionary]` | Implements `_generate_children` within this file's responsibility. |
-| `resolve_citizen_demographics` (L765) | `demographics: Dictionary, rng: RandomNumberGenerator, age_years: int, is_male: bool, unemp_rate: float, edu_code: String, is_married: bool, has_child_under_5: bool, has_child_5_to_15: bool` | `Dictionary` | ----------------------------------------------------------------------------- DEMOGRAPHIC PROFILE, EDUCATION & CONTRACT RESOLUTION ----------------------------------------------------------------------------- |
-| `resolve_citizen_education` (L848) | `demographics: Dictionary, rng: RandomNumberGenerator, age_years: int, is_male: bool, is_high_density: bool` | `String` | Implements `resolve_citizen_education` within this file's responsibility. |
-| `_transition_to_dole` (L886) | `by_cat: Dictionary, fallback_estab_id: int, rng: RandomNumberGenerator` | `int` | ----------------------------------------------------------------------------- ANCHORS & CIVIC ROUTING ----------------------------------------------------------------------------- |
-| `pick_anchor` (L902) | `demographics: Dictionary, by_cat: Dictionary, by_cat_and_district: Dictionary, requested_category: String, dist_id: String, rng: RandomNumberGenerator` | `int` | Implements `pick_anchor` within this file's responsibility. |
-| `audit_generated_jobs_by_education` (L941) | `none` | `void` | ----------------------------------------------------------------------------- CENSUS & LABOR AUDIT ----------------------------------------------------------------------------- |
+| `run` (L19) | `physical_state: Dictionary, demographics: Dictionary, lexicon: Dictionary, job_definitions: Dictionary, cultural: Dictionary, rng: RandomNumberGenerator, on_progress: Callable` | `void` | Compatibility entry point delegating to the two hydration phases |
+| `hydrate_households_and_residents` (L36) | `physical_state: Dictionary, demographics: Dictionary, lexicon: Dictionary, rng: RandomNumberGenerator, on_progress: Callable = Callable()` | `Dictionary` | Creates resident/household profiles and returns the context for role allocation |
+| `allocate_roles_and_housing` (L292) | `physical_state: Dictionary, hydration_ctx: Dictionary, demographics: Dictionary, lexicon: Dictionary, job_definitions: Dictionary, cultural: Dictionary, rng: RandomNumberGenerator, on_progress: Callable = Callable()` | `void` | Allocates jobs, anchors, and tied housing using the hydrated context |
 
 #### `systems/society/borough_clusterer.gd`
 

@@ -22,8 +22,9 @@ selected by the scenario manifest.
 * Schema files are crawled recursively and sorted by numeric tier prefix.
 * Views are dropped before tables during a reset.
 * Foreign keys are enabled for society generation.
-* Label and taxonomy harvesting must complete after core/overlay schema
-  creation.
+* The active `db_labels` dictionary and matching flavour label overlays must
+  load after core/overlay schema creation. Taxonomy harvesting is an
+  authoring-time synchronization step, not part of runtime database setup.
 * OCEAN values are resident columns in the modular resident table.
 * Census and entity overview data is exposed through SQL views rather than
   reconstructed ad-hoc in scenes.

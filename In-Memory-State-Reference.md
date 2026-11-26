@@ -37,7 +37,7 @@ Use the following notation:
 | `GameState.world_state` | `GameState.initialize_fresh_state()` from the active `startpoint` and `business_rules.cfg` | Generation adapters, actions, `ActionPipelineRunner`, `UniversalMetricSink`, docket/order systems, controllers, and UI selection helpers | `SaveManager.save_game()` and turn snapshots |
 | Society records | `DBManager` schema plus society-generation systems | Society builders and SQL writers | Slot `society.db`; queried through `SocietyQueries` |
 | Scenario module cache | `ScenarioManifestManager` | `load_module()` and `reset_cache()` | Not persisted; rebuilt from `res://` |
-| SQLite connection and label cache | `DBManager.initialize_database()` | DB queries, label harvesting, `close_database()` | Database file is persisted; connection/cache are not |
+| SQLite connection and label cache | `DBManager.initialize_database()` | DB queries, loading `db_labels` dictionaries, `close_database()` | Database file is persisted; connection/cache are not |
 | Impact sink registry | `ImpactRouter.autoload_sinks()` | `register_sink()` and `reset()` | Not persisted; rebuilt from impact profiles |
 | District archetype cache | `CitySpatialAdapter.load_archetypes()` | `load_archetypes()` and process reset | Not persisted; rebuilt from the manifest |
 
@@ -354,7 +354,7 @@ an empty array/dictionary fallback when loading older saves.
 | Owner | Container | Schema and lifecycle |
 | --- | --- | --- |
 | `ScenarioManifestManager` | `_cached_manifest: Dictionary`, `_cached_modules: Dictionary<String, Dictionary>`, `_active_manifest_path: String` | Lazy-loaded from `business_rules.cfg` and the manifest; `reset_cache()` clears all three. |
-| `DBManager` | `_db: SQLite`, `active_db_path: String`, `_label_cache: Dictionary<String, int>` | Opened by `initialize_database()`, rebuilt when labels are harvested, closed by `close_database()`. |
+| `DBManager` | `_db: SQLite`, `active_db_path: String`, `_label_cache: Dictionary<String, int>` | Opened by `initialize_database()`, rebuilt after `db_labels` dictionaries are loaded, closed by `close_database()`. |
 | `CitySpatialAdapter` | `_archetypes: Dictionary` | Lazy-loaded from the manifest's archetypes module; reused for city ingestion and home selection. |
 | `ImpactRouter` | `_sinks: Dictionary<String, UniversalMetricSink>`, `_metric_scopes: Dictionary<String, String>` | Mounted from `profile.json` files; `reset()` is required between registries/tests. |
 | `CalendarHelper` | Static temporal configuration values | Initialized from the demographics temporal anchor; used by `SimController` and DB metadata synchronization. |

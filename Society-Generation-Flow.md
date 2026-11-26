@@ -50,6 +50,18 @@ slots; `CitizenDemographicsHydrator` assigns residents and contracts.
 family members. This keeps surname/ethnicity matching spatially bounded while
 writing the resulting relationship edges to SQLite.
 
+## Population-cohort balancing
+
+`CitizenDemographicsHydrator` creates one transient cohort tracker from the
+authored `demographics.population_pyramid` before composing households. The
+tracker records age-bracket and sex counts for generated members and is passed
+through each household composition. After at least 25 members have been
+generated, subsequent samples favor underrepresented age/sex cohorts; household
+typology and fertility sampling also respond to a deficit in the 5-15 age
+range. This reduces cumulative sampling drift without enforcing exact quotas or
+changing the authored source data. The tracker is generation-local and is not
+persisted.
+
 ## Deferred-index and batch boundaries
 
 The default reworked pipeline deliberately places secondary-index work between
@@ -63,12 +75,12 @@ configuration error, not a request to silently use the legacy order.
 ## Service-route round seeding
 
 After residents and livelihood contracts exist, `RouteRoundSeeder` reads the
-manifest's `route_rounds` module and seeds persisted `service_routes`. Round
-definitions configure staff roles and optional depot classes, delivery days,
-time windows and action modes, optional collection schedules, patch mode,
-districts per worker, and anti-collision penalties. The seeder discovers
-matching workers from current livelihood contracts and depot/household
-locations; service rows are keyed by worker, service, district, and day.
+manifest's `route_rounds` module and seeds persisted `service_routes`. Standard
+depot rounds match role-eligible contract workers with depot classes, while
+round definitions configure delivery days, time windows and action modes,
+optional collection schedules, patch mode, districts per worker, and
+anti-collision penalties. Service rows identify the worker, service, target
+district, day, time window, action, and (where applicable) depot establishment.
 
 `patch_mode` supports `FIXED_TERRITORY` and `ROTATING_DAILY`. Fixed rounds keep
 one district per worker; rotating rounds select districts across their patch
@@ -78,15 +90,28 @@ collision penalties to 15% of their configured values, while
 `SHARED_MARKETPLACE` removes those two penalties and prefers the worker's base
 district when it is available. The worker-overlap penalty remains in effect.
 
-Routes with no depot classes can instead declare `operator_eligibility` and
-`fulfillment_config` to seed un-premised operators. Eligibility supports age
-and role limits, optional gender codes, and a per-district operator cap; route
-rows for these operators may have a null `establishment_id`. Definitions with
-a fulfillment config can target all active districts rather than only
-residential districts. The core module defines cooperative delivery rounds;
-the crime flavour overlays contested and shared-marketplace rounds without
-replacing the core entries. Seeding creates schedules only; turn-time execution
-and feedback are separate simulation behavior.
+Depot-backed secondary rounds can omit staff roles and instead use
+`operator_eligibility` to select workers from the nearest residential
+districts around each eligible depot. The number of operators is derived from
+nearby household counts and `residencies_per_worker`, bounded by
+`operators_per_depot`; each selected worker is linked to that depot.
+
+Rounds with no depot classes use `operator_eligibility` to seed un-premised
+operators. Eligibility supports age and role limits, optional gender codes,
+primary-hours limits, and a per-district operator cap; their route rows may
+have a null `establishment_id`. Coverage may also be based on
+`residencies_per_worker` or `demand_capacity_per_worker`; the implemented
+`coverage_scopes` keys are `per_district` and `per_pub`. The authored
+`per_workplace` key is not currently used by the seeder. Pool-round settings
+also create pub-based route workers and town-tier concessionaire organization
+memberships. A non-empty
+`fulfillment_config` selects all active districts rather than only residential
+districts, but un-premised definitions still require `operator_eligibility`.
+The core module defines cooperative rounds; the crime flavour overlays
+contested and shared-marketplace rounds without replacing core entries. Route
+rows are schedules only and do not execute deliveries or collections at
+turn-time; the pools branch may additionally seed concessionaire organization
+memberships.
 
 Some authored settings are not active seeding controls yet. In particular,
 `staffing_coverage` and `seasonal_winter_multiplier` are present in the data,

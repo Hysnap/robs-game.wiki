@@ -220,9 +220,13 @@ standardization, span of control, reporting, and dyadic collisions. These
 mechanics are tested by `test_ui_pipeline_management.gd` and
 `test_mandates_and_manager_ai.gd`.
 
-The staged queue is per `ViewHost`: selected directives are consumed for the
-cycle and unselected directives remain queued. `SimController` executes the
-consumed array in order, routes actor-scoped deltas to the directive author,
+The staged queue is owned by the action planner. The current commit command
+passes the entire staged queue to `OperationsController`, regardless of each
+directive's selection flag, and the controller clears the queue after the
+cycle. `ActionQueuePresenter.consume_selected_directives()` can preserve
+unchecked drafts, but the active commit path does not call it; selection is
+therefore not currently an execution filter. `SimController` executes the
+passed array in order, routes actor-scoped deltas to the directive author,
 routes environmental deltas to the target node, and returns event/memo data
 for the feedback pipeline. If strict FIFO halting is enabled, later
 directives assigned to the failed agent become explicit `ACTION_ABORTED`

@@ -118,18 +118,35 @@ view_host.set_desk_inbox(feedback_inbox)
 `action_clicked(action_code)` signals. `register_view()` connects
 `item_selected` and view-level `action_clicked` signals.
 
-The pocketbook shell currently supplies these generated schema-backed domains:
-`DISTRICT_DOCKET`, `ESTABLISHMENT_DOCKET`, `RESIDENTIAL_DOCKET`, `ROSTER`,
-`CASHBOOK`, and `DIARY`. Their source schemas live under
+The active city bootstrap registers the cashbook ledger view under the
+`FINANCE` domain; `CASHBOOK` describes the ledger's UI role, not the route key.
+The pocketbook shell can provide a view variant from
 `data_modules/core/ui_schemas/views/pocketbooks/`; generated scripts under
-`generated/ui/core/pocketbooks/` are disposable compiler output. Payloads are
-prepared by the host/controller and must already be perception-filtered.
+`generated/ui/core/pocketbooks/` are disposable compiler output. The other
+schema-backed pocketbook domains are `DISTRICT_DOCKET`,
+`ESTABLISHMENT_DOCKET`, `RESIDENTIAL_DOCKET`, `ROSTER`, and `DIARY`. Payloads
+are prepared by the host/controller and must already be perception-filtered.
 
 Registered content views are persistent. Switching domains detaches the
 previous view from the `CONTENT` slot without freeing it. `ViewHost.cleanup()`
 owns final destruction when the city view exits. The action component is
 retrieved through `get_action_component()`; controllers must not look up shell
 slots such as `"ACTION"` directly.
+
+### Finance / cashbook open flow
+
+The navigation bar routes finance requests to `FINANCE`. `CityView` registers
+the shell-resolved `gen_cashbook_ledger.gd` under that domain, and
+`cmd_open_finance` switches to it and binds the generated view's
+`reported_cash` and `total_filed_expenses` fields.
+
+`reported_cash` uses `world_state["player_knowledge"]["reported_cash"]` when
+that key exists. Otherwise, the command derives the display amount from the
+HQ establishment's `CASH` plus `CASH` held by establishments owned by the
+crew organization, counting the HQ only once. `total_filed_expenses` comes
+from `player_knowledge` and defaults to zero. This is a reported/establishment
+cash projection, not a sum of the crew's personal cash. The ledger schema also
+provides an inscriptions area for filed receipt entries.
 
 ## Family Bible contract
 
@@ -274,7 +291,12 @@ through `directive_committed`.
 The generated action planner owns its `ActionQueuePresenter`. The planner can
 add, reorder, remove, select/unselect, select-all, clear, and consume
 directives. `consume_selected_directives()` returns selected directive
-dictionaries for `OperationsController`, while unselected rows remain staged.
+dictionaries and preserves unselected rows, but the active
+`cmd_commit_turn_cycle` path instead reads the full queue with
+`get_staged_directives()`. `OperationsController` then clears the queue after
+execution, so checkbox selection currently does not filter execution and
+unchecked drafts are not preserved. See
+[[Operative-Planning-and-Return-to-Base]] for the active turn-cycle sequence.
 `ViewHost.set_action_component()` connects planner actions to the unified
 command signal without knowing planner-specific behavior.
 

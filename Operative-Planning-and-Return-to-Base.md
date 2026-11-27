@@ -18,21 +18,33 @@ sequenceDiagram
     Queue-->>Planner: filtered staged queue and active operative display
     Planner->>Cmd: toggle_return_to_base
     Cmd->>State: mutate residents[operative].auto_return_to_base
-    Planner->>Ops: execute_staged_cycle(selected directives)
+    Planner->>Cmd: commit_turn_cycle
+    Cmd->>Queue: get_staged_directives()
+    Queue-->>Cmd: all staged directives, including unchecked rows
+    Cmd->>Ops: execute_staged_cycle(all staged directives)
     Ops->>Sim: process_turn_cycle()
-    Sim->>Sim: execute selected directives in order
+    Sim->>Sim: execute received staged directives in order
     Sim->>Route: plan automatic return for enabled operatives
     Route-->>Sim: route plan or explicit travel failure
     Sim->>State: advance the canonical day and persist snapshot
+    Ops->>Queue: clear_staged_directives()
 ```
 
 The planner filter is a presentation filter over the shared staged queue:
 reordering and selection changes apply to the active operative's visible
-sequence, while consuming selected directives removes selected entries for all
-operatives and preserves unselected drafts. Cycling advances through sorted
-active crew IDs and then returns to the all-operatives view. Return-to-base can
-only be toggled for a selected operative; the setting is stored on that
-operative's canonical resident record.
+sequence. Cycling advances through sorted active crew IDs and then returns to
+the all-operatives view. Return-to-base can only be toggled for a selected
+operative; the setting is stored on that operative's canonical resident
+record.
+
+The current commit path does not honor the queue's selection flags:
+`cmd_commit_turn_cycle` reads the complete staged queue with
+`get_staged_directives()`, and `OperationsController` clears the queue after
+the cycle. Thus checked and unchecked directives are both executed and all
+drafts are removed. Although `ActionQueuePresenter` exposes
+`consume_selected_directives()` to execute checked rows while preserving
+unchecked drafts, the commit command does not currently call it. Treat the
+checkbox behavior as an implementation gap, not an execution filter.
 
 At the end of every turn cycle, after staged directives (including failures and
 strict-FIFO halts) and before the daily ledger tick, each crew resident with

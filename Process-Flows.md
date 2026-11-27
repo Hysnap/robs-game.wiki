@@ -23,6 +23,7 @@ read independently. Use [[Systems-Reference]] for service ownership and
 * [[Mandate-and-Managerial-AI-Cycle]]
 * [[Transit-and-Transport-Route-Planning]]
 * [[Obligation-and-Settlement-Lifecycle]]
+* [[UI-Contracts#finance-cashbook-open-flow]]
 
 ## Information and persistence
 

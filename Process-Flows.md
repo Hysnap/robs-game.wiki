@@ -29,4 +29,5 @@ read independently. Use [[Systems-Reference]] for service ownership and
 
 * [[Diary-Calendar-Flow]]
 * [[Ambient-Simulation-and-Perception]]
-* [[Persistence-and-Audit-Flow]]
+* [[Persistence-and-Audit-Flow]] - slot persistence, audits, and the
+  organizational paper-trail lifecycle

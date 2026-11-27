@@ -2,29 +2,53 @@
 
 ```mermaid
 sequenceDiagram
+    participant Nav as Navigation bar
     participant View as Generated Diary / CalendarNavigator
     participant Host as ViewHost
-    participant Cmd as cmd_diary_select_date
+    participant Ops as OperationsController
+    participant Cmd as cmd_open_diary / cmd_diary_select_date
     participant Agenda as DiaryAgendaBuilder
     participant Ledger as ObligationLedger
     participant Queries as SocietyQueries
+    participant Records as OrgRecordLedger
     participant DB as SQLite
 
+    Nav->>Host: NAV_ROUTE(DIARY)
+    Host->>Ops: dispatch_ui_command(open_diary)
+    Ops->>Cmd: execute(payload)
     View->>Host: diary_select_date(sim_day or month_offset)
-    Host->>Cmd: dispatch UIActionCommand
+    Host->>Ops: dispatch_ui_command(diary_select_date)
+    Ops->>Cmd: cmd_diary_select_date.execute(payload)
+    Cmd->>Cmd: delegate to cmd_open_diary(keep_domain=true)
     Cmd->>Agenda: build_calendar_payload(world_state, current_day, payload)
     Agenda->>Ledger: read calendar events
     Agenda->>Queries: read crew-linked obligations
     Ledger->>DB: query event window
     Queries->>DB: query linked and standalone obligations
-    Agenda-->>Host: perception-scoped month and selected-day payload
-    Host-->>View: bind_calendar(payload)
+    Cmd->>Records: get_filed_inscriptions(org_id, DIARY, selected_day)
+    Records->>DB: query FILED / ARCHIVED records
+    Cmd-->>Host: bind calendar, counters, and inscriptions
+    Host-->>View: update active Diary view
 ```
 
 `CalendarHelper` owns date, holiday, and working-day rules.
-`DiaryAgendaBuilder` owns the prepared payload; `CalendarNavigator` only
-renders it and emits intent. Private events are omitted unless linked to the
-active crew, and event attendance re-enters the standard order-composer path.
+`cmd_open_diary` owns the prepared view binding. `cmd_diary_select_date`
+delegates to it with `keep_domain=true`; `DiaryAgendaBuilder` prepares the
+perception-scoped calendar payload, while `CalendarNavigator` only renders it
+and emits intent. The command also binds the current week, dispatched-order
+count, and diary inscriptions for the selected simulation day. Private events
+are omitted unless linked to the active crew, and event attendance re-enters
+the standard order-composer path.
+
+## Diary and filed records
+
+Turn feedback cards are persisted as `PENDING` organizational records before
+they are pushed to the desk inbox. Turn diary memos are persisted directly as
+`FILED` records scoped to the current simulation day. Filing a card updates its
+record with the chosen domain and scope; the Diary view queries filed or
+archived records for its selected day. The complete inbox and record lifecycle
+is described in [[UI-Contracts#viewhost-and-inbox]] and
+[[Persistence-and-Audit-Flow]].
 
 ## Turn task timing and feedback visibility
 

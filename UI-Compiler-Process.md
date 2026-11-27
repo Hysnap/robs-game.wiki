@@ -53,7 +53,11 @@ For each `.json` file in
 
 `SIGNALS` sections participate in signal generation but do not create visible
 controls. Sections with `type: "INSCRIPTIONS"` create a container and enable
-the generated `inscribe_entry()` method.
+the generated `inscribe_entry()` method. When `bind_data()` receives an
+`inscriptions` array, it clears the existing inscription children and rebuilds
+them from that array. If the key is omitted, the current entries are left as
+they are; callers that treat inscriptions as a snapshot should therefore
+include the key on every bind.
 
 Emitter and binder registries are initialized once per process, cache scripts
 by upper-case filename token, and fail visibly if the default text handler is

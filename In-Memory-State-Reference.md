@@ -248,7 +248,8 @@ PlayerKnowledge = {
     "known_outlets": Array[String],
     "district_survey_ticks": Dictionary<String, int>,
     "transacted_prices": Dictionary<String, Dictionary<String, float>>,
-    "reported_cash": float,       # Reconciled in cashbook from counted safe reserves / slips
+    "reported_cash": float,        # Optional display total; otherwise cmd_open_finance sums HQ and crew-owned establishment cash
+    "total_filed_expenses": float, # Optional display value; defaults to 0 and is not calculated from filed slips
     "current_sim_day": int,       # added to the view copy, not canonical knowledge
 }
 ```

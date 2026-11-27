@@ -54,6 +54,9 @@ simulation. This wiki is the single source of truth for project guidance.
 
 * [[How-to-Play]] - player guide for operating a crew and reading the city's
   changing economic and social conditions
+* [[Diary-Calendar-Flow#diary-and-filed-records]] /
+  [[Persistence-and-Audit-Flow#organizational-paper-trail]] - persisted turn
+  slips, inbox filing, and domain inscriptions
 * [[Society-and-Scenarios#historical-economy-liquidity-and-behavioural-profiles]] -
   historical UK tax and benefit regimes, resident cash, household caches,
   and individual behavioural drains

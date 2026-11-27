@@ -18,6 +18,9 @@ sequenceDiagram
     participant Impact as ImpactRouter
     participant Sink as UniversalMetricSink
     participant State as GameState
+    participant Feedback as FeedbackTranslator
+    participant Records as OrgRecordLedger
+    participant DB as SQLite
 
     View->>Ops: execute_staged_cycle(queue)
     Ops->>Sim: process_turn_cycle()
@@ -30,14 +33,21 @@ sequenceDiagram
     Sim->>Impact: dispatch_delta()
     Impact->>Sink: apply_delta()
     Sink->>State: mutate canonical metric
-    Sim-->>Ops: cycle report and feedback payload
-    Ops-->>View: refreshed views and filed slips
+    Sim-->>Ops: cycle report and witnessed events
+    Ops->>Feedback: triggers_to_slip_cards(events)
+    Feedback-->>Ops: normalized feedback cards
+    Ops->>Records: record cards as PENDING
+    Ops->>Records: record diary memos as FILED / DIARY / DAY
+    Records->>DB: insert org_records
+    Ops->>View: push pending cards and refresh active view
 ```
 
 `ConditionEvaluator` is used during target/directive validation and gate
 evaluation. `DocketManager` handles scheduled staff work separately from the
 staged directive queue. `EngineResult` is the normalized action result passed
-through the feedback pipeline.
+through the feedback pipeline. `OperationsController` persists translated
+feedback cards and diary memos through `OrgRecordLedger` before updating the
+inbox and active view; the cards remain pending until filed or discarded.
 
 `TargetDomainRegistry` scans verb `target_scope.json` files and mounts
 resolvers from `systems/target_resolvers/`. Resolver scripts return normalized

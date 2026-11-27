@@ -248,9 +248,12 @@ resolves the shell selected by the scenario manifest. The selected shell
 provides its spread scene, generated-view variant, inbox manifest, and order
 composer manifest. `StationeryRegistry` loads the selected inbox manifest and
 its allowed stationery definitions; `FeedbackTranslator` converts simulation
-events into normalized cards before `DesktopSlipStack` renders them. This
-keeps visual stationery and filing defaults in authored data rather than in
-the feedback scene.
+events into normalized cards. `OperationsController` persists those cards as
+pending `org_records` and diary memos as filed records before sending cards to
+`DesktopSlipStack`. The city bootstrap reloads pending cards for the crew
+organization after mounting the inbox. `StationeryRenderer` builds the card
+presentation from the selected definition and palette, keeping visual
+stationery in authored data rather than the feedback scene.
 
 The Dev Workbench is an editor-facing authoring path only. It validates against
 registered catalogs and writes WIP or live source data; it does not replace

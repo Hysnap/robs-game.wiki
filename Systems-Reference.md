@@ -98,6 +98,7 @@ more specific return type.
 | `systems/economy/fiscal_calculator.gd` | Resolves the active year-specific UK regime and calculates payroll, benefits, housing, VAT/excise, liquidity splits, and crime-victimization effects. | Turn/boundary: apply era-specific taxes, welfare, housing, and household cash rules. |
 | `systems/economy/macro_economy_processor.gd` | Processes district cohorts and active residents on weekly rollovers, including pocket, household-cache, bank-deposit, behavioural-drain, and informal-debt flows. | Turn/boundary: update district and resident economic liquidity. |
 | `systems/economy/obligation_ledger.gd` | Owns SQLite obligation creation, balance changes, settlement rails, mail, and daily rollover. | Turn: dispatch directives, settle obligations, advance clearance, and report overdue balances. |
+| `systems/economy/org_record_ledger.gd` | Persists organizational feedback slips and filed inscriptions in `org_records`, hydrates pending cards, and exposes record disposition/storage queries. | Feedback/persistence: retain turn feedback and bind filed organizational records to supported views. |
 | `systems/engine_result.gd` | Standardizes success/failure results returned by runtime actions. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
 
 ### 5. Feedback, perception, and player progress

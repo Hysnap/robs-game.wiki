@@ -21,6 +21,7 @@ SQLite integers (`0` or `1`).
 | 21 | `data_modules/core/schema/21_households_and_residents.sql` | Households and residents |
 | 31 | `data_modules/core/schema/31_workplaces_and_relationships.sql` | Jobs, relationships, contracts, and memberships |
 | 41 | `data_modules/core/schema/41_events_obligations_and_mail.sql` | Events, obligations, settlements, and mail |
+| 42 | `data_modules/core/schema/42_org_records.sql` | Persisted organizational paper trail, filed slips, and record-storage metadata |
 | 101 | `data_modules/core/schema/101_census_views.sql` | Census views |
 | 111 | `data_modules/core/schema/111_entity_overview_views.sql` | Entity overview views |
 | 201 | `data_modules/core/schema/201_performance_indexes.sql` | Lookup and query indexes |
@@ -54,6 +55,10 @@ organizations 1 --- * livelihood_contracts (employer)
 organizations 1 --- * organization_members
 organizations 1 --- * org_mandates
 organizations 1 --- * org_mandates (issuer or target)
+organizations 1 --- * org_records
+establishments 1 --- * org_records (storage location, nullable)
+standing_orders 1 --- * org_records (nullable)
+residents 1 --- * org_records (author, nullable)
 
 residents 1 --- * standing_orders
 residents 1 --- * org_mandates (manager or reporting superior)
@@ -381,6 +386,43 @@ operating-float and remittance contracts to the mandate when they exist.
 `assistance_request_expires_day` opens a temporary authorized intervention
 window for the affected mandate.
 
+#### `org_records`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `record_id` | INTEGER | Primary key, autoincrement |
+| `org_id` | TEXT | NOT NULL; FK to organizations, cascade delete |
+| `storage_establishment_id` | INTEGER | Nullable; FK to establishments, set NULL on delete |
+| `standing_order_id` | INTEGER | Nullable; FK to standing_orders, set NULL on delete |
+| `status` | TEXT | NOT NULL, default `PENDING` |
+| `filing_domain` | TEXT | NOT NULL, default `DIARY` |
+| `scope_type` | TEXT | Nullable |
+| `scope_id` | TEXT | Nullable |
+| `sim_day` | INTEGER | NOT NULL |
+| `week_tick` | INTEGER | NOT NULL, default `1` |
+| `verb` | TEXT | NOT NULL, default `''` |
+| `action_label` | TEXT | NOT NULL, default `''` |
+| `author_resident_id` | INTEGER | Nullable; FK to residents, set NULL on delete |
+| `author_name` | TEXT | NOT NULL, default `''` |
+| `target_node_id` | TEXT | NOT NULL, default `''` |
+| `display_text` | TEXT | NOT NULL |
+| `stationery_profile` | TEXT | NOT NULL, default `''` |
+| `storage_medium` | TEXT | NOT NULL, default `PAPER` |
+| `volume_units` | REAL | NOT NULL, default `1.0` |
+| `evidence_weight` | REAL | NOT NULL, default `0.0` |
+| `payload_json` | TEXT | NOT NULL, default `'{}'` |
+| `created_day` | INTEGER | NOT NULL |
+| `filed_day` | INTEGER | Nullable |
+| `disposed_day` | INTEGER | Nullable |
+| `disposal_method` | TEXT | Nullable |
+
+`org_records` stores an organization's pending feedback cards and filed
+inscriptions. Active display queries use `FILED` and `ARCHIVED`; pending inbox
+cards use `PENDING`. Disposal is soft-state: the current command maps `BINNED`
+to `DISCARDED`, while the ledger also supports `DESTROYED` and `SEIZED`
+statuses. `payload_json` retains the normalized slip payload; storage and
+evidence columns support record-management operations.
+
 ### Events, finance, and mail
 
 #### `calendar_events`
@@ -500,6 +542,11 @@ The following indexes are created with `IF NOT EXISTS`:
 | `idx_org_mandates_org` | `org_mandates(org_id, is_active, valid_to)` |
 | `idx_org_mandates_target_org` | `org_mandates(target_org_id, is_active, valid_to)` |
 | `idx_org_mandates_manager` | `org_mandates(manager_resident_id, is_active, valid_to)` |
+| `idx_org_records_domain_scope` | `org_records(org_id, status, filing_domain, scope_id)` |
+| `idx_org_records_day` | `org_records(org_id, status, sim_day)` |
+| `idx_org_records_author` | `org_records(org_id, status, author_resident_id)` |
+| `idx_org_records_storage` | `org_records(storage_establishment_id, status)` |
+| `idx_org_records_standing_order` | `org_records(standing_order_id, sim_day)` |
 | `idx_calendar_events_window` | `calendar_events(status, start_day, end_day)` |
 | `idx_calendar_events_loc` | `calendar_events(location_scope, location_id)` |
 | `idx_obligations_debtor` | `obligations(debtor_scope, debtor_id, status)` |

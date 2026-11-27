@@ -145,8 +145,10 @@ that key exists. Otherwise, the command derives the display amount from the
 HQ establishment's `CASH` plus `CASH` held by establishments owned by the
 crew organization, counting the HQ only once. `total_filed_expenses` comes
 from `player_knowledge` and defaults to zero. This is a reported/establishment
-cash projection, not a sum of the crew's personal cash. The ledger schema also
-provides an inscriptions area for filed receipt entries.
+cash projection, not a sum of the crew's personal cash. The current command
+does not derive `total_filed_expenses` from `org_records`. The cashbook view
+schema provides an inscriptions area populated from filed or archived
+`OrgRecordLedger` records in the `FINANCE` domain.
 
 ## Family Bible contract
 
@@ -155,26 +157,53 @@ source schema is `data_modules/core/ui_schemas/views/family_bible.json`;
 the pocketbook variant is under `data_modules/core/ui_schemas/views/pocketbooks/`.
 Do not edit the compiled scripts under `generated/ui/`.
 
-`SocietyQueries.get_family_bible_payload(player_context, current_sim_day)`
-prepares Fog-of-War-filtered lineage and vital-record data. The payload
-contains:
+`cmd_open_family_bible` resolves a subject from `subject_resident_id`,
+`resident_id`, or `filter_key`; if none is supplied, it selects the first
+active crew resident in the player intel context. It calls
+`SocietyQueries.get_subject_family_tree(subject_resident_id, player_context,
+current_sim_day)`, which gates relative records using crew knowledge and
+returns:
 
 ```gdscript
 {
-	"document_title": "UI_HDR_FAMILY_BIBLE",
-	"document_subtitle": String,
-	"lineage_rows": Array[Dictionary],
-	"vital_record_rows": Array[Dictionary],
-	"total_lineage_rows": int,
-	"total_vital_records": int,
-	"fuzz_level": float,
+    "document_title": String,
+    "enterprise_subtitle": String,
+    "subject_resident_id": int,
+    "subject_name": String,
+    "subject_summary": String,
+    "parents": Array[Dictionary],
+    "spouses": Array[Dictionary],
+    "siblings": Array[Dictionary],
+    "children": Array[Dictionary],
+    "extended_kin": Array[Dictionary],
+    "crew_lineages": Array[Dictionary],
+    "vital_records": Array[String]
 }
 ```
 
-The view only renders prepared rows. Unknown or low-knowledge citizens must
-remain masked according to the same intelligence and perception rules used by
-the other dockets. `test_family_bible_view.gd` verifies the query payload,
-compiled view instantiation, binding, and snapshot reset.
+The current generated schema renders `crew_lineages` and `vital_records`; it
+does not yet render the returned categorized subject fields (`parents`,
+`spouses`, `siblings`, `children`, and `extended_kin`). The schema includes an
+inscriptions container, but `cmd_open_family_bible` does not currently bind
+filed inscriptions. `test_family_bible_view.gd` still calls the legacy
+`get_crew_family_bible()` query and verifies the compiled view binding; it does
+not exercise `cmd_open_family_bible` or its subject-centric query path.
+
+## District dossier notes
+
+`cmd_open_dossier` obtains the district projection from
+`GameState.get_district_view()` and adds filed/archived `DOSSIER` inscriptions
+scoped to that district. When filing a slip to `DOSSIER`, the filing command
+uses the slip's district target, resolves an establishment target to its
+district, or falls back to the currently selected district.
+
+## Diary calendar binding
+
+`cmd_open_diary` binds `current_week_tick`, `total_dispatched_orders`,
+`calendar_payload`, and `inscriptions`. The inscription query is scoped to the
+selected simulation day. `cmd_diary_select_date` delegates back to
+`cmd_open_diary` with `keep_domain=true`; see
+[[Diary-Calendar-Flow]] for the calendar and record lifecycle.
 
 ## Roster docket contract
 
@@ -203,8 +232,10 @@ The roster view accepts:
 list binder. `ViewHost` translates that signal into an
 `ITEM_SELECTED` command, and `OperationsController` resolves the operative's
 next docket. Missing or malformed list items are contract failures; an empty
-list renders the localized masked-empty state. The docket also exposes an
-inscriptions container for field notes.
+list renders the localized masked-empty state. The roster schema has an
+inscriptions container, but `cmd_open_roster` does not load persisted
+inscriptions into it. Filed `ROSTER` notes for an individual are instead
+queried by `cmd_operative_detail` and bound in that operative's dossier.
 
 The visible dossier headers are authored as localization tokens
 `UI_HDR_CREW_DOSSIER` and `UI_HDR_ACTIVE_OPERATIVES` in
@@ -227,14 +258,16 @@ Selecting an active crew resident routes to the generated
     "fatigue_display": String,
     "cash_display": String,
     "inventory_lines": Array[String],
+    "inscriptions": Array[Dictionary],
     "navigation_links": Array[Dictionary],
 }
 ```
 
 The dossier reads the operative's canonical resident record and displays
 current/base districts, the `auto_return_to_base` state, fatigue, cash, and
-positive inventory quantities. A non-crew resident selected from the same
-roster route is sent to the residential docket instead.
+positive inventory quantities. It also binds filed/archived `ROSTER`
+inscriptions filtered by the operative's resident ID. A non-crew resident
+selected from the same roster route is sent to the residential docket instead.
 
 The action planner binds `active_operative_display`, `return_to_base_display`,
 and `staged_queue` in addition to its queue payload. `cycle_planner_operative`
@@ -314,31 +347,46 @@ The desktop inbox accepts normalized cards:
 	"tick": 1,
 	"week": 1,
 	"success": true,
-	"author": "Runner Dispatch"
+	"author": "Runner Dispatch",
+	"record_id": 42
 }
 ```
 
 `DesktopSlipStack.push_cards(cards)` accepts these cards. The top-card action
-emits `top_card_action(action_id, card_payload)` where `action_id` is `FILE` or
-`DISCARD`.
+emits `top_card_action(action_id, card_payload)` with action IDs
+`file_slip` and `discard_slip`. The record ID is present on cards persisted
+from a turn; `ViewHost` forwards the action as a `UIActionCommand` to
+`OperationsController`, which dispatches the matching command handler.
 
-`ViewHost.set_desk_inbox()` adapts `top_card_action` into its generic
-`slip_filed` signal for filing, while preserving the discard action.
-`show_feedback_inbox()` makes the inbox and its containing canvas layer
-visible, so feedback can be surfaced after a turn without changing canonical
-state.
+After a turn, `OperationsController` stores translated cards as `PENDING`
+`org_records` rows, attaches the returned `record_id`, and then pushes them to
+the inbox. `CityView` hydrates pending records for the crew organization after
+mounting the inbox. `cmd_file_slip` either changes the pending row to `FILED`
+with its selected destination/scope or inserts a directly filed record;
+`cmd_discard_slip` marks a persisted card `DISCARDED` with disposal method
+`BINNED`. Turn diary memos are stored as filed `DIARY` records separately.
+
+The open handlers bind persisted inscriptions for `DOSSIER` by district,
+`DIARY` by selected day, `FINANCE` by domain, and `OPERATIVE_DOSSIER` by
+resident author ID. The `ROSTER` list and Family Bible open handlers do not
+currently reload filed inscriptions. `ViewHost.show_feedback_inbox()` makes
+the inbox and its containing canvas layer visible; presentation visibility
+does not itself mutate `world_state`.
 
 ## Adding the inbox
 
 1. Instance `res://scenes/ui/feedback/desktop_slip_stack.tscn`.
 2. Pass it to `ViewHost.set_desk_inbox()`.
 3. Ensure it is reachable from the active `ViewHost`.
-4. Push normalized simulation cards only.
+4. On inbox creation, call `OperationsController.hydrate_pending_slips()` to
+   restore persisted unread cards.
+5. Push normalized simulation cards only.
 
 The active city bootstrap already follows this path. Stationery and stack
 rules come from the inbox manifest declared by the selected shell manifest.
-Other shells may provide their own inbox and order-composer manifests; do not
-hard-code a stationery manifest in a scene or controller.
+`StationeryRenderer` builds cards from those authored definitions and palette
+settings. Other shells may provide their own inbox and order-composer
+manifests; do not hard-code a stationery manifest in a scene or controller.
 
 ## Navigation and page connections
 

@@ -1,10 +1,10 @@
 # Function Directory
 
-This directory records the current callable surface of the runtime files
-changed in the recent calendar, obligation, audit, intelligence, and turn
-execution work. It is organized by process first and file second. Parameters
-are shown in declaration order, including defaults; private helpers are
-included when they define a file's implementation contract.
+This directory records the current callable surface of runtime files changed
+in recent calendar, obligation, organizational-record, audit, intelligence,
+and turn-execution work. It is organized by process first and file second.
+Parameters are shown in declaration order, including defaults; private helpers
+are included when they define a file's implementation contract.
 
 ## Perception projections
 
@@ -204,6 +204,20 @@ The builder is the diary's model/presenter boundary. It reads event and
 obligation data through typed services and returns data ready for the generated
 view; `CalendarNavigator` does not query SQLite.
 
+### `systems/economy/org_record_ledger.gd`
+
+| Function | Parameters | Returns | Process |
+| --- | --- | --- | --- |
+| `record_slip` | `org_id: String, slip: Dictionary, current_day: int, storage_establishment_id: int = 0, status: String = "PENDING", filing_domain: String = "", scope_type: String = "", scope_id: String = ""` | `int` | Inserts a pending or filed organizational record and returns its record ID |
+| `file_record` | `record_id: int, filing_domain: String, scope_type: String, scope_id: String, current_day: int` | `bool` | Files an existing pending record into a domain and scope |
+| `dispose_record` | `record_id: int, method: String, current_day: int` | `bool` | Applies a soft-disposal status to a record |
+| `purge_records_older_than` | `org_id: String, cutoff_day: int, method: String, current_day: int, filing_domain: String = ""` | `bool` | Soft-disposes eligible organizational records before a cutoff |
+| `convert_storage_medium` | `org_id: String, target_medium: String, volume_per_record: float, storage_establishment_id: int = 0` | `bool` | Changes storage metadata and archives filed records |
+| `get_pending_slips` | `org_id: String` | `Array[Dictionary]` | Hydrates pending inbox slips for one organization |
+| `get_filed_inscriptions` | `org_id: String, filing_domain: String, scope_id: String = "", sim_day: int = -1, author_resident_id: int = 0` | `Array[Dictionary]` | Queries filed/archived records for a view scope |
+| `get_premises_storage_summary` | `storage_establishment_id: int` | `Dictionary` | Totals stored record count, volume, and evidence weight |
+| `seize_premises_records` | `storage_establishment_id: int, current_day: int, include_binned: bool = false` | `Array[Dictionary]` | Marks records at a premises as seized and returns their summaries |
+
 ### `systems/db_manager.gd`
 
 | Function | Parameters | Returns | Process |
@@ -227,13 +241,15 @@ view; `CalendarNavigator` does not query SQLite.
 | Function group | Functions |
 | --- | --- |
 | Dockets and profiles | `get_establishment_docket(estab_id: int, current_sim_day: int = 0, player_context: Dictionary = {}) -> Dictionary`; `get_known_contacts_for_crew(player_context: Dictionary, current_sim_day: int = 29219) -> Array[Dictionary]`; `get_establishment_headcount(estab_id: int) -> int`; `get_resident_profile(resident_id: int, current_sim_day: int = 29219) -> Dictionary` |
+| Family and crew hierarchy | `get_crew_social_and_kinship_hierarchy(player_context: Dictionary, current_sim_day: int = 0) -> Dictionary`; `get_crew_family_bible(player_context: Dictionary, current_sim_day: int = 0) -> Dictionary`; `get_subject_family_tree(subject_resident_id: int, player_context: Dictionary, current_sim_day: int = 0) -> Dictionary` |
 | Generation and contracts | `ensure_household_kinship_edges(household_id: int, sim_start_day: int = 29219) -> void`; `find_kinship_crew_candidates(district_id: String, min_age: int = 18, max_age: int = 26, current_sim_day: int = 29219) -> Array`; `bind_crew_contracts_and_activate(bindings: Array) -> bool`; `get_resident_direct_contacts_and_anchors(resident_id: int) -> Array[Dictionary]` |
 | Intelligence and spatial reads | `resolve_intel_share_targets(share_scope: String, subject_id: String) -> Array[Dictionary]`; `get_district_establishment_ids(district_id: String, include_residential: bool = true) -> Array[int]`; `get_commercial_establishments_within_radius(world_state: Dictionary, district_id: String, radius_m: float) -> Array[Dictionary]` |
 | District reads | `get_district_census(district_id: String) -> Dictionary`; `get_district_establishments(district_id: String) -> Array` |
 | Audit reads | `get_audit_entity_counts(db = DBManager) -> Array`; `get_audit_district_distribution(db = DBManager) -> Array`; `get_audit_borough_distribution(db = DBManager) -> Array`; `get_audit_establishment_categories(db = DBManager) -> Array`; `get_audit_employment_classes(db = DBManager) -> Array`; `get_audit_social_degree(db = DBManager) -> Array`; `get_audit_integrity_checks(db = DBManager) -> Array`; `get_audit_district_capacity(db = DBManager) -> Array`; `get_audit_labor_vacancies(db = DBManager) -> Array`; `get_audit_labor_by_sector(db = DBManager) -> Array` |
 
 `_resolve_crew_intel_sets(player_context: Dictionary) -> Dictionary` is a
-private helper used by the crew-contact query.
+private helper shared by crew-contact, family-tree, and other
+intelligence-scoped query paths.
 
 ### `systems/city_auditor.gd`
 
@@ -272,9 +288,10 @@ return composer-ready dictionaries.
 `dispatch_ui_command(command: UIActionCommandScript, view_host: ViewHost, context_refs: Dictionary = {}) -> void`,
 `refresh_domain_view(domain_key: String, view_host: ViewHost, payload: Dictionary = {}) -> void`,
 `execute_staged_cycle(staged_orders: Array, view_host: ViewHost = null) -> Dictionary`,
-and `file_card_slip(card_payload: Dictionary, view_host: ViewHost = null) -> void`
-are the public process entry points. UI-specific routing and projection live
-in the disk-scanned handlers under `systems/ui_commands/`.
+and `hydrate_pending_slips(view_host: ViewHost) -> void` are the public process
+entry points. UI-specific routing and projection live in the disk-scanned
+handlers under `systems/ui_commands/`; pending organizational records are
+hydrated after the desk inbox is mounted.
 
 ### `systems/ui_commands/cmd_cycle_planner_operative.gd`
 
@@ -292,8 +309,20 @@ in the disk-scanned handlers under `systems/ui_commands/`.
 
 `execute(payload: Dictionary, view_host: ViewHost, _context_refs: Dictionary = {})`
 routes active crew residents to the `OPERATIVE_DOSSIER` projection with
-operational status and inventory; non-crew residents route to their home
-residential docket.
+operational status, inventory, and filed `ROSTER` inscriptions; non-crew
+residents route to their home residential docket.
+
+### Diary and record-filing UI commands
+
+| File | Function | Parameters | Returns | Process |
+| --- | --- | --- | --- | --- |
+| `cmd_open_diary.gd` | `execute` | `payload: Dictionary, view_host: ViewHost, _context_refs: Dictionary = {}` | `void` | Binds the calendar payload, dispatch counters, and selected-day diary inscriptions |
+| `cmd_diary_select_date.gd` | `execute` | `payload: Dictionary, view_host: ViewHost, context_refs: Dictionary = {}` | `void` | Delegates date changes to `cmd_open_diary` without switching domains |
+| `cmd_file_slip.gd` | `execute` | `payload: Dictionary, view_host: ViewHost, _context_refs: Dictionary = {}` | `void` | Files a pending record or inserts a directly filed slip and inscribes its domain |
+| `cmd_discard_slip.gd` | `execute` | `payload: Dictionary, _view_host: ViewHost, _context_refs: Dictionary = {}` | `void` | Marks a persisted inbox record `DISCARDED` using `BINNED` |
+| `cmd_open_dossier.gd` | `execute` | `payload: Dictionary, view_host: ViewHost, _context_refs: Dictionary = {}` | `void` | Binds the perceived district view and district-scoped filed inscriptions |
+| `cmd_open_finance.gd` | `execute` | `_payload: Dictionary, view_host: ViewHost, _context_refs: Dictionary = {}` | `void` | Binds cashbook values and finance-domain filed inscriptions |
+| `cmd_open_family_bible.gd` | `execute` | `payload: Dictionary, view_host: ViewHost, _context_refs: Dictionary = {}` | `void` | Resolves a subject resident and binds `get_subject_family_tree()` output |
 
 ### `systems/ui_commands/cmd_save_standing_order.gd`
 

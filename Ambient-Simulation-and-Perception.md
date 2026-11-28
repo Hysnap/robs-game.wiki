@@ -5,10 +5,12 @@ through the perception filter before reaching a view.
 
 ```mermaid
 flowchart LR
+    Cycle[SimController cycle start] --> Reset[ImpactRouter.dispatch_cycle_start]
+    Reset --> State[GameState canonical truth]
     Tick[SimController turn/tick] --> Ambient[ImpactRouter.dispatch_ambient_tick]
     Ambient --> Sink[UniversalMetricSink.process_ambient]
     Ambient --> Decay[AmbientDecayProcessor]
-    Sink --> State[GameState canonical truth]
+    Sink --> State
     Decay --> State
     State --> Queries[SocietyQueries / state queries]
     State --> Filter[DistrictPerceptionFilter]
@@ -20,6 +22,12 @@ flowchart LR
 The perception layer must be applied before raw district truth reaches a player
 view. It can delay, fuzz, redact, or channel metrics according to authored
 rules.
+
+At the start of each `SimController.process_turn_cycle()`, the impact router
+resets existing leaves for profiles with `tuning.reset_on_cycle: true`.
+Ambient ticks remain a separate boundary event. Inventory spoilage calculates
+loss from the available `STOCK`, clamps the loss to that quantity, and applies
+both the loss and spoiled yield through the `INVENTORY` metric route.
 
 ```mermaid
 sequenceDiagram

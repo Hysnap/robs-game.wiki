@@ -149,10 +149,10 @@ The composite primary key is `(entity_type, entity_id, measure_id)`.
 | `grid_width` / `grid_height` | INTEGER | Default `1` |
 | `target_building_count` | INTEGER | Default `0` |
 | `expected_pop_min` / `expected_pop_max` | INTEGER | Default `0` |
-| `base_unemployment_rate` | REAL | Default `0.0` |
+| `base_unemployment_rate` | REAL | Default `0.0`; stored as a fraction (0–1) |
 | `base_disposable_income` | REAL | Default `0.0` |
 | `base_zone_health` | REAL | Default `50.0` |
-| `base_police_heat` | REAL | Default `0.20` |
+| `base_police_heat` | REAL | Default `20.0` (0–100 severity points) |
 | `is_home_turf` | INTEGER | Default `0` |
 | `valid_from` | INTEGER | NOT NULL |
 | `valid_to` | INTEGER | Nullable |

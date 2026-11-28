@@ -304,10 +304,11 @@ The top-level `inventory` route stores metric quantities by item and lane;
 physical stock remains on entity inventory records. See
 [[Actions-and-Impacts#metric-classes-and-current-profiles]] for the current
 profile behavior and [[In-Memory-State-Reference]] for the physical inventory
-contract. The current core `INVENTORY` profile does not select the item/lane
-route because it omits `target_scope`; the sink defaults it to `DISTRICT`.
-Similarly, `ACTOR_FALLBACK` profiles route to `RESIDENT`, not `staff`, even
-when their descriptive `state_container` or telemetry path names `staff`.
+contract. The core `INVENTORY` profile selects this route with
+`target_scope: "INVENTORY"` and defaults to lane `STOCK`.
+Similarly, `ACTOR_FALLBACK` resolves actor targets through the `RESIDENT`
+route while `ImpactRouter.get_metric_scope()` preserves `ACTOR` for recipient
+selection.
 
 ### `data_modules/core/economy/`
 

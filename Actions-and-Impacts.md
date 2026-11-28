@@ -222,20 +222,18 @@ directory name in uppercase. `target_scope` selects a key in
 | `STANDINGS` | `standings.{observer_scope}.{observer_id}.{target_key}.{state_field}` | Yes | Stamps `last_updated_day` |
 | `OPERATIONS_STAMP` | `operations.{state_field}.{target_id}` | Yes | Writes the current simulation day to the target-ID leaf |
 
-The table lists routes available in the manifest; it does not mean every
-profile currently selects its matching route. The core `INVENTORY` profile
-omits `target_scope`, so the sink currently defaults it to `DISTRICT` and
-uses `districts.{target_id}.inventory` as its path; this route does not create
-a missing leaf, and its `telemetry_source.state_path` does not override that
-behavior. To use the item/lane route for a profile, declare
-`target_scope: "INVENTORY"` and verify the resulting path in a test.
+The table lists routes available in the manifest; a profile must select the
+matching route. The core `INVENTORY` profile declares
+`target_scope: "INVENTORY"`, selecting `inventory.{item_id}.{lane}` with the
+default lane `STOCK`. It permits leaf creation, and the sink enforces the
+profile's nonnegative stock bound.
 
 Likewise, core `WORKER_FATIGUE`, `OPERATIONAL_TIME`, and `STAFF_SKIM` profiles
 declare `target_scope: "ACTOR"` and `routing_mode: "ACTOR_FALLBACK"`. The
 sink routes these metrics to `residents.{target_id}.{state_field}` while
 `ImpactRouter.get_metric_scope()` still returns `"ACTOR"` for recipient
-selection. Their `state_container: "staff"` and telemetry `state_path` values
-do not make a staff lookup or fallback.
+selection. Their `state_container` and telemetry paths also identify
+`residents`.
 
 `GLOBAL` is not a route key: `GLOBAL_SCALAR` normalizes to `GLOBAL`, which is
 unmapped and leaves the sink without a route. `GLOBAL` is, however, a valid
@@ -268,7 +266,7 @@ The sink's current classes are:
 | `SEVERITY_IMPACT` | Nonnegative 0–100; increasing values represent greater intensity. This is also the fallback class for unrecognized class names. |
 | `BIPOLAR_IMPACT` | −100–100 with a zero baseline, for values with meaningful positive and negative directions. |
 | `PERC_MEASURE` | Nonnegative 0–100 measurement. |
-| `FACTUAL_COUNTER` | Default bounds are 0 to no ceiling, but delta application bypasses floor/ceiling clamping for this class. Producers must enforce any required limits. |
+| `FACTUAL_COUNTER` | Defaults to a nonnegative counter with no ceiling. A finite profile ceiling is enforced; unbounded counters still obey the minimum unless negative values are allowed. |
 | `CONTROL_FLAG` | Special operation stamp; a delta is converted to a day stamp rather than accumulated as an ordinary metric. |
 
 Ambient processing uses these directions:
@@ -285,10 +283,10 @@ Ambient processing uses these directions:
 When `metric_class` is absent, a negative minimum infers `BIPOLAR_IMPACT`, a
 maximum above 100 infers `FACTUAL_COUNTER`, and other bounds infer
 `SEVERITY_IMPACT`. Declare `PERC_MEASURE` and `CONTROL_FLAG` explicitly.
-Classes initialize new values with a zero baseline; `default_baseline` and
-metric-specific `default_baseline_*` tuning fields do not change that
-behavior. `allow_negative_balance` and `allow_negative_stock` disable ordinary
-clamping, but `FACTUAL_COUNTER` already bypasses it.
+New values use `tuning.default_baseline` or the profile's first
+`default_baseline_*` tuning value when the route allows leaf creation;
+otherwise the baseline is zero. `allow_negative_balance` and
+`allow_negative_stock` disable bounds clamping.
 
 The current profiles under `data_modules/core/impacts/` and
 `data_modules/crime/impacts/` resolve as follows:
@@ -305,33 +303,35 @@ The current profiles under `data_modules/core/impacts/` and
 | `INCOME` | `FACTUAL_COUNTER` | District `actual_median_income`; no ceiling. |
 | `INTEL_SCORE` | `SEVERITY_IMPACT` | Knowledge score, 0–100; weekly cooling preserves the discovery floor once reached. |
 | `INTOXICATION` | `SEVERITY_IMPACT` | Resident `intoxication`, 0–100. `ambient_sober_rate` is not a recognized `UniversalMetricSink` ambient setting. |
-| `INVENTORY` | `FACTUAL_COUNTER` | The profile omits `target_scope`, so it defaults to district `inventory`; it does not select the manifest's item/lane route. The district route does not create missing leaves, and `allow_negative_stock: false` does not restore clamping for this class. |
+| `INVENTORY` | `FACTUAL_COUNTER` | Item/lane path `inventory.{item_id}.{lane}`, default lane `STOCK`; profile allows leaf creation and prevents negative stock. Inventory decay caps spoilage loss at available stock. |
 | `MIGRATION` | `BIPOLAR_IMPACT` | District `net_migration_rate`, −100–100. |
 | `OCCUPIED_PROPERTIES` | `PERC_MEASURE` | District `occupied_properties`, 0–100; the omitted `state_field` defaults to the lowercase metric ID. |
 | `PAUSE_STANDING_ORDERS` | `CONTROL_FLAG` | Writes the current simulation day to `operations.paused_standing_orders_day.{resident_id}`; duration is `max(0, round(delta) - 1)` days when `delta >= 1`. |
-| `POLICE_HEAT` | `SEVERITY_IMPACT` | District `actual_police_heat`. Tuning bounds are 0–1 and override the profile's 0–100 display bounds. Its perception thresholds are 15, 35, 6, and 85, so they do not share the sink's effective scale and are not in ascending order. |
+| `POLICE_HEAT` | `SEVERITY_IMPACT` | District `actual_police_heat`, 0–100; passive cooling is 5 per week. Perception buckets use 15, 35, 60, and 85. Crime-action deltas (2–14) apply on this same point scale. |
 | `POPULATION` | `FACTUAL_COUNTER` | District `actual_population`; no ceiling. |
 | `REPUTATION` | `BIPOLAR_IMPACT` | Pairwise `STANDINGS` value, −100–100; decays 2 per tick toward zero. |
 | `REGULATORY_SCRUTINY` | `SEVERITY_IMPACT` | District `regulatory_scrutiny`, 0–100; decays 5 toward its floor. |
 | `STAFF_SKIM` | `SEVERITY_IMPACT` | Resident `actual_skim`, 0–100; `ACTOR_FALLBACK` routes to residents. Conditional ambient growth is 1 while loyalty is below 60, capped at 25. |
 | `STANDING` | `BIPOLAR_IMPACT` | Pairwise `STANDINGS` value, −100–100; decays 1 per tick toward zero. |
-| `OPERATIONAL_TIME` | `FACTUAL_COUNTER` | Resident `shift_time_spent`, declared 0–168; `FACTUAL_COUNTER` delta application does not enforce that ceiling. |
+| `OPERATIONAL_TIME` | `FACTUAL_COUNTER` | Resident `shift_time_spent`, 0–168 hours; the finite ceiling is enforced and `reset_on_cycle` clears existing leaves at the start of each `SimController.process_turn_cycle()`. |
 | `WORKER_FATIGUE` | `SEVERITY_IMPACT` | Resident `fatigue`, 0–100; cools 5 per week. `ACTOR_FALLBACK` routes to residents. |
-| `ZONE_HEALTH` | `BIPOLAR_IMPACT` | District `zone_health_index`; tuning bounds 0–100 override the profile's −100–100 display bounds. It recovers 1 per tick toward 100. Higher values mean healthier conditions, not greater severity. |
+| `ZONE_HEALTH` | `BIPOLAR_IMPACT` | District `zone_health_index`; effective bounds are 0–100, and it recovers 1 per tick toward 100. Higher values mean healthier conditions, not greater severity. |
 | `CRIMINAL_SUSPICION` | `SEVERITY_IMPACT` | Resident `criminal_suspicion`, 0–100; cools 3 per week. |
 | `NOTORIETY` | `SEVERITY_IMPACT` | Resident `notoriety`, 0–100; cools 1 per week. |
 
 `ACTOR_FALLBACK` metrics keep their `ACTOR` recipient contract but route through
 the manifest's `RESIDENT` path. A profile's `state_container` and
-`telemetry_source` are not sink routing instructions. The two profiles with
-scope omissions (`CORRUPTION_TOLERANCE` and `INVENTORY`) therefore use the
-sink's `DISTRICT` default. Review route, class, effective bounds, and
+`telemetry_source` are not sink routing instructions. `CORRUPTION_TOLERANCE`
+omits `target_scope` and `state_field`, so the sink uses the `DISTRICT` and
+lowercase-metric defaults. Review route, class, effective bounds, and
 perception thresholds together when changing a profile; display metadata alone
 does not define the stored value's scale.
 
 On `apply_delta`, the sink adds the delta and clamps ordinary classes to their
 configured floor/ceiling unless negative values are allowed. `FACTUAL_COUNTER`
-bypasses those bounds, while route settings may erase a leaf at the minimum.
+bypasses a ceiling only when no finite ceiling is configured; its minimum is
+still enforced unless negative values are allowed. Route settings may erase a
+leaf at the minimum.
 Missing routes or sinks do not mutate state: an unmapped profile emits an error
 during mounting, while `ImpactRouter.dispatch_delta()` for an unregistered
 metric is a no-op. Verify that every new metric actually mounts and that its
@@ -340,9 +340,14 @@ route updates the intended field.
 Ambient tuning is interpreted in this priority order: weekly cooling/decay
 toward a floor; per-tick recovery toward a ceiling; drift toward baseline;
 reset to zero; conditional creep; then a top-level `ambient_rate` fallback
-toward the floor. Ambient processing walks the route path and only changes
-existing leaves. Add a focused test for the selected route, bounds, ambient
-behavior (if configured), and missing-sink/missing-path behavior.
+toward the floor. `reset_on_cycle` is independent of ambient ticks and resets
+matching existing leaves when `SimController` starts a turn cycle. Ambient and
+cycle-reset walks only change existing leaves. `CitySpatialAdapter` converts
+archetype unemployment, police-heat, and corruption-tolerance fractions to
+percentage points; employment telemetry is likewise multiplied by 100. The
+route planner normalizes police heat against 100 for path costs. Add focused
+tests for selected routes, bounds, ambient behavior, source conversions, and
+missing-sink/missing-path behavior.
 
 ## Authoring checklist
 

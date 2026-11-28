@@ -520,7 +520,7 @@ Executes directives and processes an ordered turn cycle.
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
 | `execute_directive` (L11) | `world_state: Dictionary, action_directive: Dictionary` | `Dictionary` | Dispatches an action command through VerbRouter and routes resulting impacts |
-| `process_turn_cycle` (L37) | `world_state: Dictionary, staged_directives: Array` | `Dictionary` | Processes complete operational cycle: resolves directives, advances time via CalendarHelper, triggers ambient drift, and returns structured cycle report. |
+| `process_turn_cycle` (L193) | `world_state: Dictionary, staged_directives: Array` | `Dictionary` | Resets profile metrics marked `reset_on_cycle`, resolves directives, advances time via CalendarHelper, triggers ambient drift, and returns structured cycle report. |
 | `_resolve_directive_author` (L158) | `world_state: Dictionary, directive: Dictionary` | `String` | Implements `_resolve_directive_author` within this file's responsibility. |
 
 #### `systems/impacts/impact_router.gd`
@@ -535,9 +535,10 @@ Routes direct and ambient metric changes to registered sinks.
 | `get_metric_scope` (L29) | `metric_key: String` | `String` | Returns the registered sink's declared `target_scope`; returns `SPATIAL` when the metric is unregistered or the sink has no `get_target_scope()` method |
 | `dispatch_delta` (L33) | `world_state: Dictionary, target_id: String, metric_key: String, delta: float` | `void` | Dispatches an immediate action impulse delta to the registered sink |
 | `dispatch_ambient_tick` (L41) | `world_state: Dictionary` | `void` | Ambient turn-boundary heartbeat: ticks all registered sinks |
-| `autoload_sinks` (L48) | `root_dir: String` | `void` | Scans the directory tree recursively, mounting UniversalMetricSink instances from profile.json |
-| `_scan_and_mount_profiles` (L53) | `dir_path: String` | `void` | Implements `_scan_and_mount_profiles` within this file's responsibility. |
-| `_mount_profile_file` (L75) | `profile_path: String` | `void` | Implements `_mount_profile_file` within this file's responsibility. |
+| `dispatch_cycle_start` (L48) | `world_state: Dictionary` | `void` | Calls `reset_for_cycle()` on registered sinks before turn-cycle work begins |
+| `autoload_sinks` (L55) | `root_dir: String` | `void` | Scans the directory tree recursively, mounting UniversalMetricSink instances from profile.json |
+| `_scan_and_mount_profiles` (L60) | `dir_path: String` | `void` | Implements `_scan_and_mount_profiles` within this file's responsibility. |
+| `_mount_profile_file` (L82) | `profile_path: String` | `void` | Implements `_mount_profile_file` within this file's responsibility. |
 
 #### `systems/impacts/impact_calculator.gd`
 
@@ -558,6 +559,7 @@ Applies profile-driven metric deltas to canonical state and ambient behavior.
 | `get_target_scope` (L73) | `none` | `String` | Implements `get_target_scope` within this file's responsibility. |
 | `apply_delta` (L77) | `world_state: Dictionary, target_id: String, delta: float` | `void` | 2. ACTION IMPULSE (Delta Application) |
 | `process_ambient` (L94) | `world_state: Dictionary` | `void` | 3. AMBIENT HEARTBEAT CONTRACT |
+| `reset_for_cycle` (L157) | `world_state: Dictionary` | `void` | When `tuning.reset_on_cycle` is true, sets existing metric leaves to zero at turn-cycle start |
 | `_resolve_route_from_manifest` | `profile: Dictionary` | `void` | Resolves the route key and path template from the active `routing_manifest.json`; an unmapped key logs an error and leaves `route_path` empty |
 | `_configure_ambient_rule` | `profile: Dictionary, tuning: Dictionary` | `void` | Selects one ambient rule from supported tuning keys |
 | `_parse_target_tokens` | `target_id: String` | `Dictionary` | Extracts item/lane tokens or observer/target tokens from an impact target ID |

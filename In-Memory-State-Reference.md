@@ -122,7 +122,7 @@ created by the systems that own them and are not part of this baseline.
 | `world_state["organizations"]` | `Dictionary<String, OrganizationRuntimeRecord>` with organization identity plus runtime fields such as `autonomy_mode`, `police_heat`, and `loyalty` when used by mandate evaluation. | SQLite organization records remain authoritative for society identity; runtime mandate and subsidiary values may be held here for turn evaluation and persist with JSON state. |
 | `world_state["debug_rules"]` | `Dictionary<String, Variant>`; active keys include `all_items_in_all_stores: bool`, `infinite_stock: bool`, `infinite_funds: bool`, and `crew_cognition: bool`. | Initialized from the scenario startpoint. `CommodityManager` reads stocking/debug flags. Debug behavior is explicit and should not be used as a production fallback. |
 | `world_state["selected_district_id"]` | `String`; empty until a district is selected. | `GameState.set_selected_district()` updates this and the node-level `selected_district_id` pointer. `CityView`, `OperationsController`, and dossier routing read it. Persisted in JSON. |
-| `world_state["inventory"]` | Baseline `Dictionary`; if used by the manifest's `INVENTORY` route, shape is `item_id -> lane -> quantity` (`Dictionary<String, Dictionary<String, float>>`, default lane `STOCK`). | Starts empty. The route exists, but the current core `INVENTORY` profile omits `target_scope` and therefore defaults to the `DISTRICT` route instead of writing here. `starting_inventory` from the scenario is staged and deposited into the leader's home establishment; physical inventory is separate. |
+| `world_state["inventory"]` | `Dictionary<String, Dictionary<String, float>>`, shaped as `item_id -> lane -> quantity`; the `INVENTORY` profile routes to this container with default lane `STOCK`. | Starts empty. `AmbientDecayProcessor` dispatches quantity losses and spoiled yields through the `INVENTORY` sink. `starting_inventory` from the scenario is staged and deposited into the leader's home establishment; physical inventory is separate. |
 | `world_state["commodity_registry"]` | `Dictionary<String, CommodityProfile>`; each profile is authored catalog data containing at least `display_name: String`, `base_cost: float`, `category: String`, and optional storage, decay, stocking, impact, and taxonomy dictionaries. | Loaded by `CommodityManager` during fresh-state initialization; `CatalogValidator` validates and may replace it with a filtered valid registry. Read by target resolution, pricing, venue availability, actions, and UI preparation. Persisted in save JSON and repaired on load when absent/empty. |
 | `world_state["recipe_registry"]` | `Dictionary<String, RecipeProfile>`; recipe profile dictionaries contain authored IDs, inputs, outputs, costs, and optional impact metadata. | Loaded and validated like commodities. `CommodityManager`, `CatalogValidator`, actions, and composer systems read it. `SaveManager` persists and rehydrates it. |
 | `world_state["transport_registry"]` | `Dictionary<String, TransportProfile>` keyed by service ID, loaded from `transport_profile.json` leaves under the configured transports root. Profiles contain `mode_id`, era bounds, allowed road classes, stop strategy, speed/headway settings, fare, capacity, and `travel` impact activations. | Loaded by `CommodityManager.load_hierarchical_transports()` during fresh-state initialization. `SpatialRoutePlanner` reads it to select services and calculate route legs. It is rebuilt from authored data and persisted with the state JSON when the world is saved. |
@@ -195,7 +195,8 @@ StaffRecord = {
 ```
 
 Active crew records in `world_state["residents"]` use the same operational
-fields. `base_district_id` identifies the operative's return destination;
+fields; actor-scoped impact profiles read and write these resident records.
+`base_district_id` identifies the operative's return destination;
 when absent, turn execution uses `world_state["operations"]["home_district_id"]`.
 `auto_return_to_base` defaults to disabled and is toggled by the action planner
 for one selected operative at a time. At the end of a turn cycle,
@@ -215,12 +216,12 @@ DistrictRecord = {
     "spatial_radius": float,
     "population": int,
     "building_capacity": int,
-    "unemployment_rate": float,
+    "unemployment_rate": float,       # Percent points, e.g. 14.0 means 14%
     "avg_disposable_income": float,
     "zone_health_index": float,
-    "actual_police_heat": float,
+    "actual_police_heat": float,      # Severity points, 0-100
     "consumer_desperation_index": float,
-    "corruption_tolerance": float,
+    "corruption_tolerance": float,    # Profile points, -100 to 100
     "local_reputation": float,
     "local_influence": float,
     "assigned_manager_id": String,

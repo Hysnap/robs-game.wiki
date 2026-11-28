@@ -72,7 +72,7 @@ The runner does not roll back earlier primitive mutations when a later step
 fails. `TRANSFER_ITEM`, `DEDUCT_ITEM`, and `CREDIT_ITEM` change physical
 inventory records; only a preceding `REQUIRE` gate prevents an insufficient
 stock deduction. The current entity inventory helper searches `residents`,
-`establishments`, and `caches`, not `staff` or a finance registry.
+`establishments`, and `caches`.
 
 `SimController.execute_directive()` dispatches the verb and, only on success,
 routes returned `impact_deltas` and the mounted verb impact files. A direct

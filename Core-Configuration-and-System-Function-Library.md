@@ -300,11 +300,11 @@ mutate state. `GLOBAL` is supported as an observer-scope token inside the
 knowledge/standings route templates, not as a top-level route. The universal
 sink owns metric mutation; impact JSON must not implement it.
 
-The top-level `inventory` route stores metric quantities by item and lane. It
-is not an establishment/resident inventory, a finance container, or a record
-storage/waste ledger. See [[Actions-and-Impacts#adding-a-metric-profile]] for
-the route table and [[In-Memory-State-Reference]] for the distinct physical
-inventory contract. The current core `INVENTORY` profile does not select this
+The top-level `inventory` route stores metric quantities by item and lane;
+physical stock remains on entity inventory records. See
+[[Actions-and-Impacts#metric-classes-and-current-profiles]] for the current
+profile behavior and [[In-Memory-State-Reference]] for the physical inventory
+contract. The current core `INVENTORY` profile does not select the item/lane
 route because it omits `target_scope`; the sink defaults it to `DISTRICT`.
 Similarly, `ACTOR_FALLBACK` profiles route to `RESIDENT`, not `staff`, even
 when their descriptive `state_container` or telemetry path names `staff`.

@@ -71,14 +71,14 @@ steps, and exhausting it currently exits the loop as a successful result.
 checks read physical inventory; attribute checks read record fields and do not
 fall back to inventory. Inventory helpers search `residents`, then
 `establishments`, then `caches`; an integer resident or establishment ID may
-be hydrated from SQLite. They do not search `staff`, `counterparties`, or a
-finance registry. `TRANSFER_ITEM`, `DEDUCT_ITEM`, and `CREDIT_ITEM` mutate the
-selected record's `inventory` (`Dictionary<String, float>`); the mutation
-clamps quantities at zero. A `REQUIRE` gate is therefore needed when an action
-must reject an attempted deduction that exceeds stock. These primitives move
-physical goods; they do not implement a separate storage or waste ledger.
-Live verb-test fixtures must put action actors in `residents`; a `staff`-only
-fixture does not satisfy the runtime actor contract.
+be hydrated from SQLite. They do not search `staff` or `counterparties`.
+`TRANSFER_ITEM`, `DEDUCT_ITEM`, and `CREDIT_ITEM` mutate the selected record's
+`inventory` (`Dictionary<String, float>`); the mutation clamps quantities at
+zero. A `REQUIRE` gate is therefore needed when an action must reject an
+attempted deduction that exceeds stock. These primitives move physical goods
+and do not write metric inventory routes. Live verb-test fixtures must put
+action actors in `residents`; a `staff`-only fixture does not satisfy the
+runtime actor contract.
 
 ## Target scopes and resolvers
 
@@ -256,19 +256,93 @@ stock is held on resident, establishment, or cache records as
 `record["inventory"][item_id]`. Money, goods, and organizational records
 belong to their owning records or ledgers.
 
-On `apply_delta`, the sink adds the delta, applies its configured floor/ceiling
-unless negative values are allowed, and may erase the leaf at the minimum.
-Missing routes or sinks do not mutate state: an unmapped profile emits an
-error during mounting, while `ImpactRouter.dispatch_delta()` for an
-unregistered metric is a no-op. Verify that every new metric actually mounts
-and that its route updates the intended field.
+## Metric classes and current profiles
+
+`UniversalMetricSink` selects a metric class from `metric_class`, or infers
+one from the configured bounds. `tuning.minimum_floor` and
+`tuning.maximum_ceiling` override top-level `min_value` and `max_value`.
+The sink's current classes are:
+
+| Class | Default behavior |
+| --- | --- |
+| `SEVERITY_IMPACT` | Nonnegative 0–100; increasing values represent greater intensity. This is also the fallback class for unrecognized class names. |
+| `BIPOLAR_IMPACT` | −100–100 with a zero baseline, for values with meaningful positive and negative directions. |
+| `PERC_MEASURE` | Nonnegative 0–100 measurement. |
+| `FACTUAL_COUNTER` | Default bounds are 0 to no ceiling, but delta application bypasses floor/ceiling clamping for this class. Producers must enforce any required limits. |
+| `CONTROL_FLAG` | Special operation stamp; a delta is converted to a day stamp rather than accumulated as an ordinary metric. |
+
+Ambient processing uses these directions:
+
+| Direction | Behavior | Profile setting |
+| --- | --- | --- |
+| `NONE` | No ambient mutation. | No recognized ambient setting. |
+| `FLOOR` | Subtracts the ambient rate, stopping at the configured floor (or the knowledge discovery floor when applicable). | `passive_cooling_per_week`, `ambient_decay_step`, or top-level `ambient_rate`. |
+| `CEILING` | Adds the ambient rate, stopping at the configured ceiling. | `passive_recovery_per_tick`. |
+| `BASELINE` | Moves toward zero. | `passive_drift_per_tick` or `passive_decay_rate_per_tick`. |
+| `RESET` | Sets existing leaves to zero. | `ambient_reset_to_zero: true`. |
+| `CONDITIONAL` | Adds the ambient rate only when the configured gate matches, clamped to `ambient_max`. | `loyalty_skim_threshold`, with optional `loyalty_field`, `loyalty_operator`, `ambient_skim_increment`, and `max_ambient_skim`. |
+
+When `metric_class` is absent, a negative minimum infers `BIPOLAR_IMPACT`, a
+maximum above 100 infers `FACTUAL_COUNTER`, and other bounds infer
+`SEVERITY_IMPACT`. Declare `PERC_MEASURE` and `CONTROL_FLAG` explicitly.
+Classes initialize new values with a zero baseline; `default_baseline` and
+metric-specific `default_baseline_*` tuning fields do not change that
+behavior. `allow_negative_balance` and `allow_negative_stock` disable ordinary
+clamping, but `FACTUAL_COUNTER` already bypasses it.
+
+The current profiles under `data_modules/core/impacts/` and
+`data_modules/crime/impacts/` resolve as follows:
+
+| Metric | Class | Current sink route and behavior |
+| --- | --- | --- |
+| `ATTEND_HOSPITAL` | `CONTROL_FLAG` | Writes `current_sim_day + max(0, round(delta) - 1)` to `operations.attend_hospital_day.{resident_id}`. |
+| `CONSUMER_SENTIMENT` | `BIPOLAR_IMPACT` | District `consumer_sentiment`, −100–100; drifts 2 per tick toward zero. |
+| `CORRUPTION_TOLERANCE` | `BIPOLAR_IMPACT` | Defaults to district `corruption_tolerance`, −100–100; drifts 1 per tick toward zero. `target_scope` and `state_field` are omitted, so the sink uses its district/lowercase-metric defaults; `telemetry_source.state_path` does not change the route. |
+| `EMPLOYMENT` | `PERC_MEASURE` | District `actual_employment_rate`, 0–100. |
+| `ESTABLISHMENT_HEADCOUNT` | `FACTUAL_COUNTER` | District `actual_establishment_headcount`; no ceiling. |
+| `FORCED_BEDREST` | `CONTROL_FLAG` | Writes `current_sim_day + max(0, round(delta) - 1)` to `operations.forced_bedrest_day.{resident_id}`. |
+| `HOUSEHOLDS` | `FACTUAL_COUNTER` | District `actual_households`; no ceiling. |
+| `INCOME` | `FACTUAL_COUNTER` | District `actual_median_income`; no ceiling. |
+| `INTEL_SCORE` | `SEVERITY_IMPACT` | Knowledge score, 0–100; weekly cooling preserves the discovery floor once reached. |
+| `INTOXICATION` | `SEVERITY_IMPACT` | Resident `intoxication`, 0–100. `ambient_sober_rate` is not a recognized `UniversalMetricSink` ambient setting. |
+| `INVENTORY` | `FACTUAL_COUNTER` | The profile omits `target_scope`, so it defaults to district `inventory`; it does not select the manifest's item/lane route. The district route does not create missing leaves, and `allow_negative_stock: false` does not restore clamping for this class. |
+| `MIGRATION` | `BIPOLAR_IMPACT` | District `net_migration_rate`, −100–100. |
+| `OCCUPIED_PROPERTIES` | `PERC_MEASURE` | District `occupied_properties`, 0–100; the omitted `state_field` defaults to the lowercase metric ID. |
+| `PAUSE_STANDING_ORDERS` | `CONTROL_FLAG` | Writes the current simulation day to `operations.paused_standing_orders_day.{resident_id}`; duration is `max(0, round(delta) - 1)` days when `delta >= 1`. |
+| `POLICE_HEAT` | `SEVERITY_IMPACT` | District `actual_police_heat`. Tuning bounds are 0–1 and override the profile's 0–100 display bounds. Its perception thresholds are 15, 35, 6, and 85, so they do not share the sink's effective scale and are not in ascending order. |
+| `POPULATION` | `FACTUAL_COUNTER` | District `actual_population`; no ceiling. |
+| `REPUTATION` | `BIPOLAR_IMPACT` | Pairwise `STANDINGS` value, −100–100; decays 2 per tick toward zero. |
+| `REGULATORY_SCRUTINY` | `SEVERITY_IMPACT` | District `regulatory_scrutiny`, 0–100; decays 5 toward its floor. |
+| `STAFF_SKIM` | `SEVERITY_IMPACT` | Resident `actual_skim`, 0–100; `ACTOR_FALLBACK` routes to residents. Conditional ambient growth is 1 while loyalty is below 60, capped at 25. |
+| `STANDING` | `BIPOLAR_IMPACT` | Pairwise `STANDINGS` value, −100–100; decays 1 per tick toward zero. |
+| `OPERATIONAL_TIME` | `FACTUAL_COUNTER` | Resident `shift_time_spent`, declared 0–168; `FACTUAL_COUNTER` delta application does not enforce that ceiling. |
+| `WORKER_FATIGUE` | `SEVERITY_IMPACT` | Resident `fatigue`, 0–100; cools 5 per week. `ACTOR_FALLBACK` routes to residents. |
+| `ZONE_HEALTH` | `BIPOLAR_IMPACT` | District `zone_health_index`; tuning bounds 0–100 override the profile's −100–100 display bounds. It recovers 1 per tick toward 100. Higher values mean healthier conditions, not greater severity. |
+| `CRIMINAL_SUSPICION` | `SEVERITY_IMPACT` | Resident `criminal_suspicion`, 0–100; cools 3 per week. |
+| `NOTORIETY` | `SEVERITY_IMPACT` | Resident `notoriety`, 0–100; cools 1 per week. |
+
+`ACTOR_FALLBACK` metrics keep their `ACTOR` recipient contract but route through
+the manifest's `RESIDENT` path. A profile's `state_container` and
+`telemetry_source` are not sink routing instructions. The two profiles with
+scope omissions (`CORRUPTION_TOLERANCE` and `INVENTORY`) therefore use the
+sink's `DISTRICT` default. Review route, class, effective bounds, and
+perception thresholds together when changing a profile; display metadata alone
+does not define the stored value's scale.
+
+On `apply_delta`, the sink adds the delta and clamps ordinary classes to their
+configured floor/ceiling unless negative values are allowed. `FACTUAL_COUNTER`
+bypasses those bounds, while route settings may erase a leaf at the minimum.
+Missing routes or sinks do not mutate state: an unmapped profile emits an error
+during mounting, while `ImpactRouter.dispatch_delta()` for an unregistered
+metric is a no-op. Verify that every new metric actually mounts and that its
+route updates the intended field.
 
 Ambient tuning is interpreted in this priority order: weekly cooling/decay
 toward a floor; per-tick recovery toward a ceiling; drift toward baseline;
-reset to zero; conditional creep; then legacy `ambient_rate` cooling. Ambient
-processing walks the route path and only changes existing leaves. Add a focused
-test for the selected route, bounds, ambient behavior (if configured), and
-missing-sink/missing-path behavior.
+reset to zero; conditional creep; then a top-level `ambient_rate` fallback
+toward the floor. Ambient processing walks the route path and only changes
+existing leaves. Add a focused test for the selected route, bounds, ambient
+behavior (if configured), and missing-sink/missing-path behavior.
 
 ## Authoring checklist
 

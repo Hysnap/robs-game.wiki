@@ -25,7 +25,7 @@ All work under this specification must strictly adhere to the project's canonica
 - **Rule 4 (Godot Scene Hierarchy):** In `.tscn` files, declare every parent node strictly before its children.
 - **Rule 5 (Localization Purity):** Zero hardcoded user-facing English strings in `.gd` or `.json` files; emit canonical `UI_*` tokens resolved through `ui_strings.csv`.
 - **Rule 7 (Strict Development Workflow):** Discuss concepts and ambiguities first, inspect active source files on disk before modifying them, and execute edits **strictly one file at a time**.
-- **Zero-Fallback & Fail-Loud Invariant:** Never write silent defaults, shadow lookup tables, or legacy compatibility shims (`staff`, `venues`, `known_districts`). Canonical entities live in `world_state["residents"]`, `world_state["establishments"]`, `world_state["caches"]`, `world_state["obligations"]`, and `world_state["knowledge_pools"]`.
+- **Zero-Fallback & Fail-Loud Invariant:** Never write silent defaults, shadow lookup tables, or duplicate entity pools. Action actors resolve through `world_state["residents"]`; `world_state["staff"]` is roster/task-support data, not an actor fallback. Physical inventory belongs to resident, establishment, or cache records. Live obligation records are SQLite-owned by `ObligationLedger`; `world_state["obligations"]` is startpoint-provided initialization data, not the live ledger. Do not add root-level `venues` or `known_districts` aliases.
 
 ---
 

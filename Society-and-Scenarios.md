@@ -14,6 +14,12 @@ January 1975. The manifest's 1980s era metadata and the startpoint's 1975
 calendar therefore do not agree; use the startpoint/calendar values as the
 current in-game start date.
 
+The manifest also registers `life_cycle_rules`, loading
+`data_modules/core/spatial/society/life_cycle_rules_1980s_uk.json`.
+That module supplies age-banded mortality, fertility, illness conditions,
+seasonality, and rumour-leakage values. It is scenario/era content, not a
+permanently hard-coded population policy.
+
 ## Creating a city from the map menu
 
 The main-menu **New City** route opens `scenes/menus/map_menu/map_menu.tscn`.
@@ -119,14 +125,8 @@ The family weaver reads `[spatial_influence] kinship_clan_radius_m` from
 1,500 metres. Spatial-radius clustering is a generation optimisation and does
 not replace stored relationship or establishment truth in SQLite.
 
-## Current code-audit findings
+## Current implementation notes
 
-These are documentation and migration findings, not approved deletion work:
-
-* `refactored/` contains archived copies of former runtime architecture,
-  including `social_network_generator copy.gd`, `city_view_old.gd`, old action
-  implementations, and duplicate tests. It is intentionally outside the
-  production dependency graph.
 * `PremisesWorkplaceBuilder.run()` is a compatibility entry point that
   delegates to the three phased builders; callers should prefer the phased
   pipeline and it should not acquire separate logic.

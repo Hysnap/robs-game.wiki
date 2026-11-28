@@ -71,9 +71,9 @@ them.
 | `test_crew_intel_and_fow.gd` | Crew knowledge updates, clearance, and fog-of-war projection |
 | `test_dev_authoring_backend.gd` | Workbench validation, WIP/live gates, and source writers |
 | `test_directive_composer.gd` | Target, location, contact, estimate, and directive contracts |
-| `test_docket_priority_resolver.gd` | Task dependency, priority, and time-lock ordering |
-| `test_engine_harness.gd` | Core action, simulation, and impact contracts |
+| `test_impact_routing_and_standings.gd` | Metric route mounting, pairwise standings, observer inheritance, and resident-only impact routing |
 | `test_intel_saturation_engine.gd` | Saturating score curves, bounds, and threshold exposure |
+| `test_life_cycle_processor.gd` | Monthly scheduling and daily resolution for births, deaths, illnesses, recovery, memory priorities, and diary visibility |
 | `test_full_system_audit.gd` | Cross-system catalogs, taxonomies, SQLite, and generated-world health |
 | `test_game_lifecycle_persistence.gd` | Generation, turn timing, save/load, and SQLite continuity |
 | `test_hierarchy_audit.gd` | Catalog inheritance and property hierarchy |

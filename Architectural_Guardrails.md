@@ -3,7 +3,7 @@
 This document defines the strict mechanical boundaries across the simulation codebase. Any proposed code change must adhere to these constraints without exception.
 
 ## 1. Zero-Fallback & Fail-Loud Invariant
-* **No Silent Defaults or Fallbacks:** Never write code that silently guesses, aliases, or defaults missing parameters, missing translations, or unconfigured entity attributes (e.g., no `params.get("duration", 1.0)` or checking `staff` if `residents` is missing).
+* **No Silent Defaults or Fallbacks:** Never write code that silently guesses, aliases, or defaults missing parameters, missing translations, or unconfigured entity attributes (e.g., no `params.get("duration", 1.0)`). `staff` is an initialized roster/task-support container, not a fallback for canonical actors in `residents`.
 * **Single Source of Truth:** Do not create shadow lookup tables or synonym mappers.
   * Error taxonomy belongs exclusively to `EngineResult.ErrorCode`.
   * Entity scope routing belongs exclusively to `routing_manifest.json` + `ImpactRouter`.
@@ -25,15 +25,15 @@ This document defines the strict mechanical boundaries across the simulation cod
   * Pure stateless arithmetic, comparison operators (`==`, `!=`, `<`, `<=`, `>`, `>=`, `BETWEEN`), boolean logic gates (`AND`, `OR`, `NAND`, `NOR`), and mathematical curves (saturation, fuzz attenuation).
   * **Forbidden:** Reading `world_state` or traversing entity dictionaries.
 * **`ImpactRouter` & `UniversalMetricSink` (`systems/impacts/`):**
-  * Owns target resolution via `routing_manifest.json` and metric delta/impulse application across `world_state` pools (`DISTRICT`, `ESTABLISHMENT`, `RESIDENT`, `EVENT`, `INVENTORY`, `KNOWLEDGE`).
+  * Owns metric delta/impulse application through `routing_manifest.json` routes (`DISTRICT`, `ESTABLISHMENT`, `RESIDENT`, `EVENT`, `INVENTORY`, `KNOWLEDGE`, `STANDINGS`, `OPERATIONS_STAMP`). `GLOBAL` is an observer token inside pairwise routes, not a standalone route.
 * **`IntelManager` & `DistrictPerceptionFilter` (`systems/multilayer_info_loop/`):**
   * Manages continuous `0.0–100.0` sparse knowledge pools (`world_state["knowledge_pools"]`), clearance gating, and threshold field projection.
 
 ## 3. Canonical In-Memory Data Model (`world_state`)
-* **Living Actors:** `world_state["residents"][resident_id]` (holds `inventory`, `current_district_id`, `fatigue`, etc.). There is no `staff` or `counterparties` entity table.
-* **Physical Premises:** `world_state["establishments"][establishment_id]` (holds `inventory`, `district_id`, etc.). There is no `venues` entity table.
+* **Living Actors:** `world_state["residents"][resident_id]` (holds `inventory`, `current_district_id`, `fatigue`, etc.) is the canonical action-actor pool. `world_state["staff"]` is initialized roster/task-support data, not an actor fallback; `counterparties` is not an alias for residents.
+* **Physical Premises:** `world_state["establishments"][establishment_id]` (holds `inventory`, `district_id`, etc.). Venue descriptions may be nested under district records; do not create a separate top-level venue entity pool.
 * **Field Containers:** `world_state["caches"][cache_id]` (holds `inventory`).
-* **Currency:** Physical notes/coins are stored uniformly as `inventory["CASH"]` (float) via `TRANSFER_ITEM`. Institutional claims reside in `world_state["obligations"]`.
+* **Currency and obligations:** Physical cash is the `CASH` item in an entity record's `inventory` and moves through `TRANSFER_ITEM`. Live institutional obligations are SQLite-owned by `ObligationLedger`; `world_state["obligations"]` is startpoint initialization data, not the live ledger.
 * **Intelligence:** Sparse continuous scores reside in `world_state["knowledge_pools"]`, keyed by observer (`RESIDENT:<id>` or `ESTABLISHMENT:<id>`) and subject (`DISTRICT:<id>`, `ESTABLISHMENT:<id>`, `RESIDENT:<id>`).
 
 ## 4. Data Modules & UI Rules

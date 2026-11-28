@@ -72,6 +72,8 @@ simulation. This wiki is the single source of truth for project guidance.
   including workplace, housing, demographic, and anchor allocation
 * [[Testing-and-Verification#focused-validation]] - focused checks for the
   latest hierarchy, cohort allocation, management, and street-residence work
+* [[Life-Cycle-and-Demographics]] - monthly births, deaths, illness scheduling,
+  daily resolution, health memory priorities, and perception-gated diary events
 * [[Society-Generation-Flow#service-route-round-seeding]] and
   [[Diary-Calendar-Flow#turn-task-timing-and-feedback-visibility]] - current
   route territory options, continuous day scheduling, and feedback visibility
@@ -103,13 +105,8 @@ must not contain replacement README or HOWTO guides.
 | `scripts/world/` | City/world construction |
 | `tests/` | Headless SceneTree verification |
 | `tools/` | Build, generation, and validation utilities |
-| `reports/`, `refactored/` | Investigation and migration work, not production dependencies |
 
-## Code status and obsolete material
-
-The `refactored/` tree is archived migration material. Its duplicate
-controllers, actions, views, sinks, tests, and copied source files are not
-runtime dependencies and must not be used as implementation examples.
+## Naming note
 
 The pocketbook street-residence source and generated files retain the
 historical `streed_residences` spelling, while the primary route uses

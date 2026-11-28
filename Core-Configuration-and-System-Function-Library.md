@@ -282,17 +282,32 @@ feedback explicitly; it is not automatically loaded by core tests.
 
 ### `data_modules/core/impacts/`
 
-An impact metric profile requires `metric_id`, `label_token`, `target_scope`,
-`routing_mode`, `state_container`, `state_field`, `format`, and limits.
-Optional sections include `telemetry_source`, `tuning`, and `perception`.
-`routing_manifest.json` maps target scopes to world-state paths and controls
-missing-node creation and fallback paths.
+Create `impacts/<metric>/profile.json`. The loader accepts a JSON dictionary;
+it uses an explicit `metric_id`, or derives one from the profile folder name.
+The universal sink reads `target_scope` (default `DISTRICT`), `state_field`
+(default lowercase metric ID), `state_container` (default `districts`),
+optional `routing_mode`, and optional bounds/tuning. Presentation-oriented
+fields such as `label_token`, `format`, `telemetry_source`, and `perception`
+are not required by the sink itself.
 
-Create `impacts/<metric>/profile.json`. Valid target scopes are routing
-manifest keys such as `DISTRICT`, `ESTABLISHMENT`, `RESIDENT`, `EVENT`,
-`INVENTORY`, `KNOWLEDGE`, and `OPERATIONS_STAMP`. Add the matching route before
-the profile is consumed. The universal sink owns mutation; impact JSON must not
-implement metric mutation logic.
+`routing_manifest.json` is the authoritative path contract. Current route keys
+are `DISTRICT`, `ESTABLISHMENT`, `RESIDENT`, `EVENT`, `INVENTORY`, `KNOWLEDGE`,
+`STANDINGS`, and `OPERATIONS_STAMP`. Add a matching route before mounting a
+profile that needs a new scope. `SPATIAL`, `ACTOR`/`ACTOR_FALLBACK`,
+`INVENTORY_LANE`, and `GLOBAL_SCALAR` are normalized by the sink; the last
+normalizes to `GLOBAL`, which currently has no route and therefore does not
+mutate state. `GLOBAL` is supported as an observer-scope token inside the
+knowledge/standings route templates, not as a top-level route. The universal
+sink owns metric mutation; impact JSON must not implement it.
+
+The top-level `inventory` route stores metric quantities by item and lane. It
+is not an establishment/resident inventory, a finance container, or a record
+storage/waste ledger. See [[Actions-and-Impacts#adding-a-metric-profile]] for
+the route table and [[In-Memory-State-Reference]] for the distinct physical
+inventory contract. The current core `INVENTORY` profile does not select this
+route because it omits `target_scope`; the sink defaults it to `DISTRICT`.
+Similarly, `ACTOR_FALLBACK` profiles route to `RESIDENT`, not `staff`, even
+when their descriptive `state_container` or telemetry path names `staff`.
 
 ### `data_modules/core/economy/`
 

@@ -68,12 +68,14 @@ authoritative copy. `world_state["districts"]`, `["residents"]`, and
 convenience records, but generated society identity and census data remain in
 SQLite and should be queried through `SocietyQueries` or the owning system.
 
-`world_state["staff"]` and `world_state["counterparties"]` are still
-initialized for legacy task/save compatibility and selected older systems.
-They are not alternate generated-society authorities: active crew identity,
-contracts, households, and resident records come from SQLite and are hydrated
-into `residents` when needed. New systems must not add another alias or copy
-of those records.
+`world_state["staff"]` and `world_state["counterparties"]` are initialized by
+`GameState`. The staff roster supports roster/economy code, but canonical
+action actors and resident-scoped metrics use `world_state["residents"]`;
+there is no staff fallback in the action inventory helper or the resident
+impact route. `counterparties` is not a canonical actor pool for those
+operations. Active crew identity, contracts, households, and generated
+resident records remain SQLite-owned and are hydrated into `residents` when
+needed. New systems must not add another alias or copy of those records.
 
 ## Canonical `world_state` specification
 
@@ -90,54 +92,52 @@ world_state: Dictionary = {
     "knowledge_pools": Dictionary,
     "staff": Dictionary,
     "inventory": Dictionary,
-    "obligations": Array,
+    "obligations": Variant, # cloned from startpoint.starting_obligations
     "commodity_registry": Dictionary,
     "recipe_registry": Dictionary,
     "transport_registry": Dictionary,
-    "transit_stops": Dictionary,
     "pending_orders": Dictionary,
     "districts": Dictionary,
     "counterparties": Dictionary,
     "selected_district_id": String,
-    # Runtime systems may also create:
-    "residents": Dictionary,
-    "establishments": Dictionary,
-    "caches": Dictionary,
-    "todo_backlog": Array,
-    "active_docket": Dictionary,
-    "completed_task_ids": Array[String],
-    "memo_backlog": Array[Dictionary],
-    "standing_orders": Dictionary<String, bool-or-record>,
-    "org_mandates": Dictionary<int, OrgMandateRecord>,
-    "organizations": Dictionary<String, OrganizationRuntimeRecord>,
 }
 ```
+
+The code block lists keys inserted by `GameState.initialize_fresh_state()`;
+the state containers are `Dictionary` except `selected_district_id`, which is
+a `String`, and `obligations`, whose type follows the active startpoint.
+The current street-crew startpoint supplies a dictionary of starting balance
+values, not an array of live obligation records. The remaining keys below are
+created by the systems that own them and are not part of this baseline.
 
 ### Top-level containers
 
 | Path | Type and schema | Lifecycle, access, and persistence |
 | --- | --- | --- |
 | `world_state["metadata"]` | `Dictionary`: `calendar_year: int`, `calendar_month: int` (scenario baseline), `current_sim_day: int` (canonical monotonic day), `current_week_tick: int`, `current_day_tick: int`, `current_day_of_week: int`, `active_seed: String`, `active_slot_id: String`, `time_horizon: String` (`"day"`, `"shift"`, or `"week"`). Unknown metadata keys are allowed. | Initialized from `startpoint.json` and `[starting_metadata]`; `GameState` overlays `business_rules.cfg`. `SimController` advances the day/week fields and `CityGenerationController` sets `active_seed`. `SaveManager` writes it to JSON and mirrors `current_sim_day` to SQLite `world_metadata`. |
-| `world_state["operations"]` | `Dictionary`: `fatigue: float`, `active_device: String`, `home_district_id: String`, `police_evidence_weight: float`, optional `crew_org_id: String`, `hq_establishment_id: int`, `paused_standing_orders_day: Dictionary`, and operational time/loyalty/intoxication fields. | Initialized from `starting_operations`; `GameState.set_home_district()` writes the home ID, while `CrewScoutBootstrapper` records the active crew organization and headquarters establishment. `StandingOrderProcessor` manages single-day pauses under `paused_standing_orders_day`. |
+| `world_state["operations"]` | `Dictionary`; commonly `fatigue: float`, `active_device: String`, `home_district_id: String`, `police_evidence_weight: float`, optional `crew_org_id: String`, `hq_establishment_id: int`, and `paused_standing_orders_day: Dictionary<resident_id, int current_sim_day>`. | Initialized from `starting_operations`; `GameState.set_home_district()` writes the home ID, while `CrewScoutBootstrapper` records the active crew organization and headquarters establishment. `StandingOrderProcessor`/the `OPERATIONS_STAMP` sink manage single-day pause stamps. |
+| `world_state["obligations"]` | `Variant` copied from `startpoint.starting_obligations`; for the current street-crew startpoint it is a `Dictionary<String, float>` of opening balance values. | Initialized by `GameState`; the live obligation ledger and settlements are owned by SQLite through `ObligationLedger`. Do not treat this startup field as a runtime obligation-record list. |
 | `world_state["standing_orders"]` | `Dictionary<String, bool-or-record>` used for resident flags and optional fallback records. `standing_order_id`, assigned/issuer resident IDs, organization ID, title, cadence rule and parameters, JSON steps, estimated hours, priority, and active state are the record shape. | SQLite `standing_orders` is authoritative. `StandingOrderProcessor` reads it first, then hydrates due canonical directives. The UI save command stamps a resident flag as an in-memory fast indicator. `paused_standing_orders_day` under `operations` is a separate exact-day pause stamp. |
 | `world_state["org_mandates"]` | `Dictionary<int, OrgMandateRecord>` containing mandate identity, issuing/target organizations, manager/reporting residents, title and mode, normalized 4-axis scope, planning horizon, lock day, heat ceiling, target metrics, linked obligations, assistance expiry, and active state. | Initialized by `OrgMandateManager`; mirrored to SQLite `org_mandates` when the table is open. `SimController` applies intervention guards and evaluates weekly/boundary cycles. |
 | `world_state["organizations"]` | `Dictionary<String, OrganizationRuntimeRecord>` with organization identity plus runtime fields such as `autonomy_mode`, `police_heat`, and `loyalty` when used by mandate evaluation. | SQLite organization records remain authoritative for society identity; runtime mandate and subsidiary values may be held here for turn evaluation and persist with JSON state. |
 | `world_state["debug_rules"]` | `Dictionary<String, Variant>`; active keys include `all_items_in_all_stores: bool`, `infinite_stock: bool`, `infinite_funds: bool`, and `crew_cognition: bool`. | Initialized from the scenario startpoint. `CommodityManager` reads stocking/debug flags. Debug behavior is explicit and should not be used as a production fallback. |
 | `world_state["selected_district_id"]` | `String`; empty until a district is selected. | `GameState.set_selected_district()` updates this and the node-level `selected_district_id` pointer. `CityView`, `OperationsController`, and dossier routing read it. Persisted in JSON. |
-| `world_state["inventory"]` | `Dictionary<String, InventoryEntry>`, normally `InventoryEntry = {"STOCK": float, ...}`. | Starts empty and is populated by catalog/world setup. Action-pipeline helpers, actions, and `UniversalMetricSink` resolve and mutate stock; save/load persists it. |
+| `world_state["inventory"]` | Baseline `Dictionary`; if used by the manifest's `INVENTORY` route, shape is `item_id -> lane -> quantity` (`Dictionary<String, Dictionary<String, float>>`, default lane `STOCK`). | Starts empty. The route exists, but the current core `INVENTORY` profile omits `target_scope` and therefore defaults to the `DISTRICT` route instead of writing here. `starting_inventory` from the scenario is staged and deposited into the leader's home establishment; physical inventory is separate. |
 | `world_state["commodity_registry"]` | `Dictionary<String, CommodityProfile>`; each profile is authored catalog data containing at least `display_name: String`, `base_cost: float`, `category: String`, and optional storage, decay, stocking, impact, and taxonomy dictionaries. | Loaded by `CommodityManager` during fresh-state initialization; `CatalogValidator` validates and may replace it with a filtered valid registry. Read by target resolution, pricing, venue availability, actions, and UI preparation. Persisted in save JSON and repaired on load when absent/empty. |
 | `world_state["recipe_registry"]` | `Dictionary<String, RecipeProfile>`; recipe profile dictionaries contain authored IDs, inputs, outputs, costs, and optional impact metadata. | Loaded and validated like commodities. `CommodityManager`, `CatalogValidator`, actions, and composer systems read it. `SaveManager` persists and rehydrates it. |
 | `world_state["transport_registry"]` | `Dictionary<String, TransportProfile>` keyed by service ID, loaded from `transport_profile.json` leaves under the configured transports root. Profiles contain `mode_id`, era bounds, allowed road classes, stop strategy, speed/headway settings, fare, capacity, and `travel` impact activations. | Loaded by `CommodityManager.load_hierarchical_transports()` during fresh-state initialization. `SpatialRoutePlanner` reads it to select services and calculate route legs. It is rebuilt from authored data and persisted with the state JSON when the world is saved. |
 | `world_state["transit_stops"]` | `Dictionary<String, TransitStop>` keyed as `STOP:<mode>:<edge-or-node>`. A stop contains `stop_id`, `mode_id`, `strategy`, `position`, node/edge references, district/sector, and `active`. | Generated by `SpatialRoutePlanner.deploy_transit_stops()` after city spatial ingestion. It is lazily regenerated when a planner needs stops and is consumed by stop-based route planning. |
-| `world_state["staff"]` | `Dictionary<String, StaffRecord>`; see the nested schema below. | Initialized from `starting_staff` by `GameState`. The current generation path hydrates active crew into `residents`; this container remains available to staff/task systems. Persisted with the state JSON; society identity and contracts remain authoritative in SQLite. |
-| `world_state["residents"]` | `Dictionary<String, ResidentRecord>` keyed by crew slot or resident ID. | Hydrated by `CrewScoutBootstrapper` from SQLite resident profiles and crew configuration. `OperationsController`, action primitives, `SimController`, and intelligence queries read it; active crew records are persisted with the state JSON. |
-| `world_state["establishments"]` | `Dictionary<String, EstablishmentRecord>` keyed by establishment ID. | Hydrated alongside starting crew and used for establishment inventory/state access. SQLite remains authoritative for generated society records. |
-| `world_state["caches"]` | `Dictionary<String, CacheRecord>` keyed by cache ID. | Resolved by action-pipeline state helpers for physical inventory containers; created by the systems that use them and persisted when present. |
-| `world_state["counterparties"]` | `Dictionary<String, CounterpartyRecord>`; commonly `cash: float`, `inventory: Dictionary`, relational metrics, and entity/location IDs. | Initialized as an empty container by `GameState` and populated only by systems that explicitly use counterparties. No `npcs` compatibility alias is part of the current contract. Persisted if present. |
+| `world_state["staff"]` | `Dictionary<String, StaffRecord>`; see the nested schema below. | Initialized from `starting_staff` by `GameState` and still read by roster/economy support code. It is not the canonical action-actor pool: action inventory helpers and resident-scoped impact routes do not fall back to it. Active crew are hydrated separately into `residents`. |
+| `world_state["residents"]` | `Dictionary<int, ResidentRecord>` for SQLite-backed resident IDs. | Hydrated by `CrewScoutBootstrapper` and may be hydrated on demand by `ActionPipelineHelpers` for integer IDs. Action primitives, `SimController`, and intelligence queries use this pool; SQLite remains authoritative for generated society identity. |
+| `world_state["resident_health_conditions"]` | `Dictionary<int, Array<Dictionary>>` keyed by resident primary key. | Hydrated according to the active `health_conditions` memory priority. `ACTIVE_KEY_ONLY` includes active/crew-linked records, `FINE_IN_MEMORY` includes all active records, and `SQLITE_BACKGROUND` leaves this dictionary empty. SQLite `resident_health_conditions` remains authoritative. |
+| `world_state["establishments"]` | `Dictionary<int, EstablishmentRecord>` keyed by SQLite establishment primary key. | Hydrated alongside starting crew and may be hydrated on demand by `ActionPipelineHelpers`; used for establishment inventory/state access. SQLite remains authoritative for generated society records. |
+| `world_state["caches"]` | `Dictionary` keyed by the cache identifier, with `CacheRecord` values. | Read by action-pipeline inventory helpers for physical inventory; owning economy/gameplay systems create and mutate cache records. |
+| `world_state["counterparties"]` | `Dictionary`; initialized empty by `GameState`. | Not a canonical actor pool for action primitives or resident impacts. Do not rely on it as an alias for residents or as a replacement finance/inventory registry. |
 | `world_state["districts"]` | `Dictionary<String, DistrictRecord>`; see the nested schema below. | Created by `CitySpatialAdapter.ingest_citycrafter_generation()` and updated by impact sinks, civic/society builders, auditors, and `GameState.set_district()`. `GameState.get_district_view()` copies/enriches it before applying perception filtering. Persisted in JSON; SQLite contains the authoritative generated society census. |
 | `world_state["pending_orders"]` | `Dictionary<String, OrderRecord>`; order IDs map to buyer/seller, item, quantity, price, location, and status fields. | Initialized empty; `OrderManager` creates and maintains orders. Composer, action systems, and market readers consume it. Persisted with state JSON. |
 | `world_state["player_knowledge"]` | `PlayerKnowledge` below. | Initialized by `GameState`, enriched by spatial surveying and home-district resolution, and read by composer/perception systems. It represents player knowledge, not raw society truth; persisted with state JSON. |
 | `world_state["knowledge_pools"]` | `Dictionary<ObserverScope, Dictionary<ObserverID, Dictionary<TargetScope:TargetID, {"score": float, "last_updated_day": int}>>>`. | Maintained by `IntelManager` and the knowledge impact sink. Scores are compartmentalized by observer and target, bounded to 0–100, and persisted with the state JSON. Starting-crew bootstrap seeds resident pools and disclosure-capped organization pools; perception services read them and views must not mutate them. |
+| `world_state["standings"]` | Lazily created `Dictionary<ObserverScope, Dictionary<ObserverID, Dictionary<TargetScope:TargetID, Dictionary<String, float-or-int>>>>`; entries hold `reputation` and/or `standing` values plus `last_updated_day: int`. | Created/mutated by the `STANDINGS` routes for `REPUTATION` and `STANDING`; `IntelManager.get_cascading_value()` reads direct observer values, ordered affiliations, then the `GLOBAL:PUBLIC` baseline. |
 
 ### Nested record schemas
 
@@ -250,13 +250,11 @@ PlayerKnowledge = {
     "transacted_prices": Dictionary<String, Dictionary<String, float>>,
     "reported_cash": float,        # Optional display total; otherwise cmd_open_finance sums HQ and crew-owned establishment cash
     "total_filed_expenses": float, # Optional display value; defaults to 0 and is not calculated from filed slips
-    "current_sim_day": int,       # added to the view copy, not canonical knowledge
 }
 ```
 
-`current_sim_day` is injected into the copied projection inside
-`GameState.get_district_view()` and should not be treated as durable player
-knowledge.
+`current_sim_day` is added to the separate `player_context` passed to
+`DistrictPerceptionFilter`; it is not a `PlayerKnowledge` field.
 
 #### Transport records and route plans
 
@@ -300,11 +298,27 @@ wait, duration, operational time, fare, fatigue, and graph path nodes.
 `directive["context"]["route_plan"]` before committing the new district.
 
 Resident and establishment pools use integer primary-key dictionary keys at
-runtime. `ActionPipelineHelpers` preserves integer IDs when normalizing
-directive values and can hydrate an uncached integer resident or establishment
-from SQLite before reading attributes or inventory. `SaveManager` restores
-integer keys after JSON deserialization so loaded saves match fresh-state
-lookups.
+runtime. `ActionPipelineHelpers.normalize_entity_key()` preserves integer IDs
+and converts numeric strings to integers. Its inventory lookup searches
+residents, establishments, then caches; it creates an empty `inventory`
+dictionary on a found record when absent, and logs an error and returns an
+empty dictionary for an unknown entity. Before reading a missing integer
+resident/establishment, it may hydrate that record from SQLite. Lookup pools
+are limited to residents, establishments, and caches; `staff` and
+`counterparties` are not searched. `SaveManager` restores integer keys after
+JSON deserialization so loaded saves match fresh-state lookups.
+
+### Verb and impact mutation ownership
+
+| Operation | Owner and exact contract |
+| --- | --- |
+| Fresh-state root keys | `GameState.initialize_fresh_state()` creates the baseline shown above. Scenario and runtime systems add their own keys; preserve unknown keys during save/load. |
+| Verb dispatch | `VerbRouter.dispatch(world_state, directive)` resolves the verb token/alias and passes the same dictionaries to `ActionPipelineRunner`; registered primitives may mutate state before a result is returned. |
+| Physical inventory | `ActionPipelineHelpers.get_entity_inventory()` resolves `residents -> establishments -> caches`; the transfer/deduct/credit primitives mutate the found record's `inventory` quantities and clamp them at zero. |
+| Returned metric deltas | On successful directives, `SimController.execute_directive()` sends `EngineResult.impact_deltas` through `ImpactRouter`. Only a sink reporting scope `ACTOR` receives the initiator ID; other scopes receive the target node ID. |
+| Verb impact files | `SimController` reads the active verb's mounted impact directories after success. It routes supported metric deltas through `ImpactRouter`, knowledge impacts through `IntelManager`, and obligation impacts through `ObligationLedger`. |
+| Metric mutation | `ImpactRouter` is the registry/dispatcher; `UniversalMetricSink` resolves the profile's route in `routing_manifest.json` and mutates the selected `world_state` path. Missing sinks are no-ops; unmapped profile scopes emit an error and have no route. |
+| Ambient metric mutation | `ImpactRouter.dispatch_ambient_tick()` calls each sink's `process_ambient(world_state)`; the sink walks its configured route and changes existing leaves according to tuning. |
 
 #### Docket, memo, and order containers
 
@@ -328,7 +342,7 @@ an empty array/dictionary fallback when loading older saves.
 | `ConditionEvaluator` | Scalar values and resolved gate dictionaries supplied by callers | None; it is a stateless evaluator and does not traverse `world_state` |
 | `SimController` | metadata, directives, residents, roster data | directive side effects through router, metadata clock, DB day, snapshots |
 | `UniversalMetricSink` / `ImpactRouter` | target container selected by metric profile | operations, residents, establishments, districts, inventory, and other metric targets |
-| `VerbRouter` / action scripts | registries, residents, establishments, districts, counterparties, inventory | action-specific transfers and state changes; returns `EngineResult` |
+| `VerbRouter` / `ActionPipelineRunner` / `ActionPrimitives` | verb definitions, residents, establishments, districts, inventory | action-specific primitive mutations; returns an `EngineResult` dictionary |
 | `DocketManager` | staff/task records, completed IDs, task backlog, operations | backlog, active docket, completed IDs, memo backlog, staff task state |
 | `DirectiveComposerController` | verbs, districts, player knowledge, society queries, registries | No canonical mutation; returns prepared directives |
 | `IntelManager` / `DistrictPerceptionFilter` | knowledge pools, rules modules, raw district/entity data | knowledge score updates through the impact path; filtered projections only |

@@ -423,6 +423,31 @@ to `DISCARDED`, while the ledger also supports `DESTROYED` and `SEIZED`
 statuses. `payload_json` retains the normalized slip payload; storage and
 evidence columns support record-management operations.
 
+#### `resident_health_conditions`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `condition_id` | INTEGER | Primary key, autoincrement |
+| `resident_id` | INTEGER | NOT NULL; FK to residents, cascade delete |
+| `condition_label_id` | INTEGER | NOT NULL; FK to system labels |
+| `severity` | REAL | NOT NULL, default `0.5` |
+| `is_contagious` | INTEGER | NOT NULL, default `0` |
+| `is_chronic` | INTEGER | NOT NULL, default `0` |
+| `is_diagnosed` | INTEGER | NOT NULL, default `0` |
+| `is_treated` | INTEGER | NOT NULL, default `0` |
+| `contracted_day` | INTEGER | NOT NULL |
+| `expected_recovery_day` | INTEGER | Nullable for chronic or unresolved conditions |
+| `valid_from` | INTEGER | NOT NULL |
+| `valid_to` | INTEGER | Nullable; set on recovery, death, or other closure |
+| `change_reason_id` | INTEGER | Nullable; FK to system labels |
+
+Life-cycle illness scheduling inserts active rows in this table. Due non-chronic
+conditions are closed by `LifeCycleProcessor._resolve_due_recoveries()`, while
+death resolution closes all of a deceased resident's active health rows.
+The `[memory_priorities]` policy controls whether the runtime mirrors these
+rows into `world_state["resident_health_conditions"]`; SQLite is still the
+source of truth.
+
 ### Events, finance, and mail
 
 #### `calendar_events`

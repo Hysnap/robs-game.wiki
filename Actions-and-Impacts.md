@@ -37,6 +37,49 @@ alias to `data_modules/core/verb_mappings.json` only when it should resolve to
 the canonical token. Validate new definitions with the declarative router and
 live verb tests.
 
+### Runtime contract and step behavior
+
+The mounted registry is built from `verb_definition.json` files only. Modules
+are loaded in order (`core`, then active modules); a later definition overlays
+an earlier one unless its `_meta.replace_core` is `true`. Overlay parameters
+replace matching keys, steps merge by `step_id` (otherwise append), and impact
+directories accumulate. Later alias mappings replace earlier mappings with
+the same key. `target_scope.json` is separate composer/resolver metadata; it
+does not define execution steps or enforce the verb's gameplay rules.
+
+The runner starts at the first step, dispatches its `primitive`, then chooses
+`on_true`, `next_step`, or implicit next-in-list order. A failed primitive may
+use `on_false`: a step ID jumps to that step, `COMPLETE` ends successfully,
+and `HALT` proceeds to the step's `on_failure`. Without a branch, failure
+returns an `EngineResult` failure; `on_failure.penalties` are sent through
+`ImpactRouter` using the directive's `target_node_id`. Successful primitives
+and failure branches do not automatically roll back mutations already made.
+Keep pipelines acyclic: the current visit budget is four times the number of
+steps, and exhausting it currently exits the loop as a successful result.
+
+`ActionPipelineHelpers.resolve_param_value()` supports:
+
+| JSON value | Resolution |
+| --- | --- |
+| `ORDER_ACTOR`, `INITIATOR` | `assigned_to`, then `initiator_id`, then `"PLAYER"`; numeric strings become integer keys |
+| `TARGET_NODE`, `LOCATION` | `target_node_id`, normalized the same way |
+| `PARAM.<key>` | The directive's `<key>` value; absent keys resolve to an empty string |
+| `CALCULATED_TOTAL_COST` | `amount` (default `1`) multiplied by `unit_cost` (default `0`) |
+| Any other value | Passed through unchanged |
+
+`REQUIRE` supports `PARAM`, `COMMODITY`, `LOCATION`, and `ATTRIBUTE`. Commodity
+checks read physical inventory; attribute checks read record fields and do not
+fall back to inventory. Inventory helpers search `residents`, then
+`establishments`, then `caches`; an integer resident or establishment ID may
+be hydrated from SQLite. They do not search `staff`, `counterparties`, or a
+finance registry. `TRANSFER_ITEM`, `DEDUCT_ITEM`, and `CREDIT_ITEM` mutate the
+selected record's `inventory` (`Dictionary<String, float>`); the mutation
+clamps quantities at zero. A `REQUIRE` gate is therefore needed when an action
+must reject an attempted deduction that exceeds stock. These primitives move
+physical goods; they do not implement a separate storage or waste ledger.
+Live verb-test fixtures must put action actors in `residents`; a `staff`-only
+fixture does not satisfy the runtime actor contract.
+
 ## Target scopes and resolvers
 
 Each verb may declare `target_scope.json` beside its definition. The
@@ -60,9 +103,9 @@ co-located where the definition gates `current_district_id`.
 
 | Verb | Required parameters | Optional parameters | Runtime effect |
 | --- | --- | --- | --- |
-| `CREATE_OBLIGATION` | `counterparty_id`, `amount`, `target_node_id`, `obligation_type` | `interest_rate`, `due_in_days` | Transfers `CASH` from the actor and creates the SQLite obligation through the `OBLIGATION` impact |
-| `COLLECT_OBLIGATION` | `obligation_id`, `counterparty_id`, `amount`, `target_node_id` | `rail_code` | Transfers `CASH` from the debtor and applies a collection against the obligation |
-| `SETTLE_OBLIGATION` | `obligation_id`, `counterparty_id`, `item_id`, `amount`, `target_node_id` | `rail_code` | Transfers the specified item and settles immediately or schedules clearing |
+| `CREATE_OBLIGATION` | `counterparty_id`, `amount`, `target_node_id`, `obligation_type` | `interest_rate`, `due_in_days` | Gates actor `CASH`, co-location, and transfers the principal from the actor to the counterparty; the `OBLIGATION` impact creates the SQLite record |
+| `COLLECT_OBLIGATION` | `obligation_id`, `counterparty_id`, `amount`, `target_node_id` | `rail_code` | Gates counterparty `CASH` and co-location, transfers the payment to the actor, then applies the collection to the SQLite obligation |
+| `SETTLE_OBLIGATION` | `obligation_id`, `counterparty_id`, `amount`, `target_node_id` | `item_id`, `rail_code`, `postal_class` | The definition gates co-location; the `OBLIGATION` impact applies settlement to the SQLite obligation, immediately or through clearing as determined by the selected rail |
 
 ## Standing-order pause verb
 
@@ -98,10 +141,13 @@ events and crew-linked obligations through a perception-scoped month grid; an
 attend action opens the normal order composer rather than calling the ledger
 directly.
 
-## Profile-driven impacts
+## Catalog impact activations
 
-Place an impact activation JSON file in the relevant commodity or recipe
-`buy/`, `sell/`, or `make/` directory when an item or recipe emits a delta:
+Commodity and recipe activation files are authored under the item/recipe's
+`buy/`, `sell/`, `make/`, or applicable transport `travel/` directory. They
+are loaded into the catalog profile's `impact_activations` by
+`CommodityManager`; `CatalogValidator` checks activation model names. For
+example:
 
 ```json
 {
@@ -112,22 +158,132 @@ Place an impact activation JSON file in the relevant commodity or recipe
 }
 ```
 
-The metric must match a registered metric profile. The profile's `metric_id`,
-`target_scope`, `state_container`, `state_field`, `routing_mode`, and
-`tuning` determine how `UniversalMetricSink` applies and bounds the value.
-Perception rules can also live in the same profile.
+The activation's calculation model is not a sink route. The production
+`SpatialRoutePlanner` consumes transport service `TRAVEL` activations to
+calculate route-plan fare, operational time, and fatigue totals. Do not assume
+that a `buy/`, `sell/`, or `make/` activation automatically dispatches a metric
+through `ImpactRouter`; add or verify the explicit consumer and a behavior test
+for any new activation category.
+
+`ImpactCalculator.calculate()` supports `LINEAR_PER_UNIT`,
+`WEIGHTED_PER_UNIT`, `EXP_PER_UNIT`, `LOG_PER_UNIT`, and `STEPPED_PER_UNIT`.
+Unknown models warn and return `0.0`. Route calculation code must define how
+each resulting metric is applied; for transport, signed fares are converted to
+positive fare totals in the route plan.
+
+## Verb impact file dispatch
+
+After a verb succeeds, `SimController` recursively reads JSON files from the
+impact directories attached to its mounted definition. `when` maps and
+`conditions` arrays can filter whether a file applies. Dispatch is selected by
+the file shape:
+
+| File shape | Current consumer |
+| --- | --- |
+| `metric_id: "OBLIGATION"` | `ObligationLedger.process_verb_impact()` |
+| `rules_module` or `model` present | `IntelManager.process_verb_impact()`; it currently handles `HYPERBOLIC_EFFORT_PER_TICK` and `COMPARTMENTALIZED_TRANSFER` |
+| `delta` present (without the branches above) | `ImpactRouter.dispatch_delta()` for the named metric |
+
+For a raw `delta`, the metric key is `metric_id` or the filename stem. The
+default recipient is the directive's target node. `ACTOR`/`RESIDENT` scopes
+target the initiator unless `target_role` is `COUNTERPARTY`; an empty target
+for `OPERATIONS_STAMP` targets the initiator. A file with `factor` or a generic
+calculation `model` is not automatically calculated by this path: any file
+with `model` is sent to `IntelManager`, and unsupported models return no
+impact. Use an explicit supported shape or implement and test the consumer.
 
 ## Adding a metric profile
 
-Create `data_modules/<variant>/impacts/<metric>/profile.json`. The production
-core path is recursively mounted with
-`ImpactRouter.autoload_sinks("res://data_modules/core/impacts/")`, which creates
-`UniversalMetricSink` instances from each `profile.json`. A profile may define
-ambient tuning such as passive cooling, recovery, drift, or conditional creep.
-Call `ImpactRouter.reset()` before mounting a different registry in a test.
+Create `data_modules/<module>/impacts/<metric>/profile.json`. During fresh-state
+initialization, `GameState` resets `ImpactRouter` and recursively mounts each
+module's impacts directory in active module order (`core`, then selected
+modules). Each `profile.json` creates a `UniversalMetricSink`; a later profile
+with the same metric ID replaces the earlier registered sink. A profile may
+define ambient tuning such as passive cooling, recovery, drift, or conditional
+creep. Call `ImpactRouter.reset()` before mounting a different registry in a
+test.
 
 There is no production requirement to add a `sink_<name>.gd` for each metric;
 the universal sink is the current core implementation.
+
+`metric_id` is recommended explicitly; if omitted, the loader uses the profile
+directory name in uppercase. `target_scope` selects a key in
+`data_modules/core/impacts/routing_manifest.json` (unless a non-`DIRECT`
+`routing_mode` alias overrides it). The current routes are:
+
+| Route key | Exact state path | Create missing path | Additional behavior |
+| --- | --- | --- | --- |
+| `DISTRICT` | `districts.{target_id}.{state_field}` | No | `SPATIAL` is normalized to this route |
+| `ESTABLISHMENT` | `establishments.{target_id}.{state_field}` | No | |
+| `RESIDENT` | `residents.{target_id}.{state_field}` | No | `ACTOR` and `ACTOR_FALLBACK` normalize here |
+| `EVENT` | `events.{target_id}.{state_field}` | No | |
+| `INVENTORY` | `inventory.{item_id}.{lane}` | Yes | `INVENTORY_LANE` normalizes here; lane defaults to `STOCK` |
+| `KNOWLEDGE` | `knowledge_pools.{observer_scope}.{observer_id}.{target_key}.score` | Yes | Stamps `last_updated_day`; erases values at/below the minimum |
+| `STANDINGS` | `standings.{observer_scope}.{observer_id}.{target_key}.{state_field}` | Yes | Stamps `last_updated_day` |
+| `OPERATIONS_STAMP` | `operations.{state_field}.{target_id}` | Yes | Writes the current simulation day to the target-ID leaf |
+
+The table lists routes available in the manifest; it does not mean every
+profile currently selects its matching route. The core `INVENTORY` profile
+omits `target_scope`, so the sink currently defaults it to `DISTRICT` and
+uses `districts.{target_id}.inventory` as its path; this route does not create
+a missing leaf, and its `telemetry_source.state_path` does not override that
+behavior. To use the item/lane route for a profile, declare
+`target_scope: "INVENTORY"` and verify the resulting path in a test.
+
+Likewise, core `WORKER_FATIGUE`, `OPERATIONAL_TIME`, and `STAFF_SKIM` profiles
+declare `target_scope: "ACTOR"` and `routing_mode: "ACTOR_FALLBACK"`. The
+sink routes these metrics to `residents.{target_id}.{state_field}` while
+`ImpactRouter.get_metric_scope()` still returns `"ACTOR"` for recipient
+selection. Their `state_container: "staff"` and telemetry `state_path` values
+do not make a staff lookup or fallback.
+
+`GLOBAL` is not a route key: `GLOBAL_SCALAR` normalizes to `GLOBAL`, which is
+unmapped and leaves the sink without a route. `GLOBAL` is, however, a valid
+observer scope within the `KNOWLEDGE` and `STANDINGS` path templates. For those
+pairwise paths, encode the target ID as
+`<observer_scope>:<observer_id>-><target_key>` (for example
+`GLOBAL:PUBLIC->ORG:POLICE`). The `STANDINGS` route is distinct from a
+standalone global scalar. `IntelManager` applies its observer/org/global
+inheritance when reading standings; the sink writes only to the requested
+scope. Profile `inheritance_chain` metadata does not drive this behavior;
+`IntelManager.get_cascading_value()` implements the read precedence.
+
+Do not treat `state_container`, `routing_mode`, or telemetry `state_path` as
+the route itself. The routing manifest controls the actual path. The current
+`INVENTORY` impact route is an item/lane metric at
+`world_state["inventory"][item_id][lane]`; it is not physical storage. Physical
+stock is held on resident, establishment, or cache records as
+`record["inventory"][item_id]`. Money, goods, and organizational records
+belong to their owning records or ledgers.
+
+On `apply_delta`, the sink adds the delta, applies its configured floor/ceiling
+unless negative values are allowed, and may erase the leaf at the minimum.
+Missing routes or sinks do not mutate state: an unmapped profile emits an
+error during mounting, while `ImpactRouter.dispatch_delta()` for an
+unregistered metric is a no-op. Verify that every new metric actually mounts
+and that its route updates the intended field.
+
+Ambient tuning is interpreted in this priority order: weekly cooling/decay
+toward a floor; per-tick recovery toward a ceiling; drift toward baseline;
+reset to zero; conditional creep; then legacy `ambient_rate` cooling. Ambient
+processing walks the route path and only changes existing leaves. Add a focused
+test for the selected route, bounds, ambient behavior (if configured), and
+missing-sink/missing-path behavior.
+
+## Authoring checklist
+
+1. Define the canonical uppercase token, required directive fields, and
+   explicit target contract before writing steps.
+2. Add `verb_definition.json`; use only registered primitives and parameter
+   references listed above. Gate resources and eligibility explicitly.
+3. Add `target_scope.json` only for composer target categories/form fields;
+   register a resolver when a category needs custom candidates.
+4. Add impact activation files under the owning commodity, recipe, or verb
+   `impacts/` directory, and metric profiles under `impacts/<metric>/`.
+   Confirm every `metric_id` matches a mounted sink and every `target_scope`
+   maps to the routing manifest.
+5. Test the live definition and its state changes, not only that the JSON
+   parses. Include the route/profile behavior when adding a metric.
 
 ## Travel and transport impacts
 
@@ -136,7 +292,11 @@ the universal sink is the current core implementation.
 `destination_district_id` is checked against the actor's current district,
 then `MOVE_ACTOR` asks `SpatialRoutePlanner` for a reachable route. The
 primitive updates the actor location only after planning succeeds and stores
-the route plan in the directive context.
+the route plan in `directive["context"]["route_plan"]`. The route planner
+calculates fare, operational-time, and fatigue totals from the selected
+transport service's `TRAVEL` activations and includes them in the plan. The
+current `MOVE_ACTOR` primitive does not dispatch those totals as metric deltas
+or debit them from inventory.
 
 Transport services are authored as `transport_profile.json` leaves under
 `data_modules/core/commodities/services/transport/`. The current live
@@ -159,9 +319,14 @@ Each service's `travel/` directory contains the metric rules used by the
 planner. `fare_cost.json` contributes `CASH`, `time_consumed.json` contributes
 `OPERATIONAL_TIME`, and `worker_fatigue.json` contributes `WORKER_FATIGUE`.
 Rules are evaluated per distance unit; wait time is added to operational time.
-The aggregate `TRAVEL` impact is
-`data_modules/core/verbs/travel/impacts/travel_route.json`, which identifies
-the route-plan calculation contract for the impact pipeline.
+`data_modules/core/verbs/travel/impacts/travel_route.json` declares model
+`ROUTE_PLAN_IMPACTS`. The current generic verb-impact dispatcher sends any
+impact file with a `model` to `IntelManager.process_verb_impact()`, which
+handles only `HYPERBOLIC_EFFORT_PER_TICK` and
+`COMPARTMENTALIZED_TRANSFER`; it returns no result for
+`ROUTE_PLAN_IMPACTS`. Therefore this file does not currently apply the route
+totals. To make fare/time/fatigue mutate canonical state, add an explicit
+consumer and a test rather than relying on this declaration.
 
 ## Narrative feedback
 

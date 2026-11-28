@@ -40,6 +40,14 @@ count, and diary inscriptions for the selected simulation day. Private events
 are omitted unless linked to the active crew, and event attendance re-enters
 the standard order-composer path.
 
+The life-cycle processor creates `LIFE_BIRTH`, `LIFE_DEATH`,
+`ILLNESS_ONSET`, and `ILLNESS_OUTBREAK` rows in this same calendar stream.
+Private family and illness events are subject to event intelligence thresholds;
+public outbreak alerts are open. Daily resolution consumes activated life-cycle
+impacts after `process_daily_tick()` advances the ledger. See
+[[Life-Cycle-and-Demographics]] for scheduling, birth/death mutations,
+illness records, and recovery behaviour.
+
 ## Diary and filed records
 
 Turn feedback cards are persisted as `PENDING` organizational records before

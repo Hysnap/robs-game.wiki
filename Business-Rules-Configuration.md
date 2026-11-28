@@ -147,6 +147,3 @@ switches; changing their values does not currently change those behaviors.
 |---|---|
 | `data_modules/core/verb_mappings.json` | Alias-to-canonical-verb dictionary consumed by `VerbRouter`. Current entries: `RESTOCK → BUY`, `MARKET → SELL`, `MANUFACTURE → MAKE`, `PROCURE → ORDER`, `SETTLE → PAY`, `UNLOAD → RECEIVE`. Keys and values are verb tokens; values must resolve to mounted verbs. |
 | `data_modules/crime/business_rules.cfg` | Empty in the current checkout and not selected by the runtime configuration path. Do not treat it as an active override. |
-
-`plugin.cfg` files belong to bundled addons. `refactored/skims/staff_consumption/rules.cfg`
-is archived migration material, not part of active game configuration.

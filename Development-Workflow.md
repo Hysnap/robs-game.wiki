@@ -38,7 +38,6 @@ when a data contract can provide it.
 | `tools/ui_compiler/` | UI schema compiler and code emitters |
 | `tests/` | Headless Godot contract and integration tests |
 | `resources/` | Shared scene resources and presentation assets |
-| `reports/`, `refactored/` | Investigation/archive material; not production dependencies |
 
 Within `data_modules/`, use the narrowest owner: catalogs under
 `commodities/`, `containers/`, and `recipes/`; metric rules under `impacts/`;
@@ -88,4 +87,3 @@ The Filofax order pad and inbox contracts are authored under
 * Is every configuration value loaded, validated, and used?
 * Are raw model data and player-visible projections distinct?
 * Are masked, stale, empty, malformed, and error cases tested?
-* Are `reports/` and `refactored/` kept out of production dependencies?

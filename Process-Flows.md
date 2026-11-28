@@ -14,6 +14,7 @@ read independently. Use [[Systems-Reference]] for service ownership and
 
 * [[Directive-Execution-and-Impacts]]
 * [[Weekly-Economy-Rollover]]
+* [[Life-Cycle-and-Demographics]]
 * [[Standing-Order-Hydration-and-Queue-Conflict]]
 * [[Operative-Planning-and-Return-to-Base]]
 

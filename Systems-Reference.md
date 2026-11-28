@@ -99,6 +99,7 @@ more specific return type.
 | `systems/economy/macro_economy_processor.gd` | Processes district cohorts and active residents on weekly rollovers, including pocket, household-cache, bank-deposit, behavioural-drain, and informal-debt flows. | Turn/boundary: update district and resident economic liquidity. |
 | `systems/economy/obligation_ledger.gd` | Owns SQLite obligation creation, balance changes, settlement rails, mail, and daily rollover. | Turn: dispatch directives, settle obligations, advance clearance, and report overdue balances. |
 | `systems/economy/org_record_ledger.gd` | Persists organizational feedback slips and filed inscriptions in `org_records`, hydrates pending cards, and exposes record disposition/storage queries. | Feedback/persistence: retain turn feedback and bind filed organizational records to supported views. |
+| `systems/life_cycle_processor.gd` | Schedules and resolves monthly/era/authored births, deaths, illnesses, recoveries, household succession, and rumour leakage. | Turn/boundary: add `life_cycle_rollover` data to the cycle report and synchronise resident health memory. |
 | `systems/engine_result.gd` | Standardizes success/failure results returned by runtime actions. | Turn: dispatch directives, calculate deltas, mutate metrics, and apply ambient effects. |
 
 ### 5. Feedback, perception, and player progress
@@ -432,7 +433,7 @@ Resolves verb scopes, target categories, and concrete directive targets.
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
 | `clear_cache` (L10) | `none` | `void` | Clears in-memory cached scopes (useful during testing or live-reloading) |
-| `get_verb_scope_definition` (L14) | `verb_code: String` | `Dictionary` | Loads and validates the colocated target_scope.json for a given verb |
+| `get_verb_scope_definition` | `verb_code: String` | `Dictionary` | Returns the cached scope dictionary mounted from `target_scope.json`; malformed JSON is logged during initialization |
 | `get_allowed_scopes` (L40) | `verb_code: String` | `Array[String]` | Returns the array of allowed spatial/entity scopes (e.g. ["DISTRICT", "ESTABLISHMENT"]) |
 | `get_target_categories` (L49) | `verb_code: String` | `Array[Dictionary]` | Returns the declared target categories for a given verb |
 | `resolve_targets` (L60) | `verb_code: String, world_state: Dictionary, category_id: String = ""` | `Array[Dictionary]` | Resolves a normalized list of target candidates [{ "id": String, "label_token": String, "unit_cost": float, ... }] Emits pure semantic tokens; translation via tr() is deferred to the presentation layer. |
@@ -531,7 +532,7 @@ Routes direct and ambient metric changes to registered sinks.
 | `reset` (L12) | `none` | `void` | Clears all mounted sinks |
 | `register_sink` (L17) | `metric_key: String, sink: Variant` | `void` | Registers a sink instance manually under a metric key |
 | `has_sink` (L25) | `metric_key: String` | `bool` | Returns whether a metric has a registered sink |
-| `get_metric_scope` (L29) | `metric_key: String` | `String` | Returns the declared target scope ("SPATIAL", "ACTOR", "GLOBAL") |
+| `get_metric_scope` (L29) | `metric_key: String` | `String` | Returns the registered sink's declared `target_scope`; returns `SPATIAL` when the metric is unregistered or the sink has no `get_target_scope()` method |
 | `dispatch_delta` (L33) | `world_state: Dictionary, target_id: String, metric_key: String, delta: float` | `void` | Dispatches an immediate action impulse delta to the registered sink |
 | `dispatch_ambient_tick` (L41) | `world_state: Dictionary` | `void` | Ambient turn-boundary heartbeat: ticks all registered sinks |
 | `autoload_sinks` (L48) | `root_dir: String` | `void` | Scans the directory tree recursively, mounting UniversalMetricSink instances from profile.json |
@@ -557,16 +558,11 @@ Applies profile-driven metric deltas to canonical state and ambient behavior.
 | `get_target_scope` (L73) | `none` | `String` | Implements `get_target_scope` within this file's responsibility. |
 | `apply_delta` (L77) | `world_state: Dictionary, target_id: String, delta: float` | `void` | 2. ACTION IMPULSE (Delta Application) |
 | `process_ambient` (L94) | `world_state: Dictionary` | `void` | 3. AMBIENT HEARTBEAT CONTRACT |
-| `_apply_direct` (L111) | `world_state: Dictionary, target_id: String, delta: float` | `void` | Implements `_apply_direct` within this file's responsibility. |
-| `_apply_actor_fallback` (L126) | `world_state: Dictionary, target_id: String, delta: float` | `void` | Implements `_apply_actor_fallback` within this file's responsibility. |
-| `_apply_multi_container` (L143) | `world_state: Dictionary, target_id: String, delta: float` | `void` | Implements `_apply_multi_container` within this file's responsibility. |
-| `_apply_inventory` (L164) | `world_state: Dictionary, target_id: String, delta: float` | `void` | Implements `_apply_inventory` within this file's responsibility. |
-| `_apply_global_scalar` (L182) | `world_state: Dictionary, delta: float` | `void` | Implements `_apply_global_scalar` within this file's responsibility. |
-| `_ambient_cooling` (L191) | `world_state: Dictionary` | `void` | Implements `_ambient_cooling` within this file's responsibility. |
-| `_ambient_drift_ceiling` (L202) | `world_state: Dictionary` | `void` | Implements `_ambient_drift_ceiling` within this file's responsibility. |
-| `_ambient_towards_baseline` (L210) | `world_state: Dictionary` | `void` | Implements `_ambient_towards_baseline` within this file's responsibility. |
-| `_ambient_reset` (L222) | `world_state: Dictionary` | `void` | Implements `_ambient_reset` within this file's responsibility. |
-| `_ambient_conditional_creep` (L230) | `world_state: Dictionary` | `void` | Implements `_ambient_conditional_creep` within this file's responsibility. |
+| `_resolve_route_from_manifest` | `profile: Dictionary` | `void` | Resolves the route key and path template from the active `routing_manifest.json`; an unmapped key logs an error and leaves `route_path` empty |
+| `_configure_ambient_rule` | `profile: Dictionary, tuning: Dictionary` | `void` | Selects one ambient rule from supported tuning keys |
+| `_parse_target_tokens` | `target_id: String` | `Dictionary` | Extracts item/lane tokens or observer/target tokens from an impact target ID |
+| `_mutate_path` | `world_state: Dictionary, template: String, tokens: Dictionary, delta: float, allow_create: bool` | `bool` | Traverses a route template, adds/clamps the numeric leaf, optionally stamps the current day, and may erase at the minimum |
+| `_walk_ambient` | `node: Variant, segments: Array[String], depth: int, root_state: Dictionary` | `void` | Walks fixed and wildcard path segments and applies the configured ambient rule to existing leaves |
 
 #### `systems/impacts/ambient_decay_processor.gd`
 

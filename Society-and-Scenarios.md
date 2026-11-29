@@ -127,13 +127,6 @@ not replace stored relationship or establishment truth in SQLite.
 
 ## Current implementation notes
 
-* `PremisesWorkplaceBuilder.run()` is a compatibility entry point that
-  delegates to the three phased builders; callers should prefer the phased
-  pipeline and it should not acquire separate logic.
-* The pocketbook schema/generated pair named
-  `streed_residences_docket` duplicates the correctly spelled
-  `street_residences_docket` route. It is compiler output/legacy naming debt,
-  not a second residential feature.
 
 Resident records now include IQ, mental agility, Machiavellianism, affective
 empathy, and power entitlement. Sparse neurodivergence and clinical profiles

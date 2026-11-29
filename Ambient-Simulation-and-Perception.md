@@ -25,9 +25,10 @@ rules.
 
 At the start of each `SimController.process_turn_cycle()`, the impact router
 resets existing leaves for profiles with `tuning.reset_on_cycle: true`.
-Ambient ticks remain a separate boundary event. Inventory spoilage calculates
-loss from the available `STOCK`, clamps the loss to that quantity, and applies
-both the loss and spoiled yield through the `INVENTORY` metric route.
+Ambient ticks remain a separate boundary event. Inventory decay scans resident,
+establishment, and cache records, applies each commodity's authored decay
+calculation to the entity-owned stock quantity, and adds any `degrades_to`
+yield in the same inventory pool. It does not use a root-level inventory route.
 
 ```mermaid
 sequenceDiagram

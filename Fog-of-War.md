@@ -89,6 +89,5 @@ modifiers, so it must not be reconstructed in a scene.
 * Map indicators and dossiers render the same projection.
 * Map overlays consume perceived views and never read raw district data in the
   HUD or renderer.
-* Legacy views do not bypass the perception service.
 * Intelligence scores are compartmentalized by observer and target and never
   become a global visibility flag.

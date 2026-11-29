@@ -292,23 +292,20 @@ are not required by the sink itself.
 
 `routing_manifest.json` is the authoritative path contract. Current route keys
 are `DISTRICT`, `BOROUGH`, `ESTABLISHMENT`, `RESIDENT`, `ORGANIZATION`,
-`OPERATIONAL_TIME`, `TIME_MODIFIER`, `EVENT`, `INVENTORY`, `CACHE`,
+`OPERATIONAL_TIME`, `TIME_MODIFIER`, `EVENT`, `CACHE`,
 `KNOWLEDGE`, `STANDINGS`, and `OPERATIONS_STAMP`. Add a matching route before
-mounting a profile that needs a new scope. `SPATIAL`, `ACTOR`/`ACTOR_FALLBACK`,
-`INVENTORY_LANE`, and `GLOBAL_SCALAR` are normalized by the sink; the last
-normalizes to `GLOBAL`, which currently has no route and therefore does not
+mounting a profile that needs a new scope. `SPATIAL`, `ACTOR`, and
+`GLOBAL_SCALAR` are normalized by the sink; `GLOBAL_SCALAR` normalizes to
+`GLOBAL`, which currently has no route and therefore does not
 mutate state. `GLOBAL` is supported as an observer-scope token inside the
 knowledge/standings route templates, not as a top-level route. The universal
 sink owns metric mutation; impact JSON must not implement it.
 
-The top-level `inventory` route stores metric quantities by item and lane;
-physical stock remains on entity inventory records. See
+Physical stock remains on resident, establishment, and cache inventory
+records. See
 [[Actions-and-Impacts#metric-classes-and-current-profiles]] for the current
 profile behavior and [[In-Memory-State-Reference]] for the physical inventory
-contract. The core `INVENTORY` profile selects this route with
-`target_scope: "INVENTORY"` and defaults to lane `STOCK`.
-Legacy `ACTOR_FALLBACK` metadata resolves through the `RESIDENT` route while
-current profile metadata is preferred.
+contract.
 
 ### `data_modules/core/economy/`
 
@@ -353,7 +350,7 @@ and the category must remain `CONTAINER`.
 ### `data_modules/core/commodities/`
 
 Commodity profiles may use `_base.json` inheritance and leaf
-`item_profile.json`, standalone leaf JSON, or legacy flat JSON. Runtime merge
+`item_profile.json`, or standalone leaf JSON. Runtime merge
 behavior is deep-merge; child impacts sharing a metric replace inherited impact
 values while other metrics append.
 

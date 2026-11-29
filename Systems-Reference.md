@@ -149,8 +149,7 @@ more specific return type.
 `DBManager.get_city_generation_config()` exposes the active pipeline mode,
 batch sizes, deferred-index flag, and ordered stage list. The default is
 `REWORKED_DEFERRED_INDEX`; `SocialNetworkGenerator` owns stage dispatch and
-`DBManager.apply_index_wave()` owns deferred index creation. The
-`LEGACY_ORDER` branch remains for controlled comparison only.
+`DBManager.apply_index_wave()` owns deferred index creation.
 
 ## Per-file function contracts
 
@@ -343,7 +342,7 @@ Generates household, demographic, education, employment, and culture assignments
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `run` (L19) | `physical_state: Dictionary, demographics: Dictionary, lexicon: Dictionary, job_definitions: Dictionary, cultural: Dictionary, rng: RandomNumberGenerator, on_progress: Callable` | `void` | Compatibility entry point delegating to the two hydration phases |
+| `run` (L19) | `physical_state: Dictionary, demographics: Dictionary, lexicon: Dictionary, job_definitions: Dictionary, cultural: Dictionary, rng: RandomNumberGenerator, on_progress: Callable` | `void` | Entry point delegating to the two hydration phases |
 | `hydrate_households_and_residents` (L36) | `physical_state: Dictionary, demographics: Dictionary, lexicon: Dictionary, rng: RandomNumberGenerator, on_progress: Callable = Callable()` | `Dictionary` | Creates resident/household profiles and returns the context for role allocation |
 | `allocate_roles_and_housing` (L292) | `physical_state: Dictionary, hydration_ctx: Dictionary, demographics: Dictionary, lexicon: Dictionary, job_definitions: Dictionary, cultural: Dictionary, rng: RandomNumberGenerator, on_progress: Callable = Callable()` | `void` | Allocates jobs, anchors, and tied housing using the hydrated context |
 
@@ -582,7 +581,7 @@ Standardizes success/failure results returned by runtime actions.
 | --- | --- | --- | --- |
 | `_init` (L30) | `p_success: bool = true, p_error_code: int = ErrorCode.OK, p_verb: String = "", p_message: String = "", p_deltas: Dictionary = {}, p_amount: float = 0.0, p_target_node: String = "", p_context: Dictionary = {}` | `void` | Implements `_init` within this file's responsibility. |
 | `get_code_string` (L54) | `none` | `String` | Returns the uppercase string name of the error code for JSON feedback lookup |
-| `to_dict` (L62) | `none` | `Dictionary` | Preserves backward-compatibility with Dictionary-expecting callers |
+| `to_dict` (L62) | `none` | `Dictionary` | Converts the result to the Dictionary-facing API shape |
 | `ok` (L77) | `p_verb: String, p_message: String = "", p_deltas: Dictionary = {}, p_amount: float = 0.0, p_target_node: String = "", p_extra_context: Dictionary = {}` | `EngineResult` | Implements `ok` within this file's responsibility. |
 | `fail` (L87) | `p_error_code: int, p_verb: String, p_message: String = "", p_target_node: String = "", p_extra_context: Dictionary = {}` | `EngineResult` | Implements `fail` within this file's responsibility. |
 

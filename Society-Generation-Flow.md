@@ -70,7 +70,7 @@ bulk generation stages. `district_batch_size`, `sql_flush_batch_size`, and
 change authored population rules. `INDEX_WAVE_HOUSEHOLDS_RESIDENTS`,
 `INDEX_WAVE_ESTABS_SLOTS`, and `INDEX_WAVE_REMAINING` are explicit
 `DBManager.apply_index_wave()` calls. A missing or unknown stage is a
-configuration error, not a request to silently use the legacy order.
+configuration error.
 
 ## Service-route round seeding
 

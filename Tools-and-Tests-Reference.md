@@ -86,7 +86,6 @@ them.
 | `test_society_factory.gd` | Deterministic generated test-world fixtures |
 | `test_spatial_demand_resolver.gd` | Catchments, anchors, eligibility, and commute matching |
 | `test_staff_cognition_docket.gd` | Runnable staff task selection and shift reporting |
-| `test_family_bible_view.gd` | Legacy crew-family query, generated binding, and snapshot reset; does not exercise `cmd_open_family_bible`'s subject query |
 | `test_generation_telemetry.gd` | Generation-stage ranges, normalized EMA weights, and persisted telemetry samples |
 | `test_standing_orders_and_billy_issue.gd` | Standing-order cadence, exact-day pause, planning-fat queue resolution, and Billy/managerial escalation outcomes |
 | `test_mandates_and_manager_ai.gd` | Four-axis mandates, OCEAN policy, intervention authorization, dyadic collisions, staggered horizons, and ARMS_LENGTH reconciliation |

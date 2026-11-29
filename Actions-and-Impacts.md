@@ -299,18 +299,14 @@ directory name in uppercase. `target_scope` selects a key in
 | --- | --- | --- | --- |
 | `DISTRICT` | `districts.{target_id}.{state_field}` | No | `SPATIAL` is normalized to this route |
 | `ESTABLISHMENT` | `establishments.{target_id}.{state_field}` | No | |
-| `RESIDENT` | `residents.{target_id}.{state_field}` | No | `ACTOR` and `ACTOR_FALLBACK` normalize here for compatibility |
+| `RESIDENT` | `residents.{target_id}.{state_field}` | No | `ACTOR` normalizes here |
 | `EVENT` | `events.{target_id}.{state_field}` | No | |
-| `INVENTORY` | `inventory.{item_id}.{lane}` | Yes | `INVENTORY_LANE` normalizes here; lane defaults to `STOCK` |
 | `KNOWLEDGE` | `knowledge_pools.{observer_scope}.{observer_id}.{target_key}.score` | Yes | Stamps `last_updated_day`; erases values at/below the minimum |
 | `STANDINGS` | `standings.{observer_scope}.{observer_id}.{target_key}.{state_field}` | Yes | Stamps `last_updated_day` |
 | `OPERATIONS_STAMP` | `operations.{state_field}.{target_id}` | Yes | Writes the current simulation day to the target-ID leaf |
 
 The table lists routes available in the manifest; a profile must select the
-matching route. The core `INVENTORY` profile declares
-`target_scope: "INVENTORY"`, selecting `inventory.{item_id}.{lane}` with the
-default lane `STOCK`. It permits leaf creation, and the sink enforces the
-profile's nonnegative stock bound.
+matching route.
 
 Core `WORKER_FATIGUE` selects `RESIDENT` routing and writes
 `residents.{target_id}.fatigue`. Core `OPERATIONAL_TIME` selects the dedicated
@@ -332,11 +328,10 @@ scope. Profile `inheritance_chain` metadata does not drive this behavior;
 `IntelManager.get_cascading_value()` implements the read precedence.
 
 Do not treat `state_container`, `routing_mode`, or telemetry `state_path` as
-the route itself. The routing manifest controls the actual path. The current
-`INVENTORY` impact route is an item/lane metric at
-`world_state["inventory"][item_id][lane]`; it is not physical storage. Physical
+the route itself. The routing manifest controls the actual path. Physical
 stock is held on resident, establishment, or cache records as
-`record["inventory"][item_id]`. Money, goods, and organizational records
+`record["inventory"][item_id]`; the ambient decay processor mutates these
+entity-owned quantities directly. Money, goods, and organizational records
 belong to their owning records or ledgers.
 
 ## Metric classes and current profiles
@@ -388,7 +383,6 @@ The current profiles under `data_modules/core/impacts/` and
 | `INCOME` | `FACTUAL_COUNTER` | District `actual_median_income`; no ceiling. |
 | `INTEL_SCORE` | `SEVERITY_IMPACT` | Knowledge score, 0–100; weekly cooling preserves the discovery floor once reached. |
 | `INTOXICATION` | `SEVERITY_IMPACT` | Resident `intoxication`, 0–100. `ambient_sober_rate` is not a recognized `UniversalMetricSink` ambient setting. |
-| `INVENTORY` | `FACTUAL_COUNTER` | Item/lane path `inventory.{item_id}.{lane}`, default lane `STOCK`; profile allows leaf creation and prevents negative stock. Inventory decay caps spoilage loss at available stock. |
 | `MIGRATION` | `BIPOLAR_IMPACT` | District `net_migration_rate`, −100–100. |
 | `OCCUPIED_PROPERTIES` | `PERC_MEASURE` | District `occupied_properties`, 0–100; the omitted `state_field` defaults to the lowercase metric ID. |
 | `PAUSE_STANDING_ORDERS` | `CONTROL_FLAG` | Writes the current simulation day to `operations.paused_standing_orders_day.{resident_id}`; duration is `max(0, round(delta) - 1)` days when `delta >= 1`. |
@@ -404,8 +398,7 @@ The current profiles under `data_modules/core/impacts/` and
 | `CRIMINAL_SUSPICION` | `SEVERITY_IMPACT` | Resident `criminal_suspicion`, 0–100; cools 3 per week. |
 | `NOTORIETY` | `SEVERITY_IMPACT` | Resident `notoriety`, 0–100; cools 1 per week. |
 
-Legacy `ACTOR_FALLBACK` profile metadata is normalized to the manifest's
-`RESIDENT` route. Current core profiles use explicit `target_scope` and
+Core profiles use explicit `target_scope` and
 `routing_mode` values instead. A profile's `state_container` and
 `telemetry_source` are not sink routing instructions. `CORRUPTION_TOLERANCE`
 omits `target_scope` and `state_field`, so the sink uses the `DISTRICT` and

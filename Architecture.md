@@ -138,7 +138,7 @@ as a JSON-only operation.
 
 The active `[city_generation] pipeline_mode` is
 `REWORKED_DEFERRED_INDEX`. `SocialNetworkGenerator` executes the configured
-`stage_order` rather than the legacy monolithic ordering:
+`stage_order`:
 
 1. districts and civic entities;
 2. residential premises and households;
@@ -152,12 +152,8 @@ The active `[city_generation] pipeline_mode` is
 `DBManager` defers secondary SQLite indexes while bulk records are inserted,
 then applies the named index waves. Districts, SQL statements, and household
 hydration are flushed in configured batches. `PremisesWorkplaceBuilder` retains
-`run()` as a legacy single-call entry point, but it delegates to the same
-phased builders; it is not a second implementation.
-
-`LEGACY_ORDER` remains an explicit diagnostic fallback selected only through
-configuration. New behavior and performance claims must be tested against the
-default deferred-index mode.
+`run()` as a convenience entry point that delegates to the same phased
+builders; it does not implement a separate path.
 
 ## Directive and feedback flow
 

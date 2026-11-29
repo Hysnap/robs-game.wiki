@@ -20,7 +20,7 @@ These are required and non-empty during fresh-state initialization.
 
 | Key | Current value | Controls and valid entries |
 |---|---|---|
-| `pipeline_mode` | `REWORKED_DEFERRED_INDEX` | `REWORKED_DEFERRED_INDEX` selects the staged pipeline; `LEGACY_ORDER` selects the legacy pipeline. Runtime selects legacy only for the exact latter value; do not use arbitrary strings. |
+| `pipeline_mode` | `REWORKED_DEFERRED_INDEX` | Selects the staged city-generation pipeline with deferred index waves. |
 | `defer_secondary_indexes` | `true` | Defers selected SQLite indexes until explicit waves when the reworked pipeline is active. Boolean. |
 | `district_batch_size` | `25` | Districts processed per generation batch. Integer is clamped to at least `1`. |
 | `sql_flush_batch_size` | `1000` | Buffered SQL statements per transaction flush. Integer is clamped to at least `50`. |

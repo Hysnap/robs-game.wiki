@@ -185,9 +185,7 @@ The current generated schema renders `crew_lineages` and `vital_records`; it
 does not yet render the returned categorized subject fields (`parents`,
 `spouses`, `siblings`, `children`, and `extended_kin`). The schema includes an
 inscriptions container, but `cmd_open_family_bible` does not currently bind
-filed inscriptions. `test_family_bible_view.gd` still calls the legacy
-`get_crew_family_bible()` query and verifies the compiled view binding; it does
-not exercise `cmd_open_family_bible` or its subject-centric query path.
+filed inscriptions.
 
 ## District dossier notes
 

@@ -73,8 +73,8 @@ harvested from taxonomy modules during database initialization. After adding or
 changing taxonomy values, run `tools/sync_db_labels.gd` to normalize and sort
 the label files, add missing `UI_<DOMAIN>_<CODE>` rows to the corresponding
 `ui_strings.csv`, and report labels no longer referenced by selected modules.
-The obsolete-label report is warning-only; review and remove obsolete entries
-from source label files deliberately.
+The unreferenced-label report is warning-only; review and remove unreferenced
+entries from source label files deliberately.
 
 ```powershell
 # Sync the current core manifest into its configured db_labels file.

@@ -70,11 +70,3 @@ must not contain replacement README or HOWTO guides.
 | `scripts/world/` | City/world construction |
 | `tests/` | Headless SceneTree verification |
 | `tools/` | Build, generation, and validation utilities |
-
-## Naming note
-
-The pocketbook street-residence source and generated files retain the
-historical `streed_residences` spelling, while the primary route uses
-`street_residences`. Treat the misspelled pocketbook pair as compatibility
-debt; do not add new references to it until it is deliberately migrated and
-the compiler output is regenerated.

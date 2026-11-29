@@ -50,6 +50,7 @@ machine-specific timing into a hard test threshold.
 | Modular society schema or census/overview views | Run `test_social_network.gd`, then `test_full_system_audit.gd`; verify the configured core and overlay SQL directories and view definitions |
 | Verb pipeline, travel, investigation, scouting, or feedback | `test_action_primitives_pipeline.gd`, `test_verb_router_declarative.gd`, the affected `test_live_*_verb_definition.gd`, then `test_verbs_feedback_integration.gd` |
 | Crime impact profiles or CSV bulk-import behavior | `test_crime_impacts_and_bulk_importer.gd` |
+| Operational-time profiles or fatigue/time cascades | `test_operational_time_capacity.gd` |
 | Obligations, calendar events, settlement rails, or instruments | `test_live_obligation_verbs.gd`, `test_live_spatial_logistics_verbs.gd`, `test_obligation_ui_pipeline.gd`, and `test_calendar_sync.gd` |
 | Target scopes or pluggable target resolvers | `test_directive_composer.gd`, `test_obligation_ui_pipeline.gd`, and the affected live verb test |
 | Impact route/profile or ambient decay | `test_impact_routing_and_standings.gd`, `test_container_decay_pipeline.gd`, and the affected live verb/feedback test |

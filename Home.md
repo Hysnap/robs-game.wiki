@@ -50,41 +50,6 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Testing-and-Verification]] - completion checks and headless tests
 * [[Tools-and-Tests-Reference]] - compiler, audit, and test pipelines
 
-### Recent implementation references
-
-* [[How-to-Play]] - player guide for operating a crew and reading the city's
-  changing economic and social conditions
-* [[Diary-Calendar-Flow#diary-and-filed-records]] /
-  [[Persistence-and-Audit-Flow#organizational-paper-trail]] - persisted turn
-  slips, inbox filing, and domain inscriptions
-* [[Society-and-Scenarios#historical-economy-liquidity-and-behavioural-profiles]] -
-  historical UK tax and benefit regimes, resident cash, household caches,
-  and individual behavioural drains
-* [[Weekly-Economy-Rollover]] - week-boundary wage, benefit, housing, district
-  liquidity, and idiosyncratic behaviour processing
-* [[Testing-and-Verification#focused-validation]] - macro-economic liquidity
-  and historical fiscal-regime headless verification
-* [[Society-and-Scenarios#street-addresses-and-residential-drill-down]] -
-  generated streets, residential units, and perception-filtered address views
-* [[UI-Contracts#street-residences-docket]] - source schema and prepared payload
-  for the street/building residential drill-down
-* [[Society-Generation-Flow]] - current generation order,
-  including workplace, housing, demographic, and anchor allocation
-* [[Testing-and-Verification#focused-validation]] - focused checks for the
-  latest hierarchy, cohort allocation, management, and street-residence work
-* [[Life-Cycle-and-Demographics]] - monthly births, deaths, illness scheduling,
-  daily resolution, health memory priorities, and perception-gated diary events
-* [[Society-Generation-Flow#service-route-round-seeding]] and
-  [[Diary-Calendar-Flow#turn-task-timing-and-feedback-visibility]] - current
-  route territory options, continuous day scheduling, and feedback visibility
-* [[Testing-and-Verification#focused-validation]] - crime route overlay,
-  timeline spillover, and witness-filter regression test
-* [[Society-and-Scenarios#generation-performance-and-service-rounds]] -
-  deferred-index generation, phased batching, benchmark coverage, and
-  route-round seeding
-* [[Testing-and-Verification#city-generation-performance]] - the radius-10
-  headless benchmark and generation-pipeline checks
-
 The [[Architecture]] page includes the current component relationship,
 generation sequence, and directive/feedback sequence diagrams.
 

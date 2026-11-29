@@ -215,7 +215,7 @@ directory name in uppercase. `target_scope` selects a key in
 | --- | --- | --- | --- |
 | `DISTRICT` | `districts.{target_id}.{state_field}` | No | `SPATIAL` is normalized to this route |
 | `ESTABLISHMENT` | `establishments.{target_id}.{state_field}` | No | |
-| `RESIDENT` | `residents.{target_id}.{state_field}` | No | `ACTOR` and `ACTOR_FALLBACK` normalize here |
+| `RESIDENT` | `residents.{target_id}.{state_field}` | No | `ACTOR` and `ACTOR_FALLBACK` normalize here for compatibility |
 | `EVENT` | `events.{target_id}.{state_field}` | No | |
 | `INVENTORY` | `inventory.{item_id}.{lane}` | Yes | `INVENTORY_LANE` normalizes here; lane defaults to `STOCK` |
 | `KNOWLEDGE` | `knowledge_pools.{observer_scope}.{observer_id}.{target_key}.score` | Yes | Stamps `last_updated_day`; erases values at/below the minimum |
@@ -228,12 +228,13 @@ matching route. The core `INVENTORY` profile declares
 default lane `STOCK`. It permits leaf creation, and the sink enforces the
 profile's nonnegative stock bound.
 
-Likewise, core `WORKER_FATIGUE`, `OPERATIONAL_TIME`, and `STAFF_SKIM` profiles
-declare `target_scope: "ACTOR"` and `routing_mode: "ACTOR_FALLBACK"`. The
-sink routes these metrics to `residents.{target_id}.{state_field}` while
-`ImpactRouter.get_metric_scope()` still returns `"ACTOR"` for recipient
-selection. Their `state_container` and telemetry paths also identify
-`residents`.
+Core `WORKER_FATIGUE` selects `RESIDENT` routing and writes
+`residents.{target_id}.fatigue`. Core `OPERATIONAL_TIME` selects the dedicated
+`OPERATIONAL_TIME` route and searches resident, establishment, or organization
+containers for the state field. The crime flavour's `STAFF_SKIM` profile selects
+`RESIDENT` routing and writes `residents.{target_id}.skim_willingness`.
+`state_container` and telemetry paths describe state context; the routing
+manifest determines the sink path.
 
 `GLOBAL` is not a route key: `GLOBAL_SCALAR` normalizes to `GLOBAL`, which is
 unmapped and leaves the sink without a route. `GLOBAL` is, however, a valid
@@ -311,16 +312,17 @@ The current profiles under `data_modules/core/impacts/` and
 | `POPULATION` | `FACTUAL_COUNTER` | District `actual_population`; no ceiling. |
 | `REPUTATION` | `BIPOLAR_IMPACT` | Pairwise `STANDINGS` value, −100–100; decays 2 per tick toward zero. |
 | `REGULATORY_SCRUTINY` | `SEVERITY_IMPACT` | District `regulatory_scrutiny`, 0–100; decays 5 toward its floor. |
-| `STAFF_SKIM` | `SEVERITY_IMPACT` | Resident `actual_skim`, 0–100; `ACTOR_FALLBACK` routes to residents. Conditional ambient growth is 1 while loyalty is below 60, capped at 25. |
+| `STAFF_SKIM` | `SEVERITY_IMPACT` | Crime profile: resident `skim_willingness`, 0–100, updated each turn as inverse loyalty. Eligible verb impact files may use `SPLIT_ACTOR_CREDIT`, `TAKE_FROM_SOURCE`, or `RECOVER_FROM_RECIPIENT`. Success probability is `1 - loyalty`; below 0.60 loyalty, a successful skim uses a logarithmic fraction capped at 25% of the declared volume. Detection rolls are deferred. |
 | `STANDING` | `BIPOLAR_IMPACT` | Pairwise `STANDINGS` value, −100–100; decays 1 per tick toward zero. |
-| `OPERATIONAL_TIME` | `FACTUAL_COUNTER` | Resident `shift_time_spent`, 0–168 hours; the finite ceiling is enforced and `reset_on_cycle` clears existing leaves at the start of each `SimController.process_turn_cycle()`. |
-| `WORKER_FATIGUE` | `SEVERITY_IMPACT` | Resident `fatigue`, 0–100; cools 5 per week. `ACTOR_FALLBACK` routes to residents. |
+| `OPERATIONAL_TIME` | `FACTUAL_COUNTER` | Resident, establishment, or organization `shift_time_spent`, in 15-minute lots with a profile ceiling of 672 lots. `reset_on_cycle` clears existing leaves at the start of `SimController.process_turn_cycle()`. |
+| `WORKER_FATIGUE` | `SEVERITY_IMPACT` | Resident `fatigue`, 0–100; cools 5 per week. |
 | `ZONE_HEALTH` | `BIPOLAR_IMPACT` | District `zone_health_index`; effective bounds are 0–100, and it recovers 1 per tick toward 100. Higher values mean healthier conditions, not greater severity. |
 | `CRIMINAL_SUSPICION` | `SEVERITY_IMPACT` | Resident `criminal_suspicion`, 0–100; cools 3 per week. |
 | `NOTORIETY` | `SEVERITY_IMPACT` | Resident `notoriety`, 0–100; cools 1 per week. |
 
-`ACTOR_FALLBACK` metrics keep their `ACTOR` recipient contract but route through
-the manifest's `RESIDENT` path. A profile's `state_container` and
+Legacy `ACTOR_FALLBACK` profile metadata is normalized to the manifest's
+`RESIDENT` route. Current core profiles use explicit `target_scope` and
+`routing_mode` values instead. A profile's `state_container` and
 `telemetry_source` are not sink routing instructions. `CORRUPTION_TOLERANCE`
 omits `target_scope` and `state_field`, so the sink uses the `DISTRICT` and
 lowercase-metric defaults. Review route, class, effective bounds, and

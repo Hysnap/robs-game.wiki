@@ -72,6 +72,8 @@ them.
 | `test_dev_authoring_backend.gd` | Workbench validation, WIP/live gates, and source writers |
 | `test_directive_composer.gd` | Target, location, contact, estimate, and directive contracts |
 | `test_impact_routing_and_standings.gd` | Metric route mounting, pairwise standings, observer inheritance, and resident-only impact routing |
+| `test_crime_routes_and_timeline.gd` | Crime route overlays, shared routes, day-queue spillover, and witness-filtered feedback |
+| `test_operational_time_capacity.gd` | Operational-time modifiers, resident capacity, overcommitment, fatigue fallout, and reset behavior |
 | `test_intel_saturation_engine.gd` | Saturating score curves, bounds, and threshold exposure |
 | `test_life_cycle_processor.gd` | Monthly scheduling and daily resolution for births, deaths, illnesses, recovery, memory priorities, and diary visibility |
 | `test_full_system_audit.gd` | Cross-system catalogs, taxonomies, SQLite, and generated-world health |

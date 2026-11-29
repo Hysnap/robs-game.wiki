@@ -291,9 +291,10 @@ fields such as `label_token`, `format`, `telemetry_source`, and `perception`
 are not required by the sink itself.
 
 `routing_manifest.json` is the authoritative path contract. Current route keys
-are `DISTRICT`, `ESTABLISHMENT`, `RESIDENT`, `EVENT`, `INVENTORY`, `KNOWLEDGE`,
-`STANDINGS`, and `OPERATIONS_STAMP`. Add a matching route before mounting a
-profile that needs a new scope. `SPATIAL`, `ACTOR`/`ACTOR_FALLBACK`,
+are `DISTRICT`, `BOROUGH`, `ESTABLISHMENT`, `RESIDENT`, `ORGANIZATION`,
+`OPERATIONAL_TIME`, `TIME_MODIFIER`, `EVENT`, `INVENTORY`, `CACHE`,
+`KNOWLEDGE`, `STANDINGS`, and `OPERATIONS_STAMP`. Add a matching route before
+mounting a profile that needs a new scope. `SPATIAL`, `ACTOR`/`ACTOR_FALLBACK`,
 `INVENTORY_LANE`, and `GLOBAL_SCALAR` are normalized by the sink; the last
 normalizes to `GLOBAL`, which currently has no route and therefore does not
 mutate state. `GLOBAL` is supported as an observer-scope token inside the
@@ -306,9 +307,8 @@ physical stock remains on entity inventory records. See
 profile behavior and [[In-Memory-State-Reference]] for the physical inventory
 contract. The core `INVENTORY` profile selects this route with
 `target_scope: "INVENTORY"` and defaults to lane `STOCK`.
-Similarly, `ACTOR_FALLBACK` resolves actor targets through the `RESIDENT`
-route while `ImpactRouter.get_metric_scope()` preserves `ACTOR` for recipient
-selection.
+Legacy `ACTOR_FALLBACK` metadata resolves through the `RESIDENT` route while
+current profile metadata is preferred.
 
 ### `data_modules/core/economy/`
 

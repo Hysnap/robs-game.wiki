@@ -13,7 +13,7 @@ more specific return type.
 >
 > **State dictionary:** For the canonical `GameState.world_state` schema, ownership, access patterns, runtime caches, and persistence boundary, see [[In-Memory-State-Reference]]. Update both pages when a state contract changes.
 >
-> **Current function directory:** The recently changed calendar, obligation, audit, intelligence, and turn-execution files are indexed with their current parameters in [[Function-Directory]]. Use that page instead of relying on historical line numbers.
+> **Current function directory:** Calendar, obligation, audit, intelligence, and turn-execution files are indexed with their current parameters in [[Function-Directory]]. Use that page instead of relying on historical line numbers.
 
 ## Game-progress map
 

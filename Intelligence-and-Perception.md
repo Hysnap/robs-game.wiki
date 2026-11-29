@@ -51,12 +51,90 @@ scope, while `ALL` enumerates the actor's existing pool entries.
 
 ## Exposure and projection
 
-Each target scope defines threshold brackets. At a score below
-`existence_threshold`, the target is unknown. At higher thresholds,
-`get_exposed_fields()` unlocks only the configured fields; `project_record()`
-returns an allowlisted copy and includes `_measure_score`. Fuzz attenuation
-reduces configured noise as the score rises, but the perception filter still
-owns the final player-facing projection.
+Each target scope defines ordered, inclusive `thresholds` in
+`intel_exposure_rules.json`. `get_exposed_fields()` accumulates the `fields`
+from every tier whose `min_score` is at or below the score; `"*"` unlocks the
+whole record. `project_record()` returns an allowlisted copy and includes
+`_measure_score`. Fuzz attenuation reduces configured noise as the score
+rises, but the perception filter still owns the final player-facing
+projection.
+
+Entity existence normally requires reaching `existence_threshold`. There is
+one deliberate exception: if a scope exposes any fields at score `0`, the
+entity is considered known at score `0` too. Currently, `DISTRICT` has a
+zero-score public-geography tier, so districts can be navigated before they
+have been investigated. `ESTABLISHMENT`, `RESIDENT`, and `EVENT` have empty
+zero-score tiers and still require positive discovery score.
+
+### Current release tiers
+
+The currently configured threshold progression is:
+
+| Scope | Score | Newly exposed fields |
+|---|---:|---|
+| `DISTRICT` | 0 | District identity, borough, sector, grid/spatial data, and civic features |
+|  | 1 | `type_title` |
+|  | 20 | `active_population`, `total_households` |
+|  | 40 | `unemployment_bucket_token`, `establishments_summary` |
+|  | 60 | Zone-health, income, and police-heat bucket tokens |
+|  | 80 | Raw police heat, zone health, unemployment, disposable income |
+|  | 100 | All fields (`*`) |
+| `ESTABLISHMENT` | 0 | No fields |
+|  | 1 | Identity, name, category, district, street address |
+|  | 20 | Capacity and worker-count bucket |
+|  | 40 | Known employees and residents |
+|  | 60 | All employees/residents and schedule window |
+|  | 80 | Catchment and neighboring demographic summaries |
+|  | 100 | All fields (`*`) |
+| `RESIDENT` | 0 | No fields |
+|  | 1 | ID, name components, gender |
+|  | 20 | Age, role, home address/establishment, district |
+|  | 40 | Employer and relationship details |
+|  | 60 | Schedule, education, known household members |
+|  | 80 | Wage, affinity, all household members |
+|  | 100 | All fields (`*`) |
+| `EVENT` | 0 | No fields |
+|  | 1 | Event ID/type and district |
+|  | 20 | Scheduled day and category |
+|  | 40 | Establishment and venue |
+|  | 60 | Known participants and estimated scale |
+|  | 80 | All participants and security level |
+|  | 100 | All fields (`*`) |
+
+These are score thresholds, not individual disclosure flags. To release a
+field later, add it to the desired scope's threshold tier; to release it
+earlier, add it to a lower tier. Keep thresholds sorted and test values just
+below, exactly at, and just above each changed boundary. Do not copy raw fields
+into a view to bypass the allowlist.
+
+### Changing information release
+
+Use the owner that matches the information being changed:
+
+1. **Entity fields as knowledge grows:** edit
+   `scopes.<SCOPE>.thresholds` in
+   `data_modules/core/spatial/districts/intel_exposure_rules.json`. The
+   threshold field list controls reusable exposure and is cumulative.
+   `discovery_floor` and `weekly_decay` affect how discovered knowledge is
+   retained, not which fields a tier contains.
+2. **District projection and unknown/stale presentation:** edit
+   `data_modules/core/spatial/districts/fog_of_war_rules.json`. It owns
+   unexplored masks, stale status, rounding, and related view presentation.
+   The district's public fields at score zero now come from the `DISTRICT`
+   zero-score tier above, not a duplicate `universally_known_fields` list in
+   the fog rules.
+3. **Metric-specific buckets/fuzz:** edit the metric's `profile.json`
+   `perception` channels. The district filter applies these channels only
+   when their target fields are also allowed by the district exposure tier.
+4. **Map-only colors and buckets:** edit
+   `data_modules/core/spatial/districts/map_overlay_profiles.json`; overlays
+   still consume the perceived district projection.
+
+For a new field, also verify the producer supplies it, the projection knows
+how to shape it, and the relevant UI consumes the projected result. Test at
+least the unknown/zero-score case, each changed threshold boundary, stale
+knowledge where applicable, and full exposure. Relevant regression suites
+include `test_intel_saturation_engine.gd` and `test_crew_intel_and_fow.gd`.
 
 The current scopes are `DISTRICT`, `ESTABLISHMENT`, `RESIDENT`, and `EVENT`.
 To add a scope or field:

@@ -141,6 +141,33 @@ events and crew-linked obligations through a perception-scoped month grid; an
 attend action opens the normal order composer rather than calling the ledger
 directly.
 
+## Catalog items and order activation
+
+The order UI composes a directive from a mounted, user-creatable verb and its
+target-scope metadata. On execution, `SimController` dispatches the directive
+through `VerbRouter` and the verb's ordered `ActionPipelineRunner` steps. A
+successful pipeline first routes returned `impact_deltas`, then evaluates the
+impact JSON files attached to the verb. Failed pipelines do not run those
+success-only impact files.
+
+Commodity activation data is a separate mechanism from a verb's `impacts/`
+rules. `CommodityManager` builds each catalog entry by applying inherited
+`_base.json` traits, then activation files at that directory level, then the
+leaf profile; it recurses through child directories with those inherited
+values. An activation JSON must contain a `metric` key. A child activation
+with the same verb and metric replaces its inherited activation; a new metric
+is appended. The final activations are stored on the item as
+`impact_activations[VERB]`.
+
+The catalog validator checks activation model names, but mounting an
+activation does not execute it. The production consumer currently is
+`SpatialRoutePlanner`, which reads transport-service `TRAVEL` activations to
+calculate route-plan fare, time, and fatigue. `BUY`, `SELL`, and `MAKE`
+activations are catalog data only unless a runtime consumer is added. Normal
+order effects instead come from the verb steps and its success-only impact
+rules below. When adding an activation category, implement and test the code
+that consumes it; do not assume catalog loading dispatches it.
+
 ## Catalog impact activations
 
 Commodity and recipe activation files are authored under the item/recipe's
@@ -167,22 +194,61 @@ for any new activation category.
 
 `ImpactCalculator.calculate()` supports `LINEAR_PER_UNIT`,
 `WEIGHTED_PER_UNIT`, `EXP_PER_UNIT`, `LOG_PER_UNIT`, and `STEPPED_PER_UNIT`.
+Their optional `params` keys are `environment_weight`,
+`exponent_base`/`rate_scale`, `log_scale`, and `step_size`, respectively.
 Unknown models warn and return `0.0`. Route calculation code must define how
 each resulting metric is applied; for transport, signed fares are converted to
 positive fare totals in the route plan.
 
 ## Verb impact file dispatch
 
-After a verb succeeds, `SimController` recursively reads JSON files from the
-impact directories attached to its mounted definition. `when` maps and
-`conditions` arrays can filter whether a file applies. Dispatch is selected by
-the file shape:
+Add a rule at
+`data_modules/<module>/verbs/<verb>/impacts/<rule_name>.json`. `VerbRouter`
+attaches this directory automatically when mounting a verb definition; an
+overlay's impact directory is appended after the core directory, including
+when the overlay only adds impact files and does not replace the verb
+definition. After the verb succeeds, `SimController` scans those directories
+recursively (JSON paths are sorted within each directory) and applies each
+rule whose guards pass.
+
+Optional guards:
+
+* `when` is a map of directive parameter names to expected values. Keys may
+  include the `PARAM.` prefix. An array of expected values means any value may
+  match.
+* `conditions` is an array of `{ "metric": "PARAM.amount", "operator": ">=",
+  "value": 1 }` gates. `logic_gate` combines them using `AND` (default), `OR`,
+  `NAND`, `NOR`, or `XOR`. Comparisons support numeric/string `==` and `!=`,
+  numeric `<`, `<=`, `>`, `>=`, string `CONTAINS`, and `BETWEEN` /
+  `NOT_BETWEEN`.
+
+After guards, dispatch is selected by the file shape:
 
 | File shape | Current consumer |
 | --- | --- |
 | `metric_id: "OBLIGATION"` | `ObligationLedger.process_verb_impact()` |
+| `metric_id` backed by a mounted profile with `skim_config` (currently `STAFF_SKIM`) | `SkimProcessor.process_verb_impact()` |
 | `rules_module` or `model` present | `IntelManager.process_verb_impact()`; it currently handles `HYPERBOLIC_EFFORT_PER_TICK` and `COMPARTMENTALIZED_TRANSFER` |
 | `delta` present (without the branches above) | `ImpactRouter.dispatch_delta()` for the named metric |
+
+For an ordinary metric impact, create a registered sink first, then add a rule
+like this under the verb's `impacts/` directory:
+
+```json
+{
+  "metric_id": "POLICE_HEAT",
+  "delta": 3.0,
+  "when": {
+    "item_id": ["ILLEGAL_GOODS", "CONTROLLED_GOODS"]
+  }
+}
+```
+
+`metric_id` may be omitted when the filename stem is the metric ID. The
+`delta` is dispatched to the directive's target node by default; for metrics
+routed to residents, `target_role` can select the actor (default),
+`COUNTERPARTY`, `ESTABLISHMENT`, or `ORGANIZATION`. Confirm the chosen metric's
+sink profile and route before authoring the rule.
 
 For a raw `delta`, the metric key is `metric_id` or the filename stem. The
 default recipient is the directive's target node. `ACTOR`/`RESIDENT` scopes
@@ -191,6 +257,24 @@ for `OPERATIONS_STAMP` targets the initiator. A file with `factor` or a generic
 calculation `model` is not automatically calculated by this path: any file
 with `model` is sent to `IntelManager`, and unsupported models return no
 impact. Use an explicit supported shape or implement and test the consumer.
+
+For `STAFF_SKIM`, the metric profile must be mounted and define `skim_config`.
+The rule selects one of these `flow` values:
+
+| `flow` | Required rule options | Effect |
+| --- | --- | --- |
+| `TAKE_FROM_SOURCE` or `RECOVER_FROM_RECIPIENT` | `entity_field`, plus `item_id` or `item_field` | Transfers the configured skim amount from that directive entity to the actor. |
+| `SPLIT_ACTOR_CREDIT` | `destination` (`ACTOR_EMPLOYER`, `ACTOR_ORG`, or an actor field), plus `item_id` or `item_field` | Keeps the skim share with the actor and transfers the remainder of the action credit to the destination. |
+
+Set the action volume with `volume_fields` (a list of directive fields whose
+values are multiplied), or `result_path` (a key path into the successful
+action result). A fixed item uses `item_id`; `item_field` reads the item token
+from the directive. The profile's `skim_config.willingness` defines loyalty
+and hydrated willingness fields plus the score scale; `calculation` defines
+`threshold_loyalty`, `maximum_fraction`, and `curve_scale`. Turn-cycle startup
+refreshes willingness from inverse loyalty. Add a mounted profile, one rule
+per relevant verb, and behavior tests for both a successful transfer and
+missing/invalid inputs.
 
 ## Adding a metric profile
 

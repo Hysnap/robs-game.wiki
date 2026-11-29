@@ -23,14 +23,27 @@ Views must consume this projection. They must not query SQLite, call
 
 `data_modules/core/spatial/districts/fog_of_war_rules.json` owns unknown masks,
 stale thresholds, demographic rounding, and spatial indicator presentation.
-Metric-specific perception rules are discovered from `profile.json` files under
-`data_modules/` and are applied by the same filter. Every new key requires a
-loader, validation, runtime consumer, and focused test.
+The filter obtains public/zero-score district fields from the `DISTRICT`
+zero-score tier in `intel_exposure_rules.json`; there is no separate
+`universally_known_fields` setting in the fog rules. Because that tier is
+non-empty, districts are navigable at zero intel while their population,
+economic, and metric details remain gated by the higher intelligence tiers.
+Metric-specific perception rules are discovered from `profile.json` files
+under `data_modules/` and are applied by the same filter. Every new key
+requires a loader, validation, runtime consumer, and focused test.
 
 For reusable observer-to-target scores and field exposure thresholds, use
 [[Intelligence-and-Perception]]. `DistrictPerceptionFilter` remains the final
 boundary even when a score has unlocked a field; score storage belongs in
 `knowledge_pools`, not in a view projection.
+
+When changing what players learn as knowledge grows, change the relevant
+`scopes.<SCOPE>.thresholds` in `intel_exposure_rules.json`. Change the fog
+rules only for how unexplored/stale data is masked or presented, metric
+`profile.json` `perception` blocks for metric bucket/fuzz behavior, and
+`map_overlay_profiles.json` for overlay-specific colors and buckets. The
+district filter intersects metric presentation with the district's exposed
+fields; a perception profile cannot independently unlock a hidden field.
 
 Do not silently fall back when bucket or limit configuration is malformed:
 log or fail explicitly so an information boundary cannot be weakened.

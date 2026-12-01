@@ -16,7 +16,7 @@ Flavour selection can change the effective scenario modules. The valid
 `uk_1870_1914` pack changes jurisdiction and replaces society, fiscal, lexical,
 and startpoint modules; its `baseline_1885.json` starts in January 1870.
 `uk_1970_2000` has a correctly named manifest and replaces UK society/fiscal
-modules, but it does not register the existing
+modules and sky profile, but it does not register the existing
 `startpoint_uk_1970_2000.json`; the base North American `baseline_1975.json`
 therefore remains active. That unregistered file also has `theme: crime` in
 its metadata. Review whether these are intentional before treating the pack as

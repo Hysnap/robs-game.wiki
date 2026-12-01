@@ -391,6 +391,13 @@ an empty array/dictionary fallback when loading older saves.
 }
 ```
 
+Callers may pass a `Callable` as the third
+`process_turn_cycle(world_state, staged_directives, progress_callback)` argument.
+The callback receives timeline-slice dictionaries containing `sim_day`,
+`calendar_date`, `week`, `day_of_week`, `hour_of_day`, `hour_bucket`, `phase`,
+`actor_id`, `actor_name`, `verb`, `from_district_id`, `to_district_id`,
+`step_index`, `total_steps`, and `progress_ratio`.
+
 Each event contains `trigger_type: String` (`"ACTION_RESOLUTION"`,
 `"ACTION_ABORTED"`, or `"IDLE"`), `day_offset: int`, `calendar_date: String`,
 `week: int`, `day_of_week: int`, `verb: String`, `target_item: String`,

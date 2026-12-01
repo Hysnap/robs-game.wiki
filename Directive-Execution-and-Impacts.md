@@ -53,3 +53,12 @@ inbox and active view; the cards remain pending until filed or discarded.
 resolvers from `systems/target_resolvers/`. Resolver scripts return normalized
 candidate dictionaries for catalog, obligation, obligation-type, and static
 domains; they do not execute actions or mutate simulation state.
+
+`process_turn_cycle()` accepts an optional progress callback. `SimController`
+emits one timeline-slice dictionary at each scheduled action, standing-order,
+idle, rollover, or boundary step. The dictionary identifies the simulation day,
+calendar date, hour bucket, phase, actor, verb, source district, target district,
+step index, and progress ratio. `OperationsController` wraps these events,
+adds a `bucket_changed` flag for hourly UI work, and forwards valid listeners
+through `set_turn_slice_listener()`. It is an observational callback: it does
+not bypass the staged directive queue or alter turn execution.

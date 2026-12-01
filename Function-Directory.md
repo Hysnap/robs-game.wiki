@@ -40,7 +40,7 @@ are included when they define a file's implementation contract.
 | --- | --- | --- | --- |
 | `execute_directive` | `world_state: Dictionary, action_directive: Dictionary` | `Dictionary` | Dispatches a directive, routes metric deltas, and applies declarative impacts |
 | `_dispatch_verb_impacts` | `world_state: Dictionary, directive: Dictionary, verb_token: String, actor_id: String, target_node_id: String` | `Dictionary` | Loads verb impact JSON and delegates obligation/intelligence effects |
-| `process_turn_cycle` | `world_state: Dictionary, staged_directives: Array` | `Dictionary` | Executes staged directives, performs enabled operative returns to base, advances time, runs ambient effects, rolls the ledger, and saves a snapshot |
+| `process_turn_cycle` | `world_state: Dictionary, staged_directives: Array, progress_callback: Callable = Callable()` | `Dictionary` | Executes staged directives, performs enabled operative returns to base, advances time, runs ambient effects, rolls the ledger, emits optional timeline-slice progress, and saves a snapshot |
 | `_resolve_directive_author` | `world_state: Dictionary, directive: Dictionary` | `String` | Resolves the display name for a directive author |
 | `_build_day_execution_queue` | `world_state: Dictionary, staged_directives: Array, sim_day: int, diary_memos: Array[String]` | `Array[Dictionary]` | Hydrates due standing orders, groups ad-hoc and standing tasks by operative, and resolves the combined queue |
 | `_execute_standing_orders_for_rollover_day` | `world_state: Dictionary, day_tick: int, executed_events: Array, diary_memos: Array[String]` | `void` | Hydrates and executes recurring steps on subsequent days of a multi-day horizon |

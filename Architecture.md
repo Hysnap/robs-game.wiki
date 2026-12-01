@@ -129,6 +129,12 @@ those settings but is not currently copied into world metadata, so save-list
 display names come from world metadata or fall back to the slot ID. See
 [[Creating-a-New-Environment-City]] for the player workflow.
 
+The city view loads the active `sky_environment` module through
+`SkyEnvironmentController`. The module supplies location, horizon pull,
+night-floor, and named lighting phases for the procedural sky, ambient
+environment, and directional sun/moon light. `uk_1870_1914` and
+`uk_1970_2000` replace this module with era-specific profiles.
+
 Each completed `SimController.process_turn_cycle()` advances the canonical
 simulation day, updates the in-memory metadata, synchronizes
 `world_metadata.current_sim_day` in SQLite, and writes a turn snapshot for the

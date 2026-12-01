@@ -528,7 +528,7 @@ Executes directives and processes an ordered turn cycle.
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
 | `execute_directive` (L11) | `world_state: Dictionary, action_directive: Dictionary` | `Dictionary` | Dispatches an action command through VerbRouter and routes resulting impacts |
-| `process_turn_cycle` (L193) | `world_state: Dictionary, staged_directives: Array` | `Dictionary` | Resets profile metrics marked `reset_on_cycle`, resolves directives, advances time via CalendarHelper, triggers ambient drift, and returns structured cycle report. |
+| `process_turn_cycle` (L193) | `world_state: Dictionary, staged_directives: Array, progress_callback: Callable = Callable()` | `Dictionary` | Resets profile metrics marked `reset_on_cycle`, resolves directives, advances time via CalendarHelper, triggers ambient drift, emits timeline-slice progress, and returns the structured cycle report. |
 | `_resolve_directive_author` (L158) | `world_state: Dictionary, directive: Dictionary` | `String` | Implements `_resolve_directive_author` within this file's responsibility. |
 
 #### `systems/impacts/impact_router.gd`

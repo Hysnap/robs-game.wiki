@@ -63,8 +63,8 @@ Current examples:
   fiscal, lexical, and startpoint modules; its `baseline_1885.json` file
   actually starts in January 1870.
 * `uk_1970_2000` contains similar UK replacements and sets the UK jurisdiction,
-  but currently leaves the base North American startpoint active; its
-  UK-specific startpoint file is not registered.
+  replaces the sky profile, but currently leaves the base North American
+  startpoint active; its UK-specific startpoint file is not registered.
 
 ## Other layered content
 

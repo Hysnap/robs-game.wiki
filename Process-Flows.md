@@ -7,6 +7,7 @@ read independently. Use [[Systems-Reference]] for service ownership and
 ## Startup and city creation
 
 * [[Boot-and-State-Initialization]]
+* [[Scenario-Flavour-and-Module-Loading]]
 * [[City-Generation-Flow]]
 * [[Society-Generation-Flow]]
 

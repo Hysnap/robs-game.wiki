@@ -22,7 +22,7 @@ This document defines the strict mechanical boundaries across the simulation cod
   * Flat canonical state accessors (`residents`, `establishments`, `caches`) and symbol resolution (`ORDER_ACTOR`, `TARGET_NODE`, `PARAM.<key>`, `CALCULATED_TOTAL_COST`).
   * **Forbidden:** Cross-domain guessing (never fall back from inventory commodity to entity attribute).
 * **`ConditionEvaluator` (`systems/condition_evaluator.gd`):**
-  * Pure stateless arithmetic, comparison operators (`==`, `!=`, `<`, `<=`, `>`, `>=`, `BETWEEN`), boolean logic gates (`AND`, `OR`, `NAND`, `NOR`), and mathematical curves (saturation, fuzz attenuation).
+  * Pure stateless arithmetic, comparison operators (`==`, `!=`, `<`, `<=`, `>`, `>=`, `BETWEEN`, `NOT_BETWEEN`), boolean logic gates (`AND`, `OR`, `NAND`, `NOR`, `XOR`), and mathematical curves (saturation, fuzz attenuation).
   * **Forbidden:** Reading `world_state` or traversing entity dictionaries.
 * **`ImpactRouter` & `UniversalMetricSink` (`systems/impacts/`):**
   * Owns metric delta/impulse application through `routing_manifest.json` routes (`DISTRICT`, `ESTABLISHMENT`, `RESIDENT`, `EVENT`, `INVENTORY`, `KNOWLEDGE`, `STANDINGS`, `OPERATIONS_STAMP`). `GLOBAL` is an observer token inside pairwise routes, not a standalone route.

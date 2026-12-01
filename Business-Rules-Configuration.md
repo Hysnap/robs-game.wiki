@@ -20,12 +20,12 @@ These are required and non-empty during fresh-state initialization.
 
 | Key | Current value | Controls and valid entries |
 |---|---|---|
-| `pipeline_mode` | `REWORKED_DEFERRED_INDEX` | Selects the staged city-generation pipeline with deferred index waves. |
+| `pipeline_mode` | `REWORKED_DEFERRED_INDEX` | Selects `REWORKED_DEFERRED_INDEX` or the retained `LEGACY_ORDER` pipeline. |
 | `defer_secondary_indexes` | `true` | Defers selected SQLite indexes until explicit waves when the reworked pipeline is active. Boolean. |
 | `district_batch_size` | `25` | Districts processed per generation batch. Integer is clamped to at least `1`. |
 | `sql_flush_batch_size` | `1000` | Buffered SQL statements per transaction flush. Integer is clamped to at least `50`. |
 | `household_flush_batch_size` | `250` | Household hydration flush size. Current hydrator clamps to at least `25`. |
-| `stage_order` | See below | Ordered stage IDs for `REWORKED_DEFERRED_INDEX`; unknown entries fail. Keep the current dependency-safe sequence. |
+| `stage_order` | See below | Ordered stage IDs for `REWORKED_DEFERRED_INDEX`; unknown entries fail in that mode. Keep the current dependency-safe sequence. |
 
 Current `stage_order`:
 
@@ -42,7 +42,11 @@ INDEX_WAVE_REMAINING
 
 An empty stage array and unknown stage IDs fail generation. The ordered list is
 not a freely reorderable set: each stage consumes state created by earlier
-stages.
+stages. This list is used only by `REWORKED_DEFERRED_INDEX`; `LEGACY_ORDER`
+uses its own fixed sequence and does not execute these configured stages or
+their explicit index waves. The two paths are still selectable, so the flow
+pages describe the configured reworked path unless they explicitly identify
+the legacy alternative.
 
 ## `[generation_pacing]`
 
@@ -96,11 +100,12 @@ config edits.
 
 | Key | Current value | Controls and valid entries |
 |---|---|---|
-| `manifest_path` | `res://data_modules/core/spatial/society/society_manifest_1980s_midlands.json` | Active scenario manifest file. Must exist and contain a `modules` dictionary whose registered paths exist. |
+| `manifest_path` | `res://data_modules/core/spatial/society/society_manifest_na_1970_2000.json` | Base scenario manifest file. Must exist and contain a `modules` dictionary whose registered paths exist. |
 | `default_db_path` | `user://game_society.db` | Default SQLite location when a save-specific database path is not supplied. Must be a usable Godot path. |
 
-The manifest is the source of registered society modules; see
-[[Scenario-Flavour-and-Module-Loading]] for the separate flavour-pack chain.
+The base manifest is the source of registered society modules; selected
+flavour manifests can replace or overlay those registrations. See
+[[Scenario-Flavour-and-Module-Loading]] for the effective module chain.
 
 ## `[spatial_influence]`
 
@@ -146,4 +151,4 @@ switches; changing their values does not currently change those behaviors.
 | File | Current state and role |
 |---|---|
 | `data_modules/core/verb_mappings.json` | Alias-to-canonical-verb dictionary consumed by `VerbRouter`. Current entries: `RESTOCK → BUY`, `MARKET → SELL`, `MANUFACTURE → MAKE`, `PROCURE → ORDER`, `SETTLE → PAY`, `UNLOAD → RECEIVE`. Keys and values are verb tokens; values must resolve to mounted verbs. |
-| `data_modules/crime/business_rules.cfg` | Empty in the current checkout and not selected by the runtime configuration path. Do not treat it as an active override. |
+| `data_modules/crime/business_rules.cfg` | Empty in the current checkout. Flavour business-rule files are merged by `ScenarioManifestManager.get_business_rules_config()`, but `GameState` and `DBManager` also read the core file directly; do not assume a flavour config override applies to every consumer. |

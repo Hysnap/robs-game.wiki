@@ -5,45 +5,75 @@ current pipeline configuration and batching/index waves are in
 [[Business-Rules-Configuration]].
 
 ```mermaid
-flowchart LR
-    Input[World state + scenario modules + seed] --> Borough[BoroughClusterer]
-    Borough --> Planner[ParcelCivicPlanner]
-    Planner --> Premises[PremisesWorkplaceBuilder]
-    Premises --> DB1[(SQLite society.db)]
-    Premises --> Hydrator[CitizenDemographicsHydrator]
-    Hydrator --> DB2[(Residents, households, contracts)]
-    Hydrator --> Dunbar[DunbarGraphWeaver]
-    Dunbar --> DB3[(Relationships)]
-    DB3 --> Crew[ CrewScoutBootstrapper ]
-    Crew --> Queries[SocietyQueries]
+flowchart TD
+    Input[World state + effective scenario modules + seed] --> Mode{pipeline_mode}
+    Mode -->|REWORKED_DEFERRED_INDEX| Districts[DISTRICTS_AND_CIVICS]
+    Districts --> Residential[RESIDENTIAL_AND_HOUSEHOLDS]
+    Residential --> Index1[INDEX_WAVE_HOUSEHOLDS_RESIDENTS]
+    Index1 --> Commercial[COMMERCIAL_INDUSTRIAL_AND_SLOTS]
+    Commercial --> Index2[INDEX_WAVE_ESTABS_SLOTS]
+    Index2 --> Allocate[ALLOCATE_ROLES_AND_HOUSING]
+    Allocate --> Social[SOCIAL_AND_DUNBAR]
+    Social --> Index3[INDEX_WAVE_REMAINING]
+    Mode -->|LEGACY_ORDER| Legacy[Parcel metrics + civic placement]
+    Legacy --> LegacyPremises[Build physical premises]
+    LegacyPremises --> LegacyBoroughs[Cluster boroughs]
+    LegacyBoroughs --> LegacyHydrate[Hydrate residents + allocate roles/housing]
+    LegacyHydrate --> LegacySocial[Weave social/Dunbar graph]
+    LegacySocial --> Audit[Post-generation city health audit]
+    Index3 --> Audit
+    Audit --> Crew[Resolve home district + scout starting crew]
+    Crew --> Save[Save slot]
+    Save --> Open[Map-menu caller opens city]
 ```
 
 The generated records are authoritative in SQLite. In-memory slot, household,
 and district dictionaries are intermediate generation inputs and are not a
-replacement for the persisted tables.
+replacement for the persisted tables. `LEGACY_ORDER` is a second, still
+selectable path: it generates premises before borough clustering, then hydrates
+citizens and weaves relationships without the configured reworked stage list
+and explicit index waves. The diagram's indexed path is the current configured
+mode.
 
 ## District and workplace detail
 
 ```mermaid
 flowchart TD
-    Archetypes[District archetypes] --> Metrics[precalculate_district_metrics]
-    Metrics --> Percent[res_com_ind_perc and unit ranges]
-    Percent --> Alloc[per-building allocation]
-    Alloc --> Civic[run_civic_cadence_pass]
-    Civic --> Workplace[PremisesWorkplaceBuilder]
-    Classes[Building classes] --> Workplace
-    Jobs[job_definitions] --> Workplace
-    Workplace --> Slots[workplace_job_slots]
-    Slots --> Hydrate[CitizenDemographicsHydrator]
-    Hydrate --> Contracts[livelihood_contracts]
-    Hydrate --> Routes[RouteRoundSeeder]
+    Archetypes[District archetypes] --> Metrics[Parcel metrics + civic placement]
+    Metrics --> Districts[District, civic, and borough records]
+    Districts --> Residential[Residential establishments + households]
+    Residential --> Hydrate[Hydrate household residents]
+    Residential --> CoLocated[Optional co-located service employers + tied quarters]
+    Classes[Building classes] --> CoLocated
+    Jobs[job_definitions] --> CoLocated
+    Hydrate --> Commercial[Commercial/industrial establishments + job slots]
+    Classes --> Commercial
+    Jobs --> Commercial
+    Hydrate --> Residents[Residents]
+    CoLocated --> Roles[Allocate roles + housing]
+    Commercial --> Roles
+    Residents --> Roles
+    Roles --> Contracts[livelihood_contracts]
+    Contracts --> Routes[RouteRoundSeeder]
     Routes --> ServiceRoutes[(service_routes)]
 ```
 
+In the configured path, `DISTRICTS_AND_CIVICS` precalculates parcel metrics,
+runs civic placement, clusters boroughs, and creates district/civic records.
+`RESIDENTIAL_AND_HOUSEHOLDS` creates residential establishments and households
+and hydrates residents before the commercial/industrial pass. For occupied
+residential archetypes that declare an `establishment_category`, this same
+residential pass can also create a co-located service establishment, its job
+slots, and any `EMPLOYMENT_TIED` quarters in additional housing profiles.
+`COMMERCIAL_INDUSTRIAL_AND_SLOTS` then creates the general commercial and
+industrial premises and their job slots; role and tied-housing allocation
+follows only after both resident hydration and slot creation are complete.
+
 `ParcelCivicPlanner` applies authored residential/commercial/industrial values
 as independent per-building probabilities when creating unit allocations.
-`PremisesWorkplaceBuilder` then expands authored staffing rosters into job
-slots; `CitizenDemographicsHydrator` assigns residents and contracts.
+`PremisesWorkplaceBuilder` expands authored staffing rosters into job slots;
+`CitizenDemographicsHydrator` assigns residents, contracts, roles, and housing
+across the configured stages.
 
 `FamilyTreeWeaver` applies the configured `[spatial_influence]`
 `kinship_clan_radius_m` through `SpatialRadiusIndex` when matching extended
@@ -69,8 +99,9 @@ bulk generation stages. `district_batch_size`, `sql_flush_batch_size`, and
 `household_flush_batch_size` control transaction/queue boundaries; they do not
 change authored population rules. `INDEX_WAVE_HOUSEHOLDS_RESIDENTS`,
 `INDEX_WAVE_ESTABS_SLOTS`, and `INDEX_WAVE_REMAINING` are explicit
-`DBManager.apply_index_wave()` calls. A missing or unknown stage is a
-configuration error.
+`DBManager.apply_index_wave()` calls. An empty or unknown `stage_order` is a
+configuration error when `REWORKED_DEFERRED_INDEX` is selected; the legacy
+pipeline ignores that list.
 
 ## Service-route round seeding
 

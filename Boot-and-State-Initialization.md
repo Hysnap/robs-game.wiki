@@ -7,8 +7,13 @@ optional flavour modules are selected and mounted.
 ```mermaid
 flowchart TD
     Project[Godot project startup] --> Rules[business_rules.cfg]
-    Rules --> Manifest[ScenarioManifestManager]
-    Manifest --> Scenario[society manifest and modules]
+    Selection[New-game selection or saved active_flavours] --> Flavours[set_active_flavours]
+    Rules --> Base[base society manifest]
+    Rules --> Manifest[ScenarioManifestManager: effective manifest]
+    Base --> Manifest
+    Flavours --> FlavourFiles[ordered flavour_manifest.json files]
+    FlavourFiles --> Manifest
+    Manifest --> Scenario[effective society modules]
     Scenario --> Labels[db_labels dictionaries]
     Scenario --> Catalog[CommodityManager]
     Scenario --> Calendar[CalendarHelper]
@@ -26,4 +31,8 @@ directly. `DBManager` loads the manifest's `db_labels` dictionary and any
 active flavour label overlays into `system_labels`; it does not harvest labels
 from taxonomy modules at runtime. `TaxonomyHarvester` is used by the
 `tools/sync_db_labels.gd` authoring utility. `GameState` owns the in-memory
-canonical state.
+canonical state. New-city selection and save loading set the active flavour
+chain before manifest-dependent setup; the base manifest is then transformed
+by ordered flavour overrides, replacements, and overlays. Some consumers still
+read `core/business_rules.cfg` directly rather than using the manager's merged
+configuration accessor; see [[Scenario-Flavour-and-Module-Loading]].

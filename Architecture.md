@@ -65,7 +65,9 @@ flowchart TD
     Radius --> Rules
 
     Manifest[ScenarioManifestManager] --> Rules[data_modules/core/business_rules.cfg]
-    Manifest --> Scenario[data_modules/core/spatial/society/society_manifest_1980s_midlands.json]
+    Manifest --> Scenario[data_modules/core/spatial/society/society_manifest_na_1970_2000.json]
+    Manifest --> Flavours[active flavour manifests]
+    Flavours --> Scenario
     Manifest --> GS
     Manifest --> Gen
 ```
@@ -152,8 +154,10 @@ The active `[city_generation] pipeline_mode` is
 `DBManager` defers secondary SQLite indexes while bulk records are inserted,
 then applies the named index waves. Districts, SQL statements, and household
 hydration are flushed in configured batches. `PremisesWorkplaceBuilder` retains
-`run()` as a convenience entry point that delegates to the same phased
-builders; it does not implement a separate path.
+`run()` as a convenience entry point that delegates to the phased builders.
+`SocialNetworkGenerator` also retains a separate `LEGACY_ORDER` orchestration;
+it uses a fixed sequence and does not execute the configured `stage_order` or
+the explicit index waves. See [[Society-Generation-Flow]] for both paths.
 
 ## Directive and feedback flow
 

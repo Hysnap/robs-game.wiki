@@ -1,24 +1,28 @@
 # Society and Scenarios
 
-**Last verified:** 26 November 2026 against the current society-generation,
-SQLite-schema, and scenario-manifest implementation.
+**Last verified:** 1 December 2026 against the current base manifest,
+flavour manifests, and society-generation implementation.
 
-The active scenario is selected by
-`data_modules/core/business_rules.cfg`. Its `[society] manifest_path` points
-to `data_modules/core/spatial/society/society_manifest_1980s_midlands.json`.
-That manifest identifies the setting as 1980s West Midlands and registers the
-`startpoint` from `data_modules/crime/`, plus core spatial, demographic,
-label, job, personality, schema, and city-configuration modules. The selected
-startpoint, `street_crew_1980.json`, currently initializes the simulation in
-January 1975. The manifest's 1980s era metadata and the startpoint's 1975
-calendar therefore do not agree; use the startpoint/calendar values as the
-current in-game start date.
+The base scenario is selected by `data_modules/core/business_rules.cfg`.
+`[society] manifest_path` currently points to
+`data_modules/core/spatial/society/society_manifest_na_1970_2000.json`, whose
+jurisdiction is `NA_GENERIC`. Its `startpoint` module points to
+`data_modules/core/startpoints/baseline_1975.json`, which starts in January
+1975. This is the default when no flavour pack replaces those module entries.
 
-The manifest also registers `life_cycle_rules`, loading
-`data_modules/core/spatial/society/life_cycle_rules_1980s_uk.json`.
-That module supplies age-banded mortality, fertility, illness conditions,
-seasonality, and rumour-leakage values. It is scenario/era content, not a
-permanently hard-coded population policy.
+Flavour selection can change the effective scenario modules. The valid
+`crime` pack replaces the startpoint with `crime/startpoints/street_crew_1980.json`
+(also January 1975) and adds crime-related modules. The valid
+`uk_1870_1914` pack changes jurisdiction and replaces society, fiscal, lexical,
+and startpoint modules; its `baseline_1885.json` starts in January 1870.
+`uk_1970_2000` has a correctly named manifest and replaces UK society/fiscal
+modules, but it does not register the existing
+`startpoint_uk_1970_2000.json`; the base North American `baseline_1975.json`
+therefore remains active. That unregistered file also has `theme: crime` in
+its metadata. Review whether these are intentional before treating the pack as
+a complete UK start scenario. See
+[[Scenario-Flavour-and-Module-Loading]] for precedence and other configuration
+conflicts.
 
 ## Creating a city from the map menu
 
@@ -30,9 +34,11 @@ It writes these settings under `user://cities/`, then hands them to
 next available save slot; the generation pipeline builds the layout and
 society database, seeds the starting crew, saves the slot, and opens the city.
 
-The map menu changes generation inputs, not the active scenario or its
-authored population rules. For the control-by-control instructions and known
-save-name behavior, see [[Creating-a-New-Environment-City]].
+The map menu changes generation inputs and selects optional flavour packs;
+some packs replace the active population, economy, district, and startpoint
+modules. It does not edit the authored rules. For control-by-control
+instructions and the known save-name behavior, see
+[[Creating-a-New-Environment-City]].
 
 The manifest's `db_schema` entry is a directory, not a monolithic SQL file.
 `DBManager` collects all `.sql` files from the core and optional
@@ -44,9 +50,11 @@ extra schema directory.
 ## Manifest workflow
 
 1. Create a JSON module with the shape expected by its consumer.
-2. Add its `res://` path to the manifest's `modules` dictionary.
+2. Register its `res://` path in the base manifest's `modules` dictionary, or
+   use a flavour manifest's `modules`/`replace_modules` entry as appropriate.
 3. Load it through `ScenarioManifestManager.load_module()`.
-4. Run the manifest loader and full system audit.
+4. Run the manifest loader and full system audit for the selected flavour
+   chain.
 
 The loader fails for missing files, malformed JSON, a missing `modules` object,
 or an unregistered module key. Runtime labels come from the manifest's
@@ -62,19 +70,27 @@ skips work when the active seed is already populated unless
 `force_regenerate=true`. A regeneration resets and rebuilds the configured
 SQLite database, using deterministic randomness derived from the seed.
 
-The current passes are:
+With the checked-in `REWORKED_DEFERRED_INDEX` mode, the configured sequence is:
 
-1. Precalculate land-parcel density and initial vacancy.
-2. Realign dedicated civic parcels.
-3. Build premises, establishments, workplaces, housing, and initial
-   establishment capacity.
-4. Cluster districts into boroughs.
-5. Hydrate households and residents, assign names, demographics, education,
-   employment, church/pub anchors, and OCEAN personality traits.
-6. Weave relationship graph edges and kinship-family structures.
-7. Scout and bind starting crew, anchor their contracts and starting inventory,
-   and seed personal/organization intelligence.
-8. Run post-generation job and city-health audits.
+1. `DISTRICTS_AND_CIVICS`: calculate parcel metrics, place civic parcels,
+   cluster boroughs, and create district/civic records.
+2. `RESIDENTIAL_AND_HOUSEHOLDS`: create housing and households, hydrate
+   residents, and conditionally create co-located service establishments,
+   their job slots, and employment-tied quarters from residential archetypes.
+3. `INDEX_WAVE_HOUSEHOLDS_RESIDENTS`.
+4. `COMMERCIAL_INDUSTRIAL_AND_SLOTS`: create general commercial/industrial
+   establishments and staffing slots.
+5. `INDEX_WAVE_ESTABS_SLOTS`.
+6. `ALLOCATE_ROLES_AND_HOUSING`: assign jobs, education, and tied housing.
+7. `SOCIAL_AND_DUNBAR`: weave social and family relationships.
+8. `INDEX_WAVE_REMAINING`.
+
+The city-generation controller then resolves the home district, recruits and
+binds the starting crew, and saves the world and layout. The map-menu caller
+opens the generated city after successful completion.
+`LEGACY_ORDER` remains a second selectable pipeline with a fixed, coarser
+sequence; it does not use this configured stage list or the explicit index
+waves. See [[Society-Generation-Flow]] for the two-path diagram.
 
 ### Generation performance and service rounds
 
@@ -137,15 +153,15 @@ reports population and household-size summaries, population-pyramid bands,
 20-bin continuous-trait curves, age/sex trait means, tag prevalence/severity
 and age/sex prevalence, and education, ethnicity, and religion percentages.
 
-## Historical economy, liquidity, and behavioural profiles
+## Fiscal rules, liquidity, and behavioural profiles
 
-The active scenario is governed by time-indexed UK fiscal regimes. Its current
-startpoint begins in 1975, so the 1970-1978 rules apply at game start. The
-fiscal data covers PAYE income tax, employee and employer National Insurance,
-VAT, excise duties, state pensions, welfare, Child Benefit, housing costs, and
-historical domestic-rates or rent treatment. As the simulation year changes,
-the city moves through the configured 1970-1978, 1979-1990, 1991-2009, and
-2010-present rules.
+Fiscal rules are selected through the effective manifest's `fiscal_regimes`
+module. The default `NA_GENERIC` manifest uses the North American rules file;
+the UK flavour manifests replace that module with their regional and
+era-specific data. The default startpoint is January 1975, so the active file's
+1975 interval applies at game start. The data models time-indexed taxes,
+benefits, housing costs, and related fiscal behavior; consult the selected
+module rather than assuming one global UK schedule.
 
 At a weekly rollover, the economy calculates district-level wages and benefits,
 housing outflow, usable spending capacity, and a wealth-profile liquidity split.
@@ -212,12 +228,15 @@ is collected. Reset/drop operations remove views before tables and must preserve
 foreign-key safety. Runtime code should use `SocietyQueries` and `DBManager`
 query helpers rather than embedding ad-hoc society reads in scenes.
 
-## Optional variants
+## Flavour modules
 
-`data_modules/crime/` contains the currently registered startpoint, so it is
-not entirely optional in the active scenario. Other crime content should still
-be treated as an overlay and mounted explicitly. Keep paths rooted at `res://`
-and mount variants in the test that exercises them.
+The base North American scenario runs without a flavour. `crime` is an
+optional overlay that also replaces the startpoint when selected;
+`uk_1870_1914` acts as a broad jurisdiction/era replacement pack. Although
+`uk_1970_2000` has data and appears in the menu, its misspelled manifest file
+prevents loading. These packs should be tested independently; multi-pack
+selection is order-sensitive and currently warned as unverified. Keep paths
+rooted at `res://` and test both new-game initialization and save loading.
 
 ## World generation boundary
 

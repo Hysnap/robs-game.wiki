@@ -163,17 +163,23 @@ Resolves and caches scenario JSON/resource modules selected by configuration.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `get_manifest_path` (L13) | `none` | `String` | Resolves the scenario manifest path from business_rules.cfg |
-| `get_manifest` (L32) | `none` | `Dictionary` | Parses and caches the root scenario manifest JSON |
-| `has_module` (L47) | `module_key: String` | `bool` | Checks whether a named module key is registered in the active manifest |
-| `get_module_path` (L53) | `module_key: String` | `String` | Resolves the file path for a named module declared in the manifest |
-| `load_module` (L65) | `module_key: String` | `Dictionary` | Loads and caches a module JSON directly by its registered key |
-| `load_json_file` (L77) | `file_path: String` | `Dictionary` | Universal JSON Reader enforcing strict syntax validation and hard assertions |
-| `reset_cache` (L101) | `none` | `void` | Flushes cached dictionaries (used during testing or when switching scenarios) |
-| `load_resource_module` (L107) | `module_key: String` | `Resource` | Universal module loader: Dispatches to JSON parser or Engine Resource loader based on extension |
-| `load_any` (L115) | `module_key: String` | `Variant` | Smart loader that detects file extension |
-| `get_city_configuration` (L123) | `none` | `Resource` | Typed accessor returning the manifest-selected CustomCityConfiguration / CityConfiguration resource |
-| `get_game_state` (L132) | `none` | `Node` | Centralized system accessor: safely resolves the active GameState node Works across editor runtime, live play, and headless test harnesses without compile errors |
+| `set_active_flavours` (L24) | `flavours: Array` | `void` | Sets the ordered flavour chain and invalidates cached manifest/module data |
+| `get_active_module_chain` (L46) | `none` | `Array[String]` | Returns `core` followed by active flavour slugs in mount order |
+| `resolve_layered_paths` (L54) | `relative_subpath: String, require_core: bool = false` | `Array[String]` | Resolves an existing path in each layer of the active module chain |
+| `get_business_rules_config` (L71) | `none` | `ConfigFile` | Loads core rules and overlays active flavour rules in order |
+| `get_manifest_path` (L125) | `none` | `String` | Resolves the base scenario manifest path from the layered rules accessor |
+| `get_manifest` (L139) | `none` | `Dictionary` | Parses the base manifest, then applies flavour overrides, replacements, and overlays |
+| `get_active_jurisdiction` (L219) | `none` | `String` | Returns the active manifest jurisdiction; currently no shared runtime caller |
+| `is_record_active` (L225) | `record: Dictionary, file_meta: Dictionary, sim_year: int, jurisdiction: String = ""` | `bool` | General year/jurisdiction availability helper; current systems retain local gates |
+| `has_module` (L262) | `module_key: String` | `bool` | Checks whether a named module key is registered in the effective manifest |
+| `get_module_path` (L268) | `module_key: String` | `String` | Resolves the file path for a named module in the effective manifest |
+| `load_module` (L281) | `module_key: String` | `Dictionary` | Loads and caches a module JSON, deep-merging active flavour overlays |
+| `load_json_file` (L308) | `file_path: String` | `Dictionary` | Universal JSON reader enforcing strict syntax validation and hard assertions |
+| `reset_cache` (L332) | `none` | `void` | Flushes cached dictionaries (used during testing or when switching scenarios) |
+| `load_resource_module` (L342) | `module_key: String` | `Resource` | Loads a manifest-selected Engine resource |
+| `load_any` (L350) | `module_key: String` | `Variant` | Smart loader that detects file extension |
+| `get_city_configuration` (L358) | `none` | `Resource` | Returns the manifest-selected city-configuration resource |
+| `get_game_state` (L367) | `none` | `Node` | Safely resolves the active GameState node across editor, live, and headless contexts |
 
 #### `systems/calendar_helper.gd`
 
@@ -431,11 +437,13 @@ Resolves verb scopes, target categories, and concrete directive targets.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `clear_cache` (L10) | `none` | `void` | Clears in-memory cached scopes (useful during testing or live-reloading) |
-| `get_verb_scope_definition` | `verb_code: String` | `Dictionary` | Returns the cached scope dictionary mounted from `target_scope.json`; malformed JSON is logged during initialization |
-| `get_allowed_scopes` (L40) | `verb_code: String` | `Array[String]` | Returns the array of allowed spatial/entity scopes (e.g. ["DISTRICT", "ESTABLISHMENT"]) |
-| `get_target_categories` (L49) | `verb_code: String` | `Array[Dictionary]` | Returns the declared target categories for a given verb |
-| `resolve_targets` (L60) | `verb_code: String, world_state: Dictionary, category_id: String = ""` | `Array[Dictionary]` | Resolves a normalized list of target candidates [{ "id": String, "label_token": String, "unit_cost": float, ... }] Emits pure semantic tokens; translation via tr() is deferred to the presentation layer. |
+| `clear_cache` (L14) | `none` | `void` | Clears in-memory cached scopes and resolvers (useful during testing or live-reloading) |
+| `initialize` (L21) | `active_variant: String = ""` | `void` | Single-flavour initializer retained for direct callers |
+| `initialize_chain` (L29) | `module_chain: Array` | `void` | Initializes and merges scopes across an ordered module chain |
+| `get_verb_scope_definition` (L201) | `verb_code: String` | `Dictionary` | Returns the cached scope dictionary mounted from `target_scope.json`; malformed JSON is logged during initialization |
+| `get_allowed_scopes` (L207) | `verb_code: String` | `Array[String]` | Returns the array of allowed spatial/entity scopes (e.g. ["DISTRICT", "ESTABLISHMENT"]) |
+| `get_target_categories` (L216) | `verb_code: String` | `Array[Dictionary]` | Returns the declared target categories for a given verb |
+| `resolve_targets` (L235) | `verb_code: String, world_state: Dictionary, category_id: String = ""` | `Array[Dictionary]` | Resolves normalized target candidates; translation via `tr()` is deferred to presentation |
 
 #### `systems/condition_evaluator.gd`
 
@@ -471,12 +479,13 @@ through the action pipeline.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `initialize` (L9) | `active_variant: String = ""` | `void` | Initializes and mounts verbs from core and optional active variant overlays |
-| `dispatch` (L31) | `world_state: Dictionary, action_directive: Dictionary` | `Dictionary` | Executes an action directive safely through the registered verb |
-| `_scan_and_mount_verbs` (L78) | `verbs_root_dir: String` | `void` | Scans directories recursively for `verb_definition.json` files |
-| `_load_verb_mappings` (L101) | `path: String` | `void` | Ingests alias translations from JSON |
-| `get_registered_verbs` (L111) | `none` | `Array[String]` | Returns a sorted list of all active mounted verb tokens |
-| `get_verb_mappings` (L121) | `none` | `Dictionary` | Returns active alias verb mappings |
+| `initialize` (L13) | `active_variant: String = ""` | `void` | Single-flavour initializer retained for direct callers |
+| `initialize_chain` (L21) | `module_chain: Array` | `void` | Mounts verbs and mappings across an ordered module chain |
+| `dispatch` (L44) | `world_state: Dictionary, action_directive: Dictionary` | `Dictionary` | Executes an action directive safely through the registered verb |
+| `_scan_and_mount_verbs` (L94) | `verbs_root_dir: String` | `void` | Scans directories recursively for `verb_definition.json` files |
+| `_load_verb_mappings` (L186) | `path: String` | `void` | Ingests alias translations from JSON |
+| `get_registered_verbs` (L197) | `none` | `Array[String]` | Returns a sorted list of all active mounted verb tokens |
+| `get_verb_mappings` (L207) | `none` | `Dictionary` | Returns active alias verb mappings |
 
 #### `systems/docket_manager.gd`
 

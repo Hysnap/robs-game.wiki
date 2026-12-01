@@ -34,7 +34,7 @@ Use the following notation:
 
 | Container | Initialized by | Mutated by | Persisted by |
 | --- | --- | --- | --- |
-| `GameState.world_state` | `GameState.initialize_fresh_state()` from the active `startpoint` and `business_rules.cfg` | Generation adapters, actions, `ActionPipelineRunner`, `UniversalMetricSink`, docket/order systems, controllers, and UI selection helpers | `SaveManager.save_game()` and turn snapshots |
+| `GameState.world_state` | `GameState.initialize_fresh_state()` from the active `startpoint`, core `business_rules.cfg`, and selected flavour chain | Generation adapters, actions, `ActionPipelineRunner`, `UniversalMetricSink`, docket/order systems, controllers, and UI selection helpers | `SaveManager.save_game()` and turn snapshots; `metadata.active_flavours` records the chain |
 | Society records | `DBManager` schema plus society-generation systems | Society builders and SQL writers | Slot `society.db`; queried through `SocietyQueries` |
 | Scenario module cache | `ScenarioManifestManager` | `load_module()` and `reset_cache()` | Not persisted; rebuilt from `res://` |
 | SQLite connection and label cache | `DBManager.initialize_database()` | DB queries, loading `db_labels` dictionaries, `close_database()` | Database file is persisted; connection/cache are not |
@@ -368,7 +368,7 @@ an empty array/dictionary fallback when loading older saves.
 
 | Owner | Container | Schema and lifecycle |
 | --- | --- | --- |
-| `ScenarioManifestManager` | `_cached_manifest: Dictionary`, `_cached_modules: Dictionary<String, Dictionary>`, `_active_manifest_path: String` | Lazy-loaded from `business_rules.cfg` and the manifest; `reset_cache()` clears all three. |
+| `ScenarioManifestManager` | `_cached_manifest: Dictionary`, `_cached_modules: Dictionary<String, Dictionary>`, `_active_manifest_path: String`, `_active_flavours: Array[String]`, `_flavour_overlays: Dictionary`, `_cached_business_rules: ConfigFile`, `_cached_memory_priorities: Dictionary` | Holds the effective manifest and ordered flavour overlays; `set_active_flavours()` invalidates the caches, and `reset_cache()` clears them and the active chain. |
 | `DBManager` | `_db: SQLite`, `active_db_path: String`, `_label_cache: Dictionary<String, int>` | Opened by `initialize_database()`, rebuilt after `db_labels` dictionaries are loaded, closed by `close_database()`. |
 | `CitySpatialAdapter` | `_archetypes: Dictionary` | Lazy-loaded from the manifest's archetypes module; reused for city ingestion and home selection. |
 | `ImpactRouter` | `_sinks: Dictionary<String, UniversalMetricSink>`, `_metric_scopes: Dictionary<String, String>` | Mounted from `profile.json` files; `reset()` is required between registries/tests. |

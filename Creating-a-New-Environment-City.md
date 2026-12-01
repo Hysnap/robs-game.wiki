@@ -1,10 +1,10 @@
 # Creating a New Environment (City)
 
 Use the main menu's **New City** option to generate a city and its starting
-society. This creates a new game in the currently configured scenario; it does
-not create or switch the scenario's authored population, economy, or district
-rules. Those are selected by `data_modules/core/business_rules.cfg` and its
-registered scenario manifest.
+society. The base scenario is selected by `data_modules/core/business_rules.cfg`
+and its registered manifest. Optional flavour checkboxes can then replace or
+overlay scenario modules, including population, economy, district, jurisdiction,
+and startpoint data; they are not merely layout modifiers.
 
 ## 1. Open the city creator
 
@@ -54,7 +54,10 @@ lists them as checkboxes, excluding `core` and `shared`. Selected flavours are
 loaded with the core data for this new game. Selecting more than one displays
 a warning because combined flavour packs are not currently verified.
 See [[Scenario-Flavour-and-Module-Loading]] for the module families, merge
-behavior, save metadata, and current multi-pack limitation.
+behavior, save metadata, and current multi-pack limitation. The
+`uk_1970_2000` pack sets UK society/fiscal modules but does not replace the
+base North American startpoint; see the flavour page for this scenario-data
+conflict.
 
 ## 5. Generate and open the city
 
@@ -78,7 +81,8 @@ available even if generation does not complete.
 
 ## Changing the authored environment
 
-The map menu controls generated layout inputs; it is not an editor for
-archetypes, buildings, population rules, or the active scenario. To change
-those, update the owning data module and scenario manifest, then follow
-[[Society-and-Scenarios]] and [[Data-Authoring]].
+The map menu controls generated layout inputs and selects installed flavour
+packs; it is not an editor for archetypes, buildings, population rules, or
+scenario manifests. To change authored rules, update the owning data module
+and base or flavour manifest, then follow [[Society-and-Scenarios]] and
+[[Data-Authoring]].

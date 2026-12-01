@@ -12,7 +12,7 @@ Choose the narrowest module directory:
 | Dialect | `data_modules/core/dialects/` | Add a replacement profile and select it in actor/scenario code |
 | Society module | `data_modules/core/spatial/society/` | Add JSON and register its `res://` path in the active manifest |
 | Manager adaptation rules | `data_modules/core/economy/manager_adaptation_rules.json` | Adjust standardization, span-of-control, reporting, assistance, and dyadic-collision rules |
-| Optional overlay | `data_modules/<variant>/` | Mount explicitly; core tests do not mount variants automatically |
+| Optional flavour overlay | `data_modules/<flavour>/` | Register content in `flavour_manifest.json`; directory discovery alone does not load it, and core tests do not mount flavours automatically |
 
 ## Shared conventions
 
@@ -54,7 +54,13 @@ Child properties deep-merge parent properties. A child impact with the same
 metric replaces the inherited impact; new metrics are appended.
 
 Commodity profiles normally define `id`, `display_name`, `category`,
-`base_cost`, `unit_type`, storage fields, and optional decay properties.
+`base_cost`, `unit_type`, storage fields, and optional decay properties. When
+present, `tax_class` must be registered under the active manifest's
+`fiscal_regimes.defaults.vat.rates`; `demand_profile.primary_driver` and
+`demand_profile.legality` must be registered in its `demand_rules` module.
+`CatalogValidator` resolves these registries from the active effective
+manifest, so validate catalog changes with the same flavour chain used by the
+game.
 Container profiles use `category: "CONTAINER"`, `capacity`, `tare_footprint`,
 and optional `decay_modifiers` and `handling_attributes`.
 

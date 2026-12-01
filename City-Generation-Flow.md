@@ -10,6 +10,7 @@ sequenceDiagram
     participant Loader as CityGeneratorLoader
     participant Gen as CityGenerationController
     participant Save as SaveManager
+    participant Manifest as ScenarioManifestManager
     participant Crafter as CustomCityCrafter
     participant State as GameState
     participant Adapter as CitySpatialAdapter
@@ -18,13 +19,14 @@ sequenceDiagram
     participant Crew as CrewScoutBootstrapper
 
     Map->>Save: write city settings under user://cities/
-    Map->>Loader: pending_city_settings
+    Map->>Loader: pending_city_settings incl. active_flavours
     Loader->>Gen: run_pipeline(seed, next slot, settings)
+    Gen->>Manifest: set_active_flavours(settings.active_flavours)
     Gen->>Save: prepare_new_slot(slot)
     Gen->>Crafter: generate_city_async(seed)
     Gen->>Crafter: apply settings matching CityConfiguration properties
     Crafter-->>Gen: generated streets and wards
-    Gen->>State: initialize_fresh_state()
+    Gen->>State: initialize_fresh_state(selected_flavours)
     Gen->>Adapter: ingest_citycrafter_generation()
     Adapter-->>State: canonical districts and spatial metadata
     Gen->>Society: generate_city_society()

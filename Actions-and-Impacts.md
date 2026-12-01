@@ -30,7 +30,7 @@ resolves them.
 ```
 
 `VerbRouter` recursively mounts declarative definitions from the core verbs
-directory, then applies any active variant overlay and aliases. The router
+directory, then applies active flavour overlays and aliases. The router
 executes definitions through `ActionPipelineRunner` and registered
 `ActionPrimitives`; new verbs must use this JSON pipeline. Add a user-facing
 alias to `data_modules/core/verb_mappings.json` only when it should resolve to

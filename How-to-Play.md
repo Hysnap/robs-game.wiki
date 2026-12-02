@@ -33,7 +33,9 @@ scout a location, communicate with someone, rest, or finish the shift.
 
 Add orders one at a time to form a route. The game checks practical limits such
 as distance, shift time, required cash or stock, and where the operative has
-already staged earlier orders.
+already staged earlier orders. Use **Pin Another** to add an order and keep the
+pad open; it carries the selected operative forward when possible. **File**
+adds the order and closes the pad.
 
 You do not have to use every order. Remove or reorder planned tasks before
 committing the shift. If a task fails, the game stops later tasks in that strict

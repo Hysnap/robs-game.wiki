@@ -319,6 +319,12 @@ verbs, staff, targets, locations, contacts, and estimates from
 ...})` require a non-empty district, and pinning emits a validated directive
 through `directive_committed`.
 
+The pad's **File** button emits the directive and closes the pad.
+**Pin Another** emits the same validated directive but leaves the pad open for
+another order; it clears target/location search text, resets the selected
+contact to the first option, and carries the selected operative into the next
+order when that operative is still available.
+
 The generated action planner owns its `ActionQueuePresenter`. The planner can
 add, reorder, remove, select/unselect, select-all, clear, and consume
 directives. `consume_selected_directives()` returns selected directive
@@ -330,6 +336,20 @@ unchecked drafts are not preserved. See
 [[Operative-Planning-and-Return-to-Base]] for the active turn-cycle sequence.
 `ViewHost.set_action_component()` connects planner actions to the unified
 command signal without knowing planner-specific behavior.
+
+## Turn progress presentation
+
+`CityView` mounts a `TurnProgressBanner` and registers as the
+`OperationsController` turn-slice listener. The banner presents the slice's
+date/time, activity, and district movement, and pulses when the reported hour
+bucket changes. The listener is observational: turn execution still runs
+synchronously through `SimController`; the banner does not pace or pause the
+simulation. `CityView` also starts a 20-second, presentation-only clock
+interpolation across a 24-hour visual day on commit, but synchronous turn
+execution is not delayed to let that clock render; the banner is hidden when
+the turn-advanced signal fires or the city view exits. Although the banner
+defines an optional bucket-pacing helper, the current turn path does not call
+it.
 
 ## ViewHost and inbox
 

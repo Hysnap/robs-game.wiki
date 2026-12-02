@@ -377,7 +377,7 @@ Finds and binds starting crew through configured selection strategies.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `scout_and_bind_starting_crew` (L11) | `world_state: Dictionary, home_district_id: String` | `bool` | Scouts related young adults in the home district using the configured strategy pipeline, binds secondary grey-economy contracts in SQLite, and hydrates operative profiles into `world_state["residents"]` and their home establishments into `world_state["establishments"]`. |
+| `scout_and_bind_starting_crew` (L11) | `world_state: Dictionary, home_district_id: String` | `bool` | Scouts related young adults in the home district using the configured strategy pipeline, binds secondary grey-economy contracts in SQLite, hydrates operative profiles and their `base_district_id`, and records the home district in `operations` and `player_knowledge`. |
 | `_execute_pipeline` (L133) | `pipeline: Array, base_context: Dictionary` | `Array[int]` | Iterates through the strategy pipeline, instantiating each strategy file dynamically |
 
 #### `systems/society/crew_selection/crew_selection_strategy.gd`
@@ -602,7 +602,7 @@ Bridges staged UI orders to turn execution and feedback filing.
 
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
-| `execute_staged_cycle` (L10) | `staged_orders: Array, view_host: ViewHost = null` | `Dictionary` | Executes staged directives through SimController, updates world state, and returns UI payloads |
+| `execute_staged_cycle` (L10) | `staged_orders: Array, view_host: ViewHost = null` | `Dictionary` | Executes staged directives through SimController, forwards timeline slices to a registered listener, updates world state, and returns UI payloads; development timing is off by default, and `set_dev_timing_enabled(true)` enables phase-duration logging. |
 | `file_card_slip` (L60) | `card_payload: Dictionary, view_host: ViewHost = null` | `void` | Files a card slip into the appropriate ledger domain |
 
 #### `systems/ui_commands/`

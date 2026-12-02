@@ -181,9 +181,11 @@ such as `label_field`, `key_field`, `route_field`, or `reorderable`.
 Supported emitted types include `TEXT_METRIC`, `HEADER_BLOCK`,
 `HEADER_TITLE`, `HEADER_SUBTITLE`, `BADGE_STATUS`, `BUTTON`, `ITEM_LIST`,
 `LINKED_LIST`, `OPTION_DROPDOWN`, `SPIN_INPUT`, `INSCRIPTIONS_CONTAINER`,
-and `CALENDAR_NAVIGATOR`. Schema aliases include `LIST` to `ITEM_LIST` and
-`DROPDOWN` to `OPTION_DROPDOWN`, and `CIVIC_SUMMARY` to `LINKED_LIST`;
-prefer the canonical names.
+and `CALENDAR_NAVIGATOR`. Legacy aliases `LIST`, `DROPDOWN`, and
+`CIVIC_SUMMARY` are no longer normalized by the current widget and binder
+emitters. Use the canonical type names; an unrecognized type follows the
+compiler's unknown-type fallback instead of receiving the former alias
+behavior.
 
 Create a new view by copying the narrowest existing schema, changing `_meta`,
 section IDs, row IDs, payload fields, and localization tokens, then run:

@@ -20,20 +20,42 @@ SQLite integers (`0` or `1`).
 | 11 | `data_modules/core/schema/11_spatial_and_establishments.sql` | Boroughs, districts, organizations, and establishments |
 | 21 | `data_modules/core/schema/21_households_and_residents.sql` | Households and residents |
 | 31 | `data_modules/core/schema/31_workplaces_and_relationships.sql` | Jobs, relationships, contracts, and memberships |
+| 35 | `data_modules/core/schema/35_service_routes.sql` | Persisted service routes and worker schedules |
 | 41 | `data_modules/core/schema/41_events_obligations_and_mail.sql` | Events, obligations, settlements, and mail |
 | 42 | `data_modules/core/schema/42_org_records.sql` | Persisted organizational paper trail, filed slips, and record-storage metadata |
 | 101 | `data_modules/core/schema/101_census_views.sql` | Census views |
 | 111 | `data_modules/core/schema/111_entity_overview_views.sql` | Entity overview views |
 | 201 | `data_modules/core/schema/201_performance_indexes.sql` | Lookup and query indexes |
 
-`DBManager.initialize_database(true, ...)` drops existing views and tables,
-then rebuilds this sequence. After DDL execution, `DBManager` loads the
+`DBManager` crawls the manifest's configured schema directories recursively,
+sorts files by their leading numeric tier (then by path), and executes their
+SQL. `initialize_database(true, ...)` first drops all views and non-internal
+tables, then rebuilds the schema. After DDL execution, `DBManager` loads the
 scenario's `db_labels` dictionary and matching active-flavour label overlays
 into `system_labels`, updating titles on `(domain, code)` conflicts. Runtime
 initialization does not harvest taxonomies; `TaxonomyHarvester` is used by the
 offline `tools/sync_db_labels.gd` authoring utility to synchronize authored
 label files. Temporal values such as `current_sim_day` and `epoch_date` are
 stored in `world_metadata`.
+
+### Deferred secondary indexes
+
+When `[city_generation] defer_secondary_indexes` is enabled and
+`pipeline_mode` is not `LEGACY_ORDER`, `DBManager` queues SQL files whose path
+contains `/indexes/` or whose extracted tier is at least `200` (files without a
+numeric prefix are assigned tier `9999`). Other schema files, including
+lower-tier files that define their own indexes, execute during schema creation.
+Disabling deferral or selecting `LEGACY_ORDER` executes the index SQL with the
+rest of the schema.
+
+The reworked generator applies queued indexes through the configured
+`stage_order`. The household/resident wave applies indexes for `households` and
+`residents`; the establishments/slots wave covers `districts`, `boroughs`,
+`establishments`, and `workplace_job_slots`. The final `INDEX_WAVE_REMAINING`
+stage applies every still-queued index and runs SQLite `ANALYZE`. The generator
+must reach that final wave to finish installing deferred indexes. The default
+stage sequence and its ordering constraints are documented in
+[[Business-Rules-Configuration#city_generation]].
 
 ## Entity relationship summary
 

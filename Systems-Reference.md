@@ -205,8 +205,10 @@ Owns SQLite lifecycle, society schema, labels, metadata, and query execution.
 | Function | Inputs | Output | Function role |
 | --- | --- | --- | --- |
 | `initialize_database` (L54) | `reset_existing: bool = false, custom_path: String = ""` | `bool` | Initializes connection and builds the relational society schema |
+| `get_city_generation_config` (L25) | `none` | `Dictionary` | Reads the `[city_generation]` pipeline settings and clamps the configured batch sizes |
 | `_drop_society_schema` (L110) | `none` | `void` | Drops existing tables if resetting a seed |
 | `_create_society_schema` (L132) | `none` | `void` | Collects, tier-sorts, and executes modular core and scenario-overlay SQL schema files |
+| `apply_index_wave` (L220) | `wave_name: String` | `int` | Applies queued secondary indexes for a named generation wave; the remaining wave also runs `ANALYZE` |
 | `populate_core_system_labels` (L276) | `custom_labels_path: String = ""` | `void` | Loads the manifest's `db_labels` dictionary and matching active-flavour label overlays |
 | `_init_temporal_metadata` (L324) | `none` | `void` | Seeds epoch, simulation start, and demographic-threshold metadata |
 | `_rebuild_label_cache` (L359) | `none` | `void` | Rebuilds the in-memory label-ID cache after label dictionaries are loaded |

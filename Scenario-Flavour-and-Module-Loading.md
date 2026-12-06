@@ -1,42 +1,53 @@
-# Scenario Flavour and Module Loading
+# Scenario Era, Flavour, and Module Loading
 
-The base scenario is selected by `[society] manifest_path` in
-`data_modules/core/business_rules.cfg`. Selected flavour packs are then applied
-to that manifest and to other module families. A flavour can therefore change
-effective scenario data—including jurisdiction, startpoint, society rules, and
-UI shells—rather than merely adding optional content. See
-[[Business-Rules-Configuration]] for the active base configuration.
+The base scenario is registered by `[society] manifest_path` in
+`data_modules/core/business_rules.cfg`. That file also selects default
+`default_era` and `default_flavour` slugs. The runtime mounts a strict ordered
+chain: `core` -> at most one era -> at most one flavour. Era and flavour are
+separate concepts: an era supplies time/region rules, while a flavour supplies
+an optional gameplay or content overlay.
 
 ## Selection and persistence
 
-`GameState.discover_installed_flavours()` enumerates directories directly under
-`data_modules/`, excluding `core` and `shared`; the map menu presents the
-resulting slugs as checkboxes. The explicit new-city selection is used first.
-If it is empty, `GameState` can fall back to `[scenario] active_flavours` in
-the base rules file. It then appends any slugs declared in the selected
-startpoint's `starting_metadata.active_flavours`. These are multiple sources
-that can contribute to one active list, not independent scenario selectors.
-The startpoint is loaded before its metadata flavours are appended, so those
-late additions cannot replace the startpoint that declared them; they affect
-subsequent module resolution only.
+The map menu discovers directories with `era_manifest.json` and
+`flavour_manifest.json` and provides separate era and flavour selectors. Each
+selector can be set to **None**. The flavour list is filtered by optional
+`compatible_eras` and by the flavour manifest's year/jurisdiction availability
+metadata. A flavour may list `"*"` in `compatible_eras` to allow every era.
+Only one of each layer can be active; passing multiple eras or multiple
+flavours to `ScenarioManifestManager` is an error.
 
-The active list is saved in `metadata.active_flavours` and in save metadata.
-Loading a save restores that ordered list and requires each non-core module to
-have a `flavour_manifest.json`. The runtime chain is `core` followed by the
-saved flavour slugs in order.
+The current defaults are `core_era` and `core_flavour`. `core_era` selects the
+North American 1970-2000 baseline and its 1975 default year. `core_flavour`
+overlays the universal `lemonade_stand_baseline` startpoint, which begins in
+June 1975. Because `core_flavour` uses `modules`, its startpoint is deep-merged
+with the base `core/startpoints/baseline_1975.json`; matching values from the
+flavour overlay win.
 
-The `crime`, `uk_1870_1914`, and `uk_1970_2000` data modules provide correctly
-named manifests. The UK 1970–2000 manifest replaces many UK
-society and fiscal modules, but it does not register a `startpoint`
-replacement. The effective startpoint therefore remains the base
-`baseline_1975.json`; the pack's `startpoint_uk_1970_2000.json` exists but is
-not mounted. That file also identifies its theme as `crime` despite the UK
-scenario ID. Confirm whether the missing replacement and theme are intentional
-before treating this as a complete UK start scenario.
+The current regional and gameplay layers are:
+
+| Layer | Type | Current behavior |
+|---|---|---|
+| `core_era` | Era | Base North American 1970-2000 year range, jurisdiction, fiscal rules, demographics, archetypes, building classes, and job definitions. |
+| `uk_1870_1914` | Era | UK jurisdiction and period modules, including a startpoint overlay for January 1870. Its manifest metadata still calls the era `flavour_id`; see [[Data-Module-JSON-Reference]]. |
+| `uk_1970_2000` | Era | UK jurisdiction and period modules, but it does not register its existing `startpoint_uk_1970_2000.json`; the active startpoint remains the core-flavour lemonade baseline. |
+| `crime` | Flavour | Adds crime society/job/building/route data and replaces the startpoint with `street_crew_1980.json` (January 1975). Its manifest currently has no `compatible_eras` restriction. |
+| `core_flavour` | Flavour | Supplies the default lemonade-stand startpoint. |
+
+The UK era directories were renamed from flavour manifests in the 6 December
+module reorganization. Treat them as eras because they contain
+`era_manifest.json`; their directory slug alone does not determine layer type.
+
+The selected ordered layer slugs are saved in `metadata.active_flavours` and
+save metadata. This existing field name is retained for compatibility even
+though its array may contain an era followed by a flavour. Save loading
+restores the chain and accepts either manifest type for each non-core module.
 
 ## Manifest operations and precedence
 
-A flavour manifest can contain:
+Every active layer must have exactly one of `era_manifest.json` or
+`flavour_manifest.json`, and at least one of `modules`, `replace_modules`, or
+`manifest_overrides`.
 
 | Key | Runtime behavior |
 |---|---|
@@ -44,81 +55,58 @@ A flavour manifest can contain:
 | `replace_modules` | Replaces the registered path for a module key and clears any earlier overlays for that key. |
 | `modules` | Registers a previously absent module key, or adds an overlay when the base/effective manifest already has that key. |
 
-Flavour manifests are applied in active-list order. Overlay dictionaries are
-deep-merged recursively; arrays and scalar values replace earlier values, and
-`_meta` is ignored during module merging. A later replacement clears earlier
-overlays for that module, while a later additive `modules` entry overlays the
-effective module. For the same top-level override or module key, order can
-therefore change the result.
+Layers are applied in `core` -> era -> flavour order. Dictionary nodes
+deep-merge recursively; arrays and scalar values replace earlier values; and
+`_meta` is ignored during module merging. A module named in `modules` overlays
+an existing module; use `replace_modules` when a complete path replacement is
+intended. Check the effective manifest when deciding which form to use.
 
-Current examples:
-
-* The base manifest is `NA_GENERIC`, with
-  `society_manifest_na_1970_2000.json` and the `baseline_1975.json` startpoint.
-* `crime` replaces the `startpoint` and adds/overlays selected society modules,
-  including schema, jobs, building classes, and route rounds. Its
-  `street_crew_1980.json` filename/ID is historical: its metadata starts the
-  simulation in January 1975.
-* `uk_1870_1914` overrides jurisdiction and replaces a broad set of society,
-  fiscal, lexical, and startpoint modules; its `baseline_1885.json` file
-  actually starts in January 1870.
-* `uk_1970_2000` contains similar UK replacements and sets the UK jurisdiction,
-  replaces the sky profile, but currently leaves the base North American
-  startpoint active; its UK-specific startpoint file is not registered.
+The current base manifest is `NA_GENERIC`. The `core_era` manifest replaces
+the fiscal, demographic, life-cycle, cultural-demographic, and spatial-lexicon
+modules, and adds era-specific archetypes, building classes, and job
+definitions. The selected flavour can then add a second overlay or replace a
+registered path.
 
 ## Other layered content
 
-The active module chain also feeds these loaders:
-
-| Pack path or module | Runtime behavior |
+| Module family | Runtime behavior |
 |---|---|
-| `commodities/`, `recipes/`, `transports/` | Loads catalog definitions after core; later duplicate IDs replace earlier registry entries. |
-| `impacts/` | Registers impact sinks for each module in the active chain. |
-| `verbs/`, `verb_mappings.json` | Adds or overlays declarative verbs and aliases; `_meta.replace_core: true` replaces a core verb. |
+| `commodities/`, `recipes/`, `transports/` | The active chain is scanned after core; later duplicate IDs replace earlier registry entries. |
+| `impacts/` | Impact sinks are loaded from each active layer's directory. |
+| `verbs/`, `verb_mappings.json` | Adds or overlays declarative verbs and aliases; `_meta.replace_core: true` requests replacement of a core verb. |
 | `verbs/**/target_scope.json` | Adds or merges target categories/scopes alongside verb overlays. |
 | `verbs/**/feedback.json`, `feedback/` | Supplies verb-specific and shared feedback outcomes. |
 | `route_rounds` manifest module | Adds or overlays service-round definitions; matching round keys are deep-merged. |
+| `db_labels` manifest module | Loads database labels; a later layer can update the title for a matching `(domain, code)`. |
+| `localization/ui_strings.csv` | Imported translations are loaded by active-layer localization resources. |
 
-Verb and target-scope overlay contracts are documented in
-[[Standardised-Modular-Verb-System-Specification]] and
-[[Systems-Reference]]. Core and flavour modules can both register
-`route_rounds`; replacement versus overlay behavior follows the manifest rules
-above.
+Verb, target-scope, impact, and catalog contracts are documented in
+[[Data-Module-JSON-Reference]], [[Standardised-Modular-Verb-System-Specification]],
+and [[Systems-Reference]].
 
 ## Configuration and composition caveats
 
-There are two configuration read paths. `ScenarioManifestManager` merges
-active-flavour `business_rules.cfg` files for its manifest resolution and
-memory-priority accessors (and `TaxonomyHarvester` uses that accessor).
-`GameState` and `DBManager` also load the core rules file directly for state,
-catalog roots, and city-generation settings. A flavour override to those
-directly loaded settings is therefore not applied consistently across
-consumers; do not assume that an overlay configures every system. Although
-`GameState.active_rules_path` is exported, `ScenarioManifestManager` and
-`DBManager` use the core rules path constant; changing only the GameState path
-can create a mixed configuration rather than switching the whole runtime.
+`ScenarioManifestManager.get_business_rules_config()` merges
+`business_rules.cfg`, optional `era_rules.cfg`, then optional
+`flavour_rules.cfg`, replacing values by section/key. `GameState` uses the
+merged config for state initialization and catalog roots. Not every consumer
+uses that accessor: for example, `DBManager` reads the core config directly
+for its default database path and city-generation settings, and layout/pacing
+systems also read core settings directly. Do not assume a layer config
+overrides every game setting.
 
-The map menu warns when multiple packs are selected, and that warning is
-important: order-sensitive manifest replacements, additive modules, and
-startpoint-provided flavours can produce combinations that have not been
-verified. Prefer one valid flavour pack per game unless the exact combination
-and save/load path have been tested. With the default root, `FeedbackManager`
-scans only `core` and active flavour directories; an explicitly supplied
-alternate root is scanned as a standalone tree.
+The map menu performs compatibility filtering, but generic
+`ScenarioManifestManager.is_record_active()` is not a universal runtime gate.
+Calendar, fiscal, route, and other consumers retain their own date/jurisdiction
+checks; a field in a JSON record does not guarantee that all consumers filter
+it automatically.
 
-`VerbRouter` and `TargetDomainRegistry` retain single-flavour
-`initialize(active_variant)` entry points as well as ordered
-`initialize_chain(module_chain)` APIs. New-game and save-loading code use the
-chain APIs. Direct callers that use the older entry points can mount only one
-flavour, so tests and tools must choose the initializer matching the chain
-they intend to verify.
+`VerbRouter` and `TargetDomainRegistry` retain single-variant initializer
+entry points as well as ordered `initialize_chain(module_chain)` APIs. New
+game and save-loading code uses the chain APIs; direct callers must choose the
+initializer matching the chain they intend to verify.
 
-`ScenarioManifestManager` also exposes generic jurisdiction/year availability
-helpers, but current systems do not use them as a shared runtime gate. Calendar,
-fiscal, route, and other consumers retain their own date checks. Treat the
-helpers as utilities, not proof that every authored record is automatically
-filtered by the active jurisdiction or year.
-
-Adding a directory makes it discoverable; it does not guarantee that its
-manifest or optional content is valid or loaded. Validate the required
-`flavour_manifest.json`, authored JSON, and a new-game plus save/load path.
+Adding a directory makes its manifest discoverable, not valid or active.
+Validate the layer manifest, all registered paths, the effective merge, and a
+new-game plus save/load path. See [[Data-Authoring]] and
+[[Data-Module-JSON-Reference]] for authoring constraints.

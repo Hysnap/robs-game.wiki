@@ -18,7 +18,7 @@ simulation. This wiki is the single source of truth for project guidance.
 * [[Function-Directory]] - current callable signatures and process ownership
 * [[Core-Configuration-and-System-Function-Library]] - one index for configuration families and runtime function folders
 * [[Business-Rules-Configuration]] - each active config key, its current value, and supported entries
-* [[Scenario-Flavour-and-Module-Loading]] - flavour selection, module layering, and save behavior
+* [[Scenario-Flavour-and-Module-Loading]] - era/flavour selection, module layering, and save behavior
 
 ### Understand a runtime flow
 
@@ -36,6 +36,12 @@ simulation. This wiki is the single source of truth for project guidance.
 ### Author data or UI
 
 * [[Data-Authoring]] - choose and add authored content
+* [[Data-Module-JSON-Reference]] - JSON module fields, loader contracts, and title variants
+* [[Data-Module-SQL-Reference]] - SQL files and schema execution order
+* [[Data-Module-CSV-Reference]] - localization source CSVs and columns
+* [[Data-Module-Translation-Reference]] - imported translation resources
+* [[Data-Module-Config-Reference]] - ConfigFile sections and overlays
+* [[Data-Module-Import-Reference]] - Godot CSV import sidecars
 * [[Developer-Authoring-Workbench]] - validated WIP/live authoring workflow
 * [[Creating-New-UI-Elements]] - schema-to-view authoring
 * [[UI-Contracts]] - generated controls and command contracts

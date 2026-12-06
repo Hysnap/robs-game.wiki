@@ -31,7 +31,7 @@ SQLite integers (`0` or `1`).
 sorts files by their leading numeric tier (then by path), and executes their
 SQL. `initialize_database(true, ...)` first drops all views and non-internal
 tables, then rebuilds the schema. After DDL execution, `DBManager` loads the
-scenario's `db_labels` dictionary and matching active-flavour label overlays
+scenario's `db_labels` dictionary and matching active-layer label overlays
 into `system_labels`, updating titles on `(domain, code)` conflicts. Runtime
 initialization does not harvest taxonomies; `TaxonomyHarvester` is used by the
 offline `tools/sync_db_labels.gd` authoring utility to synchronize authored

@@ -2,9 +2,9 @@
 
 Use the main menu's **New City** option to generate a city and its starting
 society. The base scenario is selected by `data_modules/core/business_rules.cfg`
-and its registered manifest. Optional flavour checkboxes can then replace or
-overlay scenario modules, including population, economy, district, jurisdiction,
-and startpoint data; they are not merely layout modifiers.
+and its registered manifest. The map menu can select one era and one compatible flavour. Those layers can
+replace or overlay scenario modules, including population, economy, district,
+jurisdiction, and startpoint data; they are not merely layout modifiers.
 
 ## 1. Open the city creator
 
@@ -47,17 +47,18 @@ on the City Name field to rename the save slot.
 Some other layout settings exist in the configuration resource but are hidden
 in the current menu. The menu applies its defaults for those settings.
 
-## 4. Choose flavour packs (optional)
+## 4. Choose an era and flavour (optional)
 
-If installed flavour directories are present under `data_modules/`, the menu
-lists them as checkboxes, excluding `core` and `shared`. Selected flavours are
-loaded with the core data for this new game. Selecting more than one displays
-a warning because combined flavour packs are not currently verified.
-See [[Scenario-Flavour-and-Module-Loading]] for the module families, merge
-behavior, save metadata, and current multi-pack limitation. The
-`uk_1970_2000` pack sets UK society/fiscal modules but does not replace the
-base North American startpoint; see the flavour page for this scenario-data
-conflict.
+The menu discovers installed eras by `era_manifest.json` and flavours by
+`flavour_manifest.json`. Choose at most one from each selector; either may be
+**None**. The flavour list is filtered by its optional `compatible_eras` and
+the era's year/jurisdiction, so an unavailable pairing is not offered. The
+current default pair is `core_era` + `core_flavour`.
+
+The save records the selected order in the legacy-named
+`metadata.active_flavours` array: era first, then flavour. See
+[[Scenario-Flavour-and-Module-Loading]] for merge behavior, current packs, and
+the unregistered UK 1970-2000 startpoint.
 
 ## 5. Generate and open the city
 
@@ -81,8 +82,8 @@ available even if generation does not complete.
 
 ## Changing the authored environment
 
-The map menu controls generated layout inputs and selects installed flavour
-packs; it is not an editor for archetypes, buildings, population rules, or
-scenario manifests. To change authored rules, update the owning data module
-and base or flavour manifest, then follow [[Society-and-Scenarios]] and
+The map menu controls generated layout inputs and selects installed era and
+flavour modules; it is not an editor for archetypes, buildings, population
+rules, or scenario manifests. To change authored rules, update the owning data
+module and base or layer manifest, then follow [[Society-and-Scenarios]] and
 [[Data-Authoring]].

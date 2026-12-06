@@ -1,43 +1,44 @@
 # Society and Scenarios
 
-**Last verified:** 1 December 2026 against the current base manifest,
-flavour manifests, and society-generation implementation.
+**Last verified:** 6 December 2026 against the current base, era, and flavour
+manifests and society-generation implementation.
 
-The base scenario is selected by `data_modules/core/business_rules.cfg`.
-`[society] manifest_path` currently points to
-`data_modules/core/spatial/society/society_manifest_na_1970_2000.json`, whose
-jurisdiction is `NA_GENERIC`. Its `startpoint` module points to
-`data_modules/core/startpoints/baseline_1975.json`, which starts in January
-1975. This is the default when no flavour pack replaces those module entries.
+The base manifest is selected by `data_modules/core/business_rules.cfg`:
+`[society] manifest_path` points to
+`data_modules/core/spatial/society/society_manifest_na_1970_2000.json`, with
+jurisdiction `NA_GENERIC`. The same config defaults to era `core_era` and
+flavour `core_flavour`. The era supplies the North American 1970-2000 modules
+and default year 1975; the flavour registers the `lemonade_stand_baseline`
+startpoint, which begins in June 1975.
 
-Flavour selection can change the effective scenario modules. The valid
-`crime` pack replaces the startpoint with `crime/startpoints/street_crew_1980.json`
-(also January 1975) and adds crime-related modules. The valid
-`uk_1870_1914` pack changes jurisdiction and replaces society, fiscal, lexical,
-and startpoint modules; its `baseline_1885.json` starts in January 1870.
-`uk_1970_2000` has a correctly named manifest and replaces UK society/fiscal
-modules and sky profile, but it does not register the existing
-`startpoint_uk_1970_2000.json`; the base North American `baseline_1975.json`
-therefore remains active. That unregistered file also has `theme: crime` in
-its metadata. Review whether these are intentional before treating the pack as
-a complete UK start scenario. See
-[[Scenario-Flavour-and-Module-Loading]] for precedence and other configuration
-conflicts.
+The runtime supports one era and one flavour after core. The `crime` flavour
+overlays crime-related modules and replaces the startpoint with
+`crime/startpoints/street_crew_1980.json`, which starts in January 1975.
+`uk_1870_1914` is now an era manifest; it changes jurisdiction and adds
+regional modules, including a startpoint overlay whose date is January 1870.
+`uk_1970_2000` is also an era; it supplies UK society/fiscal modules and a sky
+profile but does not register its existing `startpoint_uk_1970_2000.json`.
+With the default `core_flavour`, its active startpoint therefore uses the
+universal lemonade overlay on the base `baseline_1975.json`, not a UK-specific
+startpoint.
+Review the unregistered UK startpoint and its metadata before treating the
+pack as a complete UK start scenario. See
+[[Scenario-Flavour-and-Module-Loading]] for selection and precedence.
 
 ## Creating a city from the map menu
 
 The main-menu **New City** route opens `scenes/menus/map_menu/map_menu.tscn`.
 The map menu collects a city name, seed ID, radius, vacancy chance, zoning
-weights, residential-density profile, and optional installed flavour packs.
+weights, residential-density profile, and an optional era/flavour pair.
 It writes these settings under `user://cities/`, then hands them to
 `CityGeneratorLoader` and `CityGenerationController`. The loader chooses the
 next available save slot; the generation pipeline builds the layout and
 society database, seeds the starting crew, saves the slot, and opens the city.
 
-The map menu changes generation inputs and selects optional flavour packs;
-some packs replace the active population, economy, district, and startpoint
-modules. It does not edit the authored rules. For control-by-control
-instructions and the known save-name behavior, see
+The map menu changes generation inputs and selects an optional era/flavour
+pair; selected layers can replace the active population, economy, district,
+jurisdiction, and startpoint modules. It does not edit the authored rules. For
+control-by-control instructions and the known save-name behavior, see
 [[Creating-a-New-Environment-City]].
 
 The manifest's `db_schema` entry is a directory, not a monolithic SQL file.
@@ -51,14 +52,14 @@ extra schema directory.
 
 1. Create a JSON module with the shape expected by its consumer.
 2. Register its `res://` path in the base manifest's `modules` dictionary, or
-   use a flavour manifest's `modules`/`replace_modules` entry as appropriate.
+   use the selected era/flavour manifest's `modules`/`replace_modules` entry.
 3. Load it through `ScenarioManifestManager.load_module()`.
-4. Run the manifest loader and full system audit for the selected flavour
+4. Run the manifest loader and full system audit for the selected era/flavour
    chain.
 
 The loader fails for missing files, malformed JSON, a missing `modules` object,
 or an unregistered module key. Runtime labels come from the manifest's
-`db_labels` module and matching active-flavour localization overlays.
+`db_labels` module and matching active-layer localization overlays.
 `TaxonomyHarvester` is called by `tools/sync_db_labels.gd` to help author those
 label files; it is not part of runtime database initialization. The society
 builders persist generated records through `DBManager`.
@@ -157,11 +158,12 @@ and age/sex prevalence, and education, ethnicity, and religion percentages.
 
 Fiscal rules are selected through the effective manifest's `fiscal_regimes`
 module. The default `NA_GENERIC` manifest uses the North American rules file;
-the UK flavour manifests replace that module with their regional and
-era-specific data. The default startpoint is January 1975, so the active file's
-1975 interval applies at game start. The data models time-indexed taxes,
-benefits, housing costs, and related fiscal behavior; consult the selected
-module rather than assuming one global UK schedule.
+the UK era manifests supply their regional and period-specific data. The
+default era year is 1975 and the default core-flavour startpoint begins in
+June 1975, so the active file's 1975 interval applies at game start. The data
+models time-indexed taxes, benefits, housing costs, and related fiscal
+behavior; consult the selected module rather than assuming one global UK
+schedule.
 
 At a weekly rollover, the economy calculates district-level wages and benefits,
 housing outflow, usable spending capacity, and a wealth-profile liquidity split.
@@ -228,15 +230,20 @@ is collected. Reset/drop operations remove views before tables and must preserve
 foreign-key safety. Runtime code should use `SocietyQueries` and `DBManager`
 query helpers rather than embedding ad-hoc society reads in scenes.
 
-## Flavour modules
+## Era and flavour modules
 
-The base North American scenario runs without a flavour. `crime` is an
-optional overlay that also replaces the startpoint when selected;
-`uk_1870_1914` acts as a broad jurisdiction/era replacement pack. Although
-`uk_1970_2000` has data and appears in the menu, its misspelled manifest file
-prevents loading. These packs should be tested independently; multi-pack
-selection is order-sensitive and currently warned as unverified. Keep paths
-rooted at `res://` and test both new-game initialization and save loading.
+The base chain defaults to `core_era` plus `core_flavour`. The map menu selects
+at most one era and one compatible flavour; an era changes historical and
+regional data, while a flavour overlays optional gameplay content. `crime` is
+a flavour and can replace the active startpoint. `uk_1870_1914` and
+`uk_1970_2000` are eras with correctly named `era_manifest.json` files. They
+can be combined with a flavour if its compatibility metadata allows it.
+
+The UK 1970-2000 era still does not register its existing UK startpoint file,
+so `core_flavour`'s universal lemonade baseline remains active unless another
+selected flavour replaces it. See
+[[Scenario-Flavour-and-Module-Loading]] for current manifest details. Test
+both new-game initialization and save loading for every supported pair.
 
 ## World generation boundary
 

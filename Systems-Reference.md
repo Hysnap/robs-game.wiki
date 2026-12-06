@@ -209,7 +209,7 @@ Owns SQLite lifecycle, society schema, labels, metadata, and query execution.
 | `_drop_society_schema` (L110) | `none` | `void` | Drops existing tables if resetting a seed |
 | `_create_society_schema` (L132) | `none` | `void` | Collects, tier-sorts, and executes modular core and scenario-overlay SQL schema files |
 | `apply_index_wave` (L220) | `wave_name: String` | `int` | Applies queued secondary indexes for a named generation wave; the remaining wave also runs `ANALYZE` |
-| `populate_core_system_labels` (L276) | `custom_labels_path: String = ""` | `void` | Loads the manifest's `db_labels` dictionary and matching active-flavour label overlays |
+| `populate_core_system_labels` (L276) | `custom_labels_path: String = ""` | `void` | Loads the manifest's `db_labels` dictionary and matching active-layer label overlays |
 | `_init_temporal_metadata` (L324) | `none` | `void` | Seeds epoch, simulation start, and demographic-threshold metadata |
 | `_rebuild_label_cache` (L359) | `none` | `void` | Rebuilds the in-memory label-ID cache after label dictionaries are loaded |
 | `get_label_id` (L367) | `domain: String, code: String` | `int` | Returns the cached integer label_id for a domain/code pairing, failing if absent |

@@ -70,13 +70,12 @@ Use uppercase underscore IDs for catalog keys and lowercase underscore paths
 and filenames. Put explanatory metadata in `_meta`; runtime loaders normally
 ignore it. Required fields are enforced by their loader or test.
 
-## Flavour module loading
+## Era and flavour module loading
 
 The scenario manifest selected through `business_rules.cfg` defines the base
-scenario; optional flavour directories add catalog, verb, impact, and feedback
-content. Selected flavour slugs are saved with the game and reused when its
-module chain is restored. The map menu warns that combinations are unverified,
-so prefer one flavour pack per game. See
+scenario; the runtime then applies at most one era and one compatible flavour
+in core -> era -> flavour order. Their slugs are saved with the game under the
+legacy `active_flavours` key and reused when its module chain is restored. See
 [[Scenario-Flavour-and-Module-Loading]] for discovery, merge rules, and loader
 caveats.
 

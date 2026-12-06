@@ -223,7 +223,7 @@ view; `CalendarNavigator` does not query SQLite.
 | Function | Parameters | Returns | Process |
 | --- | --- | --- | --- |
 | `initialize_database` | `reset_existing: bool = false, custom_path: String = ""` | `bool` | Opens SQLite and creates the society schema |
-| `populate_core_system_labels` | `custom_labels_path: String = ""` | `void` | Loads the manifest `db_labels` dictionary and matching active-flavour label overlays |
+| `populate_core_system_labels` | `custom_labels_path: String = ""` | `void` | Loads the manifest `db_labels` dictionary and matching active-layer label overlays |
 | `get_label_id` | `domain: String, code: String` | `int` | Resolves a cached label |
 | `query_rows` | `sql: String` | `Array` | Executes a read query |
 | `execute_batch` | `sql_statements: Array[String]` | `bool` | Executes a transaction batch |

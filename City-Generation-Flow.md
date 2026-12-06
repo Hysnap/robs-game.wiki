@@ -19,14 +19,14 @@ sequenceDiagram
     participant Crew as CrewScoutBootstrapper
 
     Map->>Save: write city settings under user://cities/
-    Map->>Loader: pending_city_settings incl. active_flavours
+    Map->>Loader: pending_city_settings incl. era/flavour active_flavours
     Loader->>Gen: run_pipeline(seed, next slot, settings)
-    Gen->>Manifest: set_active_flavours(settings.active_flavours)
+    Gen->>Manifest: classify and mount core -> era -> flavour
     Gen->>Save: prepare_new_slot(slot)
     Gen->>Crafter: generate_city_async(seed)
     Gen->>Crafter: apply settings matching CityConfiguration properties
     Crafter-->>Gen: generated streets and wards
-    Gen->>State: initialize_fresh_state(selected_flavours)
+    Gen->>State: initialize_fresh_state(selected_layers)
     Gen->>Adapter: ingest_citycrafter_generation()
     Adapter-->>State: canonical districts and spatial metadata
     Gen->>Society: generate_city_society()
@@ -51,4 +51,7 @@ generation requires it and is removed before completion.
 
 The map-menu settings and the generated save are separate: settings are written
 before generation starts, while the loader chooses the next available save
-slot.
+slot. The map menu selects at most one era and one compatible flavour. The
+ordered slugs are stored under the historical `active_flavours` key, then
+validated and classified by manifest filename. Save loading restores the same
+core -> era -> flavour order.

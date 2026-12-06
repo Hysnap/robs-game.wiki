@@ -63,17 +63,33 @@ runs civic placement, clusters boroughs, and creates district/civic records.
 `RESIDENTIAL_AND_HOUSEHOLDS` creates residential establishments and households
 and hydrates residents before the commercial/industrial pass. For occupied
 residential archetypes that declare an `establishment_category`, this same
-residential pass can also create a co-located service establishment, its job
-slots, and any `EMPLOYMENT_TIED` quarters in additional housing profiles.
+residential pass can also create a co-located service establishment and its
+job slots. Employment-tied quarters are generated from the active
+`building_classes.tied_accommodations` definitions and assigned during role
+and housing allocation.
 `COMMERCIAL_INDUSTRIAL_AND_SLOTS` then creates the general commercial and
 industrial premises and their job slots; role and tied-housing allocation
 follows only after both resident hydration and slot creation are complete.
 
-`ParcelCivicPlanner` applies authored residential/commercial/industrial values
-as independent per-building probabilities when creating unit allocations.
-`PremisesWorkplaceBuilder` expands authored staffing rosters into job slots;
-`CitizenDemographicsHydrator` assigns residents, contracts, roles, and housing
-across the configured stages.
+`ParcelCivicPlanner` first filters residential and mixed-use building classes
+by their `spawns_in_archetypes`, then selects from the eligible classes using
+their positive `weight`. A class's `floors` array can allocate units by level,
+sector, and residential class. Otherwise, `units_per_building` supplies its
+residential range. Archetypes provide residential/commercial/industrial
+probability thresholds and per-building unit ranges; these thresholds are
+independent and are not percentages that must add to 100. If an archetype can
+spawn housing but has no matching building class, generation fails rather
+than silently creating an undefined residence.
+
+`PremisesWorkplaceBuilder` expands the resulting floor allocations into named
+units, residences, premises, and staffing/job slots. A residential tenant
+class supplies tenure and capacity; `tied_accommodations` defines role,
+contract, and education requirements for auto-filled employment-tied housing.
+`CitizenDemographicsHydrator` uses `civic_hierarchy.anchor_controls` to resolve
+school/church/pub category aliases and their spatial search radius, then
+assigns residents, contracts, roles, and housing. After allocation it
+recalculates household wealth brackets from aggregate resident earnings and
+dependent counts using `civic_hierarchy.wealth_bracket_rules`.
 
 `FamilyTreeWeaver` applies the configured `[spatial_influence]`
 `kinship_clan_radius_m` through `SpatialRadiusIndex` when matching extended

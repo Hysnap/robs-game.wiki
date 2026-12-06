@@ -66,8 +66,10 @@ flowchart TD
 
     Manifest[ScenarioManifestManager] --> Rules[data_modules/core/business_rules.cfg]
     Manifest --> Scenario[data_modules/core/spatial/society/society_manifest_na_1970_2000.json]
-    Manifest --> Flavours[active flavour manifests]
-    Flavours --> Scenario
+    Manifest --> Era[optional era manifest]
+    Manifest --> Flavour[optional flavour manifest]
+    Era --> Scenario
+    Flavour --> Era
     Manifest --> GS
     Manifest --> Gen
 ```

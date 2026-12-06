@@ -10,9 +10,10 @@ Choose the narrowest module directory:
 | Verb | `data_modules/core/verbs/<name>/` | Add `verb_definition.json` with ordered primitive steps |
 | Metric profile | `data_modules/core/impacts/` | Add `profile.json` for a metric handled by the universal sink |
 | Dialect | `data_modules/core/dialects/` | Add a replacement profile and select it in actor/scenario code |
-| Society module | `data_modules/core/spatial/society/` | Add JSON and register its `res://` path in the active manifest |
+| Society module | `data_modules/core/spatial/society/` or the matching layer's module directory | Add JSON and register its `res://` path in the active manifest |
 | Manager adaptation rules | `data_modules/core/economy/manager_adaptation_rules.json` | Adjust standardization, span-of-control, reporting, assistance, and dyadic-collision rules |
-| Optional flavour overlay | `data_modules/<flavour>/` | Register content in `flavour_manifest.json`; directory discovery alone does not load it, and core tests do not mount flavours automatically |
+| Era module | `data_modules/<era>/` | Register overrides/additions in `era_manifest.json`; select at most one era |
+| Optional flavour overlay | `data_modules/<flavour>/` | Register content in `flavour_manifest.json`; select at most one flavour compatible with the era |
 
 ## Shared conventions
 
@@ -36,9 +37,14 @@ Either input is optional; provide at least one. Commodity CSVs require
 `id,module,category,display_name_token,base_cost`; verb CSVs require
 `verb_token,module,label_token,allowed_scopes`. The importer validates IDs,
 scopes, impact models, primitives, categories, and localization tokens against
-the current registries. It appends missing properties/modes to existing
-definitions but never overwrites conflicting values; `--overwrite` is
-rejected. Failed validation aborts before any staged file writes. New
+the current registries. Commodity CSVs may also set
+`pricing_basis_quantity` and `pricing_basis_unit`; provide both together, use a
+positive numeric quantity and a valid uppercase unit token. It appends missing
+properties/modes to existing definitions but never overwrites conflicting
+values; numeric values that are approximately equal are treated as identical,
+and `--overwrite` is rejected. The primitive and impact-model whitelists come
+from their runtime registries, and an empty canonical whitelist is a
+validation error. Failed validation aborts before any staged file writes. New
 localization tokens are appended to `ui_strings.csv`; run the UI compiler
 afterward to regenerate the translation resources.
 
@@ -66,15 +72,17 @@ and optional `decay_modifiers` and `handling_attributes`.
 
 ## Society modules and configuration
 
-`business_rules.cfg` selects the active manifest. The manifest root must contain
-a `modules` dictionary. Society JSON is not discovered by directory scanning:
-register every file path, preserve the consumer's expected root shape, and
-validate the manifest after changes.
+`business_rules.cfg` selects the base manifest and default era/flavour. The
+base manifest root must contain a `modules` dictionary. Society JSON is not
+discovered by directory scanning: register every file path, preserve the
+consumer's expected root shape, and validate the active core -> era -> flavour
+chain after changes. Layer manifests may add modules, overlay an existing
+module, or replace its path; only one era and one flavour can be active.
 
 ### Database labels and localization keys
 
 Runtime `system_labels` are loaded from the active manifest's `db_labels`
-dictionary and matching active-flavour localization overlays. They are not
+dictionary and matching active-layer overlays. They are not
 harvested from taxonomy modules during database initialization. After adding or
 changing taxonomy values, run `tools/sync_db_labels.gd` to normalize and sort
 the label files, add missing `UI_<DOMAIN>_<CODE>` rows to the corresponding
@@ -101,3 +109,16 @@ the complete set of core schemas, catalogs, manifests, and runtime function
 folders. It also documents discovery rules and the filename/class contracts
 used to add UI commands, target resolvers, crew strategies, compiler widgets,
 and binders.
+
+## Data module formats
+
+Use the file-type reference for the fields and limitations of each authored
+format:
+
+* [[Data-Module-JSON-Reference]] - manifests, catalogs, society rules, verbs,
+  impacts, UI schemas, labels, and title consistency candidates
+* [[Data-Module-SQL-Reference]] - ordered schema source files
+* [[Data-Module-CSV-Reference]] - localization source tables
+* [[Data-Module-Translation-Reference]] - generated locale resources
+* [[Data-Module-Config-Reference]] - core rules and era/flavour overlays
+* [[Data-Module-Import-Reference]] - Godot CSV import settings

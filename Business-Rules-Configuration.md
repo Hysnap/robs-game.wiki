@@ -102,10 +102,15 @@ config edits.
 |---|---|---|
 | `manifest_path` | `res://data_modules/core/spatial/society/society_manifest_na_1970_2000.json` | Base scenario manifest file. Must exist and contain a `modules` dictionary whose registered paths exist. |
 | `default_db_path` | `user://game_society.db` | Default SQLite location when a save-specific database path is not supplied. Must be a usable Godot path. |
+| `default_era` | `core_era` | Default era slug; `core` or an empty value means no non-core era. The directory must contain `era_manifest.json`. |
+| `default_flavour` | `core_flavour` | Default flavour slug; `core` or an empty value means no non-core flavour. The directory must contain `flavour_manifest.json`. |
 
-The base manifest is the source of registered society modules; selected
-flavour manifests can replace or overlay those registrations. See
-[[Scenario-Flavour-and-Module-Loading]] for the effective module chain.
+The base manifest is the source of registered society modules. The current
+defaults select `core_era` and `core_flavour`; those layers can replace or
+overlay the registrations in core -> era -> flavour order. The active chain
+supports at most one era and one flavour. See
+[[Scenario-Flavour-and-Module-Loading]] for the effective module chain and
+[[Data-Module-Config-Reference]] for the config-file inventory.
 
 ## `[spatial_influence]`
 
@@ -117,6 +122,28 @@ flavour manifests can replace or overlay those registrations. See
 
 Use non-negative distances. The kinship weaver currently applies the
 distance-in-metres model.
+
+## `[memory_priorities]`
+
+| Key | Core value | Controls |
+|---|---|---|
+| `health_conditions` | `ACTIVE_KEY_ONLY` | Canonical retention tier for health-condition records. |
+| `criminal_activity` | `SQLITE_BACKGROUND` | Core retention tier for criminal-activity records; the crime flavour changes this to `FINE_IN_MEMORY`. |
+
+Values must be `FINE_IN_MEMORY`, `ACTIVE_KEY_ONLY`, or `SQLITE_BACKGROUND`.
+The active era/flavour config can replace values by key.
+
+## `[taxonomy_harvester]`
+
+This section configures the offline `tools/sync_db_labels.gd` authoring tool.
+Its required keys are `excluded_modules`, `static_core_domains`,
+`map_domains`, `suffix_domains`, `scalar_fields`, `array_fields`,
+`scoped_fields`, `bond_map_keys`, `bond_map_domain`, `bond_ignored_keys`,
+and `ignored_scalar_values`. They define which JSON module fields yield
+`(domain, code, title)` candidates and which modules/values to skip. These are
+not runtime label registrations; runtime labels come from `db_labels`
+modules. See [[Data-Module-JSON-Reference]] for the file shape and current
+cross-module title differences.
 
 ## `[system_diagnostics]`
 
@@ -151,4 +178,7 @@ switches; changing their values does not currently change those behaviors.
 | File | Current state and role |
 |---|---|
 | `data_modules/core/verb_mappings.json` | Alias-to-canonical-verb dictionary consumed by `VerbRouter`. Current entries: `RESTOCK → BUY`, `MARKET → SELL`, `MANUFACTURE → MAKE`, `PROCURE → ORDER`, `SETTLE → PAY`, `UNLOAD → RECEIVE`. Keys and values are verb tokens; values must resolve to mounted verbs. |
-| `data_modules/crime/business_rules.cfg` | Empty in the current checkout. Flavour business-rule files are merged by `ScenarioManifestManager.get_business_rules_config()`, but `GameState` and `DBManager` also read the core file directly; do not assume a flavour config override applies to every consumer. |
+| `data_modules/crime/flavour_rules.cfg` | Overrides `[memory_priorities] criminal_activity` to `FINE_IN_MEMORY`. Config overlays are merged by section/key; only consumers using the merged accessor see those overrides. |
+
+Era overlays use `era_rules.cfg`; no such file is currently present in the era
+modules. The loader merges it when provided.

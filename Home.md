@@ -36,7 +36,9 @@ simulation. This wiki is the single source of truth for project guidance.
 ### Author data or UI
 
 * [[Data-Authoring]] - choose and add authored content
-* [[Data-Module-JSON-Reference]] - JSON module fields, loader contracts, and title variants
+* [[Data-Module-JSON-Reference]] - JSON module families and loader contracts
+* [[Commodity-Data-Modules]] - commodity, recipe, container, impact, and
+  transport profile fields and limits
 * [[Data-Module-SQL-Reference]] - SQL files and schema execution order
 * [[Data-Module-CSV-Reference]] - localization source CSVs and columns
 * [[Data-Module-Translation-Reference]] - imported translation resources

@@ -59,6 +59,10 @@ The loader supports `_base.json` inheritance, directory leaves with
 Child properties deep-merge parent properties. A child impact with the same
 metric replaces the inherited impact; new metrics are appended.
 
+Use [[Commodity-Data-Modules]] for field-by-field profile structures, valid
+values, runtime limits, and notes on properties that are currently not
+consumed or validated.
+
 Commodity profiles normally define `id`, `display_name`, `category`,
 `base_cost`, `unit_type`, storage fields, and optional decay properties. When
 present, `tax_class` must be registered under the active manifest's

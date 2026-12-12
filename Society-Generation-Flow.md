@@ -15,12 +15,6 @@ flowchart TD
     Index2 --> Allocate[ALLOCATE_ROLES_AND_HOUSING]
     Allocate --> Social[SOCIAL_AND_DUNBAR]
     Social --> Index3[INDEX_WAVE_REMAINING]
-    Mode -->|LEGACY_ORDER| Legacy[Parcel metrics + civic placement]
-    Legacy --> LegacyPremises[Build physical premises]
-    LegacyPremises --> LegacyBoroughs[Cluster boroughs]
-    LegacyBoroughs --> LegacyHydrate[Hydrate residents + allocate roles/housing]
-    LegacyHydrate --> LegacySocial[Weave social/Dunbar graph]
-    LegacySocial --> Audit[Post-generation city health audit]
     Index3 --> Audit
     Audit --> Crew[Resolve home district + scout starting crew]
     Crew --> Save[Save slot]
@@ -29,11 +23,8 @@ flowchart TD
 
 The generated records are authoritative in SQLite. In-memory slot, household,
 and district dictionaries are intermediate generation inputs and are not a
-replacement for the persisted tables. `LEGACY_ORDER` is a second, still
-selectable path: it generates premises before borough clustering, then hydrates
-citizens and weaves relationships without the configured reworked stage list
-and explicit index waves. The diagram's indexed path is the current configured
-mode.
+replacement for the persisted tables. The diagram shows the staged,
+deferred-index pipeline selected by the current configuration.
 
 ## District and workplace detail
 
@@ -85,6 +76,12 @@ than silently creating an undefined residence.
 units, residences, premises, and staffing/job slots. A residential tenant
 class supplies tenure and capacity; `tied_accommodations` defines role,
 contract, and education requirements for auto-filled employment-tied housing.
+`BoroughClusterer` reads the active `civic_hierarchy.borough_clustering`
+configuration. It assigns core-radius and commercial/local-government districts
+to the central borough, groups remaining districts into cardinal sectors, and
+forms wards only after both the configured minimum district count and target
+population threshold are reached. The minimum defaults to 2 if omitted.
+
 `CitizenDemographicsHydrator` uses `civic_hierarchy.anchor_controls` to resolve
 school/church/pub category aliases and their spatial search radius, then
 assigns residents, contracts, roles, and housing. After allocation it
@@ -116,8 +113,7 @@ bulk generation stages. `district_batch_size`, `sql_flush_batch_size`, and
 change authored population rules. `INDEX_WAVE_HOUSEHOLDS_RESIDENTS`,
 `INDEX_WAVE_ESTABS_SLOTS`, and `INDEX_WAVE_REMAINING` are explicit
 `DBManager.apply_index_wave()` calls. An empty or unknown `stage_order` is a
-configuration error when `REWORKED_DEFERRED_INDEX` is selected; the legacy
-pipeline ignores that list.
+configuration error when `REWORKED_DEFERRED_INDEX` is selected.
 
 ## Service-route round seeding
 

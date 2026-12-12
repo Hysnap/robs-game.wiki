@@ -88,10 +88,8 @@ With the checked-in `REWORKED_DEFERRED_INDEX` mode, the configured sequence is:
 
 The city-generation controller then resolves the home district, recruits and
 binds the starting crew, and saves the world and layout. The map-menu caller
-opens the generated city after successful completion.
-`LEGACY_ORDER` remains a second selectable pipeline with a fixed, coarser
-sequence; it does not use this configured stage list or the explicit index
-waves. See [[Society-Generation-Flow]] for the two-path diagram.
+opens the generated city after successful completion. See
+[[Society-Generation-Flow]] for the staged process and deferred index waves.
 
 ### Generation performance and service rounds
 

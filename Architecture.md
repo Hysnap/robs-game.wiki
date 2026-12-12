@@ -163,9 +163,6 @@ The active `[city_generation] pipeline_mode` is
 then applies the named index waves. Districts, SQL statements, and household
 hydration are flushed in configured batches. `PremisesWorkplaceBuilder` retains
 `run()` as a convenience entry point that delegates to the phased builders.
-`SocialNetworkGenerator` also retains a separate `LEGACY_ORDER` orchestration;
-it uses a fixed sequence and does not execute the configured `stage_order` or
-the explicit index waves. See [[Society-Generation-Flow]] for both paths.
 
 ## Directive and feedback flow
 

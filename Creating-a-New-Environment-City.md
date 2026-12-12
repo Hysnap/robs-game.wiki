@@ -55,8 +55,9 @@ The menu discovers installed eras by `era_manifest.json` and flavours by
 the era's year/jurisdiction, so an unavailable pairing is not offered. The
 current default pair is `core_era` + `core_flavour`.
 
-The save records the selected order in the legacy-named
-`metadata.active_flavours` array: era first, then flavour. See
+The save records the selected order in `metadata.active_flavours`: era first,
+then flavour. This metadata key remains the save-format compatibility field.
+See
 [[Scenario-Flavour-and-Module-Loading]] for merge behavior, current packs, and
 the unregistered UK 1970-2000 startpoint.
 

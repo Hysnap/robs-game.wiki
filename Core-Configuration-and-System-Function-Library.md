@@ -74,8 +74,8 @@ ignore it. Required fields are enforced by their loader or test.
 
 The scenario manifest selected through `business_rules.cfg` defines the base
 scenario; the runtime then applies at most one era and one compatible flavour
-in core -> era -> flavour order. Their slugs are saved with the game under the
-legacy `active_flavours` key and reused when its module chain is restored. See
+in core -> era -> flavour order. Their slugs are saved with the game under the `active_flavours` metadata key
+and reused when the module chain is restored. See
 [[Scenario-Flavour-and-Module-Loading]] for discovery, merge rules, and loader
 caveats.
 
@@ -180,11 +180,8 @@ such as `label_field`, `key_field`, `route_field`, or `reorderable`.
 Supported emitted types include `TEXT_METRIC`, `HEADER_BLOCK`,
 `HEADER_TITLE`, `HEADER_SUBTITLE`, `BADGE_STATUS`, `BUTTON`, `ITEM_LIST`,
 `LINKED_LIST`, `OPTION_DROPDOWN`, `SPIN_INPUT`, `INSCRIPTIONS_CONTAINER`,
-and `CALENDAR_NAVIGATOR`. Legacy aliases `LIST`, `DROPDOWN`, and
-`CIVIC_SUMMARY` are no longer normalized by the current widget and binder
-emitters. Use the canonical type names; an unrecognized type follows the
-compiler's unknown-type fallback instead of receiving the former alias
-behavior.
+and `CALENDAR_NAVIGATOR`. Use these canonical type names; an unrecognized type
+follows the compiler's unknown-type fallback.
 
 Create a new view by copying the narrowest existing schema, changing `_meta`,
 section IDs, row IDs, payload fields, and localization tokens, then run:

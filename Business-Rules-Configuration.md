@@ -20,7 +20,7 @@ These are required and non-empty during fresh-state initialization.
 
 | Key | Current value | Controls and valid entries |
 |---|---|---|
-| `pipeline_mode` | `REWORKED_DEFERRED_INDEX` | Selects `REWORKED_DEFERRED_INDEX` or the retained `LEGACY_ORDER` pipeline. |
+| `pipeline_mode` | `REWORKED_DEFERRED_INDEX` | Selects the staged generation pipeline and deferred index waves. |
 | `defer_secondary_indexes` | `true` | Defers selected SQLite indexes until explicit waves when the reworked pipeline is active. Boolean. |
 | `district_batch_size` | `25` | Districts processed per generation batch. Integer is clamped to at least `1`. |
 | `sql_flush_batch_size` | `1000` | Buffered SQL statements per transaction flush. Integer is clamped to at least `50`. |
@@ -42,11 +42,7 @@ INDEX_WAVE_REMAINING
 
 An empty stage array and unknown stage IDs fail generation. The ordered list is
 not a freely reorderable set: each stage consumes state created by earlier
-stages. This list is used only by `REWORKED_DEFERRED_INDEX`; `LEGACY_ORDER`
-uses its own fixed sequence and does not execute these configured stages or
-their explicit index waves. The two paths are still selectable, so the flow
-pages describe the configured reworked path unless they explicitly identify
-the legacy alternative.
+stages.
 
 ## `[generation_pacing]`
 
@@ -171,7 +167,7 @@ switches; changing their values does not currently change those behaviors.
 
 | Key | Current value | Controls and valid entries |
 |---|---|---|
-| `strict_fifo_halt_on_failure` | `true` | When true, a failed directive halts later directives for that agent's shift. Boolean. |
+| `strict_fifo_halt_on_failure` | `false` | When true, a failed directive halts later directives for that agent's shift. Boolean. |
 
 ## Other game-owned config files
 

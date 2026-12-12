@@ -40,13 +40,12 @@ stored in `world_metadata`.
 
 ### Deferred secondary indexes
 
-When `[city_generation] defer_secondary_indexes` is enabled and
-`pipeline_mode` is not `LEGACY_ORDER`, `DBManager` queues SQL files whose path
+When `[city_generation] defer_secondary_indexes` is enabled,
+`DBManager` queues SQL files whose path
 contains `/indexes/` or whose extracted tier is at least `200` (files without a
 numeric prefix are assigned tier `9999`). Other schema files, including
 lower-tier files that define their own indexes, execute during schema creation.
-Disabling deferral or selecting `LEGACY_ORDER` executes the index SQL with the
-rest of the schema.
+Disabling deferral executes the index SQL with the rest of the schema.
 
 The reworked generator applies queued indexes through the configured
 `stage_order`. The household/resident wave applies indexes for `households` and

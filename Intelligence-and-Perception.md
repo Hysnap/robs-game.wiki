@@ -11,7 +11,7 @@ player. `IntelManager` provides the reusable score and exposure layer;
 | Score storage | `GameState.world_state["knowledge_pools"]` |
 | Curve, scope, thresholds, and weekly decay | `data_modules/core/spatial/districts/intel_exposure_rules.json` |
 | Metric registration and sink routing | `data_modules/core/impacts/intel_score/profile.json` and `routing_manifest.json` |
-| Role-based inherited clearance | `data_modules/core/spatial/society/job_definitions.json` (`intel_clearance`) |
+| Role-based inherited clearance | The active era/effective society chain's `job_definitions` module (`intel_clearance`) |
 | Player-facing district masking and stale rules | `data_modules/core/spatial/districts/fog_of_war_rules.json` |
 
 The active society manifest must register the intelligence rules module. Loaders

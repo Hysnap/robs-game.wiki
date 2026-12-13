@@ -58,6 +58,10 @@ world configuration under `spatial/`; and UI contracts under
 8. Update the relevant wiki page when a contract or workflow changes.
    Update [[In-Memory-State-Reference]] whenever a runtime state container,
    nested key, fallback token, or persistence boundary changes.
+9. When engine features, project configuration, manifests, config sections, or
+   CLI tools change, update the corresponding wiki truth page and remove stale
+   names or values. Check [[Home]] and the index pages for broken or obsolete
+   cross-references.
 
 For authoring commodities, recipes, or macro verbs, use the
 [[Developer-Authoring-Workbench]] workflow. For intelligence, perception, or

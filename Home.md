@@ -1,6 +1,6 @@
 # RobsGame Wiki
 
-RobsGame is a Godot 4.7, data-driven, turn-based economic and society
+RobsGame is a Godot 4.8, data-driven, turn-based economic and society
 simulation. This wiki is the single source of truth for project guidance.
 
 ## Start here

@@ -29,7 +29,7 @@ The current regional and gameplay layers are:
 | Layer | Type | Current behavior |
 |---|---|---|
 | `core_era` | Era | Base North American 1970-2000 year range, jurisdiction, fiscal rules, demographics, archetypes, building classes, and job definitions. |
-| `uk_1870_1914` | Era | UK jurisdiction and period modules, including a startpoint overlay for January 1870. Its manifest metadata still calls the era `flavour_id`; see [[Data-Module-JSON-Reference]]. |
+| `uk_1870_1914` | Era | UK jurisdiction and period modules, including a startpoint overlay for January 1870. |
 | `uk_1970_2000` | Era | UK jurisdiction and period modules, but it does not register its existing `startpoint_uk_1970_2000.json`; the active startpoint remains the core-flavour lemonade baseline. |
 | `crime` | Flavour | Adds crime society/job/building/route data and replaces the startpoint with `street_crew_1980.json` (January 1975). Its manifest currently has no `compatible_eras` restriction. |
 | `core_flavour` | Flavour | Supplies the default lemonade-stand startpoint. |

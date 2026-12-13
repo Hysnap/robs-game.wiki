@@ -8,7 +8,7 @@ godot --headless --path . --script tests/test_ui_pipeline_management.gd
 godot --headless --path . --script tests/test_mandates_and_manager_ai.gd
 ```
 
-Tests are headless Godot `SceneTree` scripts and should be run with Godot 4.7
+Tests are headless Godot `SceneTree` scripts and should be run with Godot 4.8
 from the repository root:
 
 ```powershell

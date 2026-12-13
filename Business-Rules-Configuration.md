@@ -23,6 +23,7 @@ These are required and non-empty during fresh-state initialization.
 | `pipeline_mode` | `REWORKED_DEFERRED_INDEX` | Selects the staged generation pipeline and deferred index waves. |
 | `defer_secondary_indexes` | `true` | Defers selected SQLite indexes until explicit waves when the reworked pipeline is active. Boolean. |
 | `district_batch_size` | `25` | Districts processed per generation batch. Integer is clamped to at least `1`. |
+| `export_demand_audit_csv` | `true` | Writes `export_demand_audit.csv` into the active city save folder after generation. Set to `false` to disable the audit export. |
 | `sql_flush_batch_size` | `1000` | Buffered SQL statements per transaction flush. Integer is clamped to at least `50`. |
 | `household_flush_batch_size` | `250` | Household hydration flush size. Current hydrator clamps to at least `25`. |
 | `stage_order` | See below | Ordered stage IDs for `REWORKED_DEFERRED_INDEX`; unknown entries fail in that mode. Keep the current dependency-safe sequence. |

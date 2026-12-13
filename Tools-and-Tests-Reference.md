@@ -42,9 +42,11 @@ Run it from the repository root; the default target is the core labels file:
 godot --headless --path . --script res://tools/sync_db_labels.gd
 ```
 
-To include a flavour while harvesting, pass `--flavours=<slug>` after `--`.
-To write the synchronized labels to that flavour's localization directory,
-also pass `--target-flavour=<slug>`:
+To include era and flavour layers while harvesting, pass `--era=<slug>` and/or
+`--flavours=<slug>` after `--`. `--flavours` accepts a comma-separated list,
+while the loader still mounts at most one era and one flavour. To write the
+synchronized labels to a target layer, use `--target-era=<slug>`,
+`--target-flavour=<slug>`, or `--target-layer=<slug>`:
 
 ```powershell
 godot --headless --path . --script res://tools/sync_db_labels.gd -- --flavours=crime --target-flavour=crime

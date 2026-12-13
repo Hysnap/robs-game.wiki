@@ -97,10 +97,10 @@ module filename without changing the manifest leaves the old path active.
 
 ### Manifest metadata naming
 
-`core_era/era_manifest.json` uses `_meta.era_id`, while the two UK files that
-were converted to era manifests still use `_meta.flavour_id`. `_meta` does not
-control loading, but the labels are inconsistent; consider changing the UK
-metadata to `era_id` when the pack metadata is next revised.
+Era manifests use `_meta.era_id`; flavour manifests use `_meta.flavour_id`.
+Loading and validation are based on the manifest filename and directory
+classification, not on `_meta`, so keep those identifiers consistent with the
+chosen layer type for authoring and tooling clarity.
 
 ### Localization CSV header naming
 

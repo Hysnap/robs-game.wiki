@@ -1,7 +1,8 @@
 # Society and Scenarios
 
-**Last verified:** 7 December 2026 against the current base, era, and flavour
-manifests, education-level data, and society-generation implementation.
+**Last verified:** 13 December 2026 against the current base, era, and flavour
+manifests, education-level data, society-generation implementation, and active
+city-generation configuration.
 
 The base manifest is selected by `data_modules/core/business_rules.cfg`:
 `[society] manifest_path` points to
